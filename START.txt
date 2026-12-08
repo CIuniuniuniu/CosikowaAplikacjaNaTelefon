@@ -1,0 +1,35 @@
+PULPIT 4 — telefon jako dotykowy monitor Windows
+
+1. Na komputerze z Windows 10 (2004 lub nowszym) albo Windows 11 x64
+   zainstaluj sterownik spacedesk DRIVER z https://www.spacedesk.net/.
+   Na telefonie zainstaluj spacedesk VIEWER ze sklepu Android lub iOS.
+   Komputer i telefon połącz z tą samą prywatną siecią. W Viewerze wybierz PC.
+2. Na PC otwórz Ustawienia > System > Ekran, kliknij Identyfikuj.
+   Wybierz ekran telefonu i „Rozszerz pulpit na ten ekran”. Ustaw jego pozycję,
+   orientację oraz skalę. Windows sam nadaje numer monitora.
+   W ustawieniach wejścia Viewera włącz sterowanie dotykowe w trybie
+   bezpośrednim (absolute/direct touch). Dotknij ikony na ekranie telefonu,
+   aby sprawdzić, czy kliknięcie trafia w odpowiednie miejsce.
+3. Rozpakuj całą paczkę na PC, następnie otwórz Pulpit4.exe.
+   Przycisk „Przenieś na kolejny ekran” przenosi okno między monitorami.
+   Na ekranie telefonu wybierz „Pełny ekran”. Ponowne dotknięcie lub Esc
+   przywraca zwykłe okno. Panel przewija się dotykiem.
+4. Uruchom aplikację Spotify na PC i włącz pierwszy utwór. Karta pokazuje
+   tytuł i wykonawcę. Dostępność przycisków zgłasza sesja Spotify w Windows.
+   Głośniej, Ciszej i Mute sterują ogólnym dźwiękiem PC. Blokada wymaga
+   potwierdzenia. Odblokowanie odbywa się przez logowanie do Windows.
+5. „Zarządzaj profilami” zapisuje monitor, obsługiwaną przez sterownik rozdzielczość,
+   odświeżanie i pełny ekran. Dotknij nazwy, by zastosować profil. Przy zmianie
+   trybu Windows masz 15 sekund na potwierdzenie. Wybierz zapisany profil z listy, aby go edytować lub usunąć. Profil dotyczy jednego wybranego monitora.
+6. Jeśli skrót gry lub innej aplikacji nie wystartuje, wskaż jej plik EXE.
+   Panel zachowa ścieżkę w %LOCALAPPDATA%\Pulpit4.
+7. CPU, GPU i RAM pochodzą z liczników Windows. GPU oznacza obciążenie
+   najbardziej zajętego silnika GPU. Kreska oznacza brak pomiaru.
+8. Panel pokazuje ostatnie zapisane wykorzystanie okien limitu Codex
+   wraz z datą odczytu, jeśli lokalne sesje Codex je zawierają. Przycisk
+   obok otwiera stronę zużycia Codex na koncie ChatGPT. Ogólny licznik
+   wiadomości w zwykłym czacie ChatGPT nie jest dostępny w panelu.
+
+Panel działa lokalnie jako aplikacja Windows. Za dodatkowy monitor,
+przesyłanie obrazu i dotyku odpowiada spacedesk. W paczce jest środowisko
+.NET dla Windows x64. Źródła panelu są w katalogu Zrodla.
