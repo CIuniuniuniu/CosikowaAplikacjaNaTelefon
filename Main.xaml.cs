@@ -146,6 +146,10 @@ public partial class Main:Window
     }
     void Launch(object sender,RoutedEventArgs e){
         string name=(string)((Button)sender).Tag;
+        if(name=="Brave"){OpenBrave(new Link("Brave",""));return;}
+        if(name=="League of Legends"){
+            try{LaunchLeague();}catch(Exception ex){Status.Text=ex.Message;}return;
+        }
         string target=name switch{"Brave"=>"brave.exe","Discord"=>"discord://","Spotify"=>"spotify:","Eksplorator"=>"explorer.exe","ChatGPT"=>"https://chatgpt.com/","Limity"=>"https://chatgpt.com/codex/settings/usage","League of Legends"=>@"C:\Riot Games\League of Legends\LeagueClient.exe",_=>throw new ArgumentException()};
         if(name=="Spotify" && SpotifyUri(musicUrl) is string uri)target=uri;
         string config=System.IO.Path.Combine(folder,name+".path");
@@ -160,6 +164,26 @@ public partial class Main:Window
                 Directory.CreateDirectory(folder);File.WriteAllText(config,picker.FileName);
             }
         }catch(Exception ex){Status.Text=ex.Message;}
+    }
+    void LaunchLeague(){
+        string config=System.IO.Path.Combine(folder,"RiotClient.path");
+        string? exe=File.Exists(config)?File.ReadAllText(config):null;
+        var metadata=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"Riot Games","RiotClientInstalls.json");
+        if(!File.Exists(exe) && File.Exists(metadata)){
+            using var doc=JsonDocument.Parse(File.ReadAllText(metadata));
+            foreach(var key in new[]{"rc_live","rc_default"}){
+                if(doc.RootElement.TryGetProperty(key,out var field) && File.Exists(field.GetString())){exe=field.GetString();break;}
+            }
+        }
+        if(!File.Exists(exe))exe=DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed).Select(d=>System.IO.Path.Combine(d.Name,"Riot Games","Riot Client","RiotClientServices.exe")).FirstOrDefault(File.Exists);
+        if(!File.Exists(exe)){
+            var picker=new Microsoft.Win32.OpenFileDialog{Title="Wskaż RiotClientServices.exe na komputerze",Filter="Riot Client|RiotClientServices.exe"};
+            if(picker.ShowDialog()!=true)return;
+            exe=picker.FileName;Directory.CreateDirectory(folder);File.WriteAllText(config,exe);
+        }
+        var launch=new ProcessStartInfo(exe){UseShellExecute=false};
+        launch.ArgumentList.Add("--launch-product=league_of_legends");launch.ArgumentList.Add("--launch-patchline=live");
+        Process.Start(launch);
     }
     void Full(bool on){FullButton.Content=on?"Przywróć okno":"Pełny ekran";WindowState=WindowState.Normal;WindowStyle=on?WindowStyle.None:WindowStyle.SingleBorderWindow;WindowState=on?WindowState.Maximized:WindowState.Normal;}
     void Fullscreen(object sender,RoutedEventArgs e)=>Full(WindowStyle!=WindowStyle.None);

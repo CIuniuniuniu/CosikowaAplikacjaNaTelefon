@@ -7,3 +7,8 @@ body{background:#0d1311}header time{color:#83f664}section{background:#19221f;bor
 @media(max-width:570px){#daily{display:flex;flex-direction:column}.music .row{flex-direction:column;align-items:start}.side section{max-width:115px}.side .buttons button{padding:7px}.music .buttons{gap:3px}.music button{padding:7px}#clockMode{gap:16px}}
 
 #notice:empty{display:none}#notice{background:#263733;padding:6px;color:#dcffd6}#volume{width:90px}.music img.art{width:clamp(65px,18vw,200px);aspect-ratio:1;border-radius:8%;object-fit:cover}.ring{background:conic-gradient(var(--tone) var(--pct),#36433b 0);border-radius:100%;display:grid;place-items:center}.ring span{width:87%;height:87%;border-radius:50%;background:#16201a;display:grid;align-content:center}.ring strong{line-height:1.2}.side #volume{margin:auto}.grid button{font-size:14px}body{overscroll-behavior:none}
+body{--album:#44d62c;background:#000}.music{background:linear-gradient(120deg,color-mix(in srgb,var(--album) 24%,#050706),#060808 82%);border-color:color-mix(in srgb,var(--album) 32%,#202322)}
+.music .buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:10px}
+.music .buttons button{background:linear-gradient(color-mix(in srgb,var(--album) 34%,#292d30),color-mix(in srgb,var(--album) 15%,#101214));color:white;border:1px solid color-mix(in srgb,var(--album) 57%,#737778);box-shadow:inset 0 1px 1px #ffffff38,0 3px 0 #070908;font-size:21px}
+.music .buttons button:active{transform:translateY(2px)}.music .buttons button:disabled{opacity:.5}
+#clockMode{background:#000;color:#44d62c}#feels{color:#8cdd81}

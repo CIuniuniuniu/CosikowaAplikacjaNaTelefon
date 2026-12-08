@@ -112,6 +112,14 @@ public partial class Main
         if(mail.Items.Count==0)mail.Items.Add(new MenuItem{Header="Dodaj zakładki do folderu GM w Brave.",IsEnabled=false});
         menu.Items.Add(mail);menu.IsOpen=true;
     }
+    static string BraveJa(){
+        string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"BraveSoftware","Brave-Browser","User Data","Local State");
+        using var state=JsonDocument.Parse(File.ReadAllText(path));
+        foreach(var entry in state.RootElement.GetProperty("profile").GetProperty("info_cache").EnumerateObject()){
+            if(entry.Value.TryGetProperty("name",out var name) && string.Equals(name.GetString()?.Trim(),"ja",StringComparison.OrdinalIgnoreCase))return entry.Name;
+        }
+        throw new InvalidOperationException("W Brave brakuje profilu o nazwie „ja”. Sprawdź nazwę w ustawieniach profili Brave.");
+    }
     void OpenBrave(Link link){
         try{
             string config=Path.Combine(folder,"Brave.path");
@@ -119,8 +127,8 @@ public partial class Main
             exe??=new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,Environment.SpecialFolder.LocalApplicationData}
                 .Select(p=>Path.Combine(Environment.GetFolderPath(p),"BraveSoftware","Brave-Browser","Application","brave.exe")).FirstOrDefault(File.Exists);
             var info=new ProcessStartInfo(exe??"brave.exe"){UseShellExecute=true};
-            if(link.Profile!="")info.ArgumentList.Add("--profile-directory="+link.Profile);
-            info.ArgumentList.Add(link.Url);Process.Start(info);
+            info.ArgumentList.Add("--profile-directory="+(link.Profile==""?BraveJa():link.Profile));
+            if(link.Url!="")info.ArgumentList.Add(link.Url);Process.Start(info);
         }catch(Exception ex){Status.Text=ex.Message;}
     }
 }

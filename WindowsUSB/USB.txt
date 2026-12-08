@@ -7,9 +7,8 @@ Pulpit 4 USB — Android i Windows 10/11 x64
 3. Na PC uruchom START-USB.cmd. Jeśli brak adb, skrypt zaproponuje jednorazowe
    pobranie Android SDK Platform-Tools z Google. Możesz też wcześniej dodać
    własne adb.exe do PATH. Do dalszego działania panelu internet jest zbędny.
-4. Na telefonie otworzy się przeglądarka z panelem. Obróć go poziomo.
-   Koło zębate przełącza tryby i pozwala włączyć pełny ekran. Jeżeli system
-   zapyta o przeglądarkę, wybierz ją na telefonie. Zamknięcie okna START-USB
+4. Skrypt instaluje Pulpit4.apk na telefonie i otwiera aplikację w poziomie.
+   Koło zębate przełącza tryby i pozwala włączyć pełny ekran.  Zamknięcie okna START-USB
    kończy obsługę połączenia. Po ręcznym zamknięciu karty odłącz i podłącz kabel.
 5. Opcjonalnie AUTOSTART-USB.cmd dodaje skrót startowy po zalogowaniu do Windows.
    Drugie uruchomienie usuwa skrót. Po restarcie odblokuj telefon, jeśli Android

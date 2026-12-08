@@ -78,7 +78,7 @@ public partial class Main
                     bool ok=value switch{"play"=>await session.TryTogglePlayPauseAsync(),"next"=>await session.TrySkipNextAsync(),"prev"=>await session.TrySkipPreviousAsync(),_=>false};
                     return ok?Results.Ok():Results.StatusCode(409);
                 case "launch" when value is "Brave" or "Discord" or "Spotify" or "League of Legends" or "Eksplorator" or "ChatGPT":
-                    Launch(new Button{Tag=value},new RoutedEventArgs());break;
+                    Status.Text="";Launch(new Button{Tag=value},new RoutedEventArgs());if(Status.Text!="")return Results.Text(Status.Text,statusCode:409);break;
                 case "site" when value is "messenger" or "youtube" or "instagram":OpenBrave(new Link(value,"https://www."+value+".com/"));break;
                 case "mail" when int.TryParse(value,out int i)&&i>=0&&i<phoneMail.Length:OpenBrave(phoneMail[i]);break;
                 case "playlist" when string.IsNullOrEmpty(value)||SpotifyUri(value)!=null:musicUrl=value??"";MusicLink.Text=musicUrl;SavePrefs();break;
