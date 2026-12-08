@@ -53,13 +53,15 @@ public partial class Main
             if(mode=="clock")return await Dispatcher.InvokeAsync(async ()=>{
                 await UpdateWeather();return Results.Json(new{outside=Outside.Text,feels=Feels.Text,observed=Observed.Text});
             }).Task.Unwrap();
-            if(mode!="music")return Results.NotFound();
+            if(mode!="music" && mode!="mini")return Results.NotFound();
             return await Dispatcher.InvokeAsync(async ()=>{
-                await RefreshMedia();var audio=AudioLevel.Read();
+                await RefreshMedia();
                 if(Cover.Source is System.Windows.Media.Imaging.BitmapSource image && usbArtworkKey!=artworkKey){
                     var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
                     using var data=new MemoryStream();encoder.Save(data);usbArtwork="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());usbArtworkKey=artworkKey;
                 }
+                if(mode=="mini")return Results.Json(new{title=Track.Text,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
+                var audio=AudioLevel.Read();
                 return Results.Json(new{title=Track.Text,artist=Artist.Text,playing=Play.Content.Equals("\uE769"),play=Play.IsEnabled,prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork,
                     progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});
             }).Task.Unwrap();
@@ -82,7 +84,6 @@ public partial class Main
                     Status.Text="";Launch(new Button{Tag=value},new RoutedEventArgs());if(Status.Text!="")return Results.Text(Status.Text,statusCode:409);break;
                 case "site" when value is "messenger" or "youtube" or "instagram":OpenBrave(new Link(value,"https://www."+value+".com/"));break;
                 case "mail" when int.TryParse(value,out int i)&&i>=0&&i<phoneMail.Length:OpenBrave(phoneMail[i]);break;
-                case "playlist" when string.IsNullOrEmpty(value)||SpotifyUri(value)!=null:musicUrl=value??"";MusicLink.Text=musicUrl;SavePrefs();break;
                 default:return Results.BadRequest();
             }
             return Status.Text==""?Results.Ok():Results.Text(Status.Text,statusCode:409);

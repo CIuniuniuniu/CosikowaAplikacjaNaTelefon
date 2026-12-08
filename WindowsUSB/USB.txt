@@ -8,7 +8,7 @@ Pulpit 4 USB — Android i Windows 10/11 x64
    pobranie Android SDK Platform-Tools z Google. Możesz też wcześniej dodać
    własne adb.exe do PATH. Do dalszego działania panelu internet jest zbędny.
 4. Skrypt instaluje Pulpit4.apk na telefonie i otwiera aplikację w poziomie.
-   Koło zębate przełącza tryby i pozwala włączyć pełny ekran.  Zamknięcie okna START-USB
+   W ustawieniach wybierasz widok, pasek muzyki i sterowanie utworami w zegarze.  Zamknięcie okna START-USB
    kończy obsługę połączenia. Po ręcznym zamknięciu karty odłącz i podłącz kabel.
 5. Opcjonalnie AUTOSTART-USB.cmd dodaje skrót startowy po zalogowaniu do Windows.
    Drugie uruchomienie usuwa skrót. Po restarcie odblokuj telefon, jeśli Android
@@ -17,7 +17,7 @@ Pulpit 4 USB — Android i Windows 10/11 x64
    plik EXE.
    W trybie USB sam telefon nie jest monitorem Windows.
 7. Port 43871 jest dostępny na pętli lokalnej. ADB przekazuje go przez kabel.
-   Sesja używa nowego klucza po każdym starcie. Telefon pyta przed zablokowaniem PC.
+   Sesja używa nowego klucza po każdym starcie. Dotknięcie blokady natychmiast blokuje PC.
 8. Odczyty CPU/GPU/RAM, zegar, dźwięk i skróty są lokalne. Nowe dane pogodowe,
    strony internetowe oraz streaming Spotify potrzebują internetu.
    Spotify korzysta z aplikacji Windows. Liczniki dotyczą lokalnych odczytów Codex.

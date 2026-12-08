@@ -11,7 +11,7 @@ using System.Windows.Threading;
 namespace Pulpit4;
 public partial class Main
 {
-    string view="Muzyka",musicUrl="";
+    string view="Muzyka";
     DateTime weatherDue;
     static readonly HttpClient weatherClient=new(){Timeout=TimeSpan.FromSeconds(9)};
     static readonly string[] views={"Muzyka","Na co dzień","Zegar"};
@@ -19,9 +19,8 @@ public partial class Main
     void InitViews(){
         try{
             var saved=JsonSerializer.Deserialize<string[]>(File.ReadAllText(PrefPath));
-            if(saved is {Length:2}){view=views.Contains(saved[0])?saved[0]:views[0];musicUrl=saved[1]??"";}
+            if(saved is {Length:>0}){view=views.Contains(saved[0])?saved[0]:views[0];}
         }catch(IOException){}catch(JsonException){}catch(UnauthorizedAccessException){}
-        MusicLink.Text=musicUrl;
         foreach(var title in views){
             var b=new Button{Content=title};b.Click+=(_,_)=>{view=title;ShowView();SavePrefs();SettingsPane.Visibility=Visibility.Collapsed;};Modes.Children.Add(b);
         }
@@ -39,18 +38,8 @@ public partial class Main
     void OpenSettings(object sender,RoutedEventArgs e)=>SettingsPane.Visibility=SettingsPane.IsVisible?Visibility.Collapsed:Visibility.Visible;
     void ToggleSound(object sender,RoutedEventArgs e)=>SoundPane.Visibility=SoundPane.IsVisible?Visibility.Collapsed:Visibility.Visible;
     void SavePrefs(){
-        try{Directory.CreateDirectory(folder);File.WriteAllText(PrefPath,JsonSerializer.Serialize(new[]{view,musicUrl}));}
+        try{Directory.CreateDirectory(folder);File.WriteAllText(PrefPath,JsonSerializer.Serialize(new[]{view}));}
         catch(Exception ex){Status.Text=ex.Message;}
-    }
-    static string? SpotifyUri(string url){
-        if(!Uri.TryCreate(url,UriKind.Absolute,out var u)||u.Scheme!="https"||u.Host!="open.spotify.com")return null;
-        var match=System.Text.RegularExpressions.Regex.Match(u.AbsolutePath,@"^/(?:intl-[a-z]+/)?(track|album|playlist|artist)/([A-Za-z0-9]+)/?$");
-        return match.Success?$"spotify:{match.Groups[1].Value}:{match.Groups[2].Value}":null;
-    }
-    void SaveMusic(object sender,RoutedEventArgs e){
-        var url=MusicLink.Text.Trim();
-        if(url!="" && SpotifyUri(url)==null){Status.Text="Wklej link do utworu, albumu, wykonawcy lub playlisty z open.spotify.com.";return;}
-        musicUrl=url;SavePrefs();SettingsPane.Visibility=Visibility.Collapsed;
     }
     internal const string WeatherUrl="https://api.open-meteo.com/v1/forecast?latitude=50.52&longitude=22.14&current=temperature_2m,apparent_temperature,weather_code,is_day&timezone=Europe%2FWarsaw";
     async System.Threading.Tasks.Task UpdateWeather(){

@@ -143,7 +143,7 @@ public partial class Main:Window
     }
     void Volume(object sender,RoutedEventArgs e)=>Hardware.Volume(byte.Parse((string)((Button)sender).Tag));
     void Lock(object sender,RoutedEventArgs e){
-        if(MessageBox.Show(this,"Zablokować sesję Windows?","Blokada PC",MessageBoxButton.YesNo)==MessageBoxResult.Yes && !Hardware.LockWorkStation())Status.Text="Windows odrzucił blokadę.";
+        if(!Hardware.LockWorkStation())Status.Text="Windows odrzucił blokadę.";
     }
     void Launch(object sender,RoutedEventArgs e){
         string name=(string)((Button)sender).Tag;
@@ -152,11 +152,10 @@ public partial class Main:Window
             try{LaunchLeague();}catch(Exception ex){Status.Text=ex.Message;}return;
         }
         string target=name switch{"Brave"=>"brave.exe","Discord"=>"discord://","Spotify"=>"spotify:","Eksplorator"=>"explorer.exe","ChatGPT"=>"https://chatgpt.com/","Limity"=>"https://chatgpt.com/codex/settings/usage","League of Legends"=>@"C:\Riot Games\League of Legends\LeagueClient.exe",_=>throw new ArgumentException()};
-        if(name=="Spotify" && SpotifyUri(musicUrl) is string uri)target=uri;
         string config=System.IO.Path.Combine(folder,name+".path");
         try{
             bool custom=name is "Brave" or "Discord" or "Spotify" or "League of Legends";
-            if(custom && !(name=="Spotify" && SpotifyUri(musicUrl)!=null) && File.Exists(config))target=File.ReadAllText(config);
+            if(custom && File.Exists(config))target=File.ReadAllText(config);
             try{Process.Start(new ProcessStartInfo(target){UseShellExecute=true});}
             catch when(custom){
                 var picker=new Microsoft.Win32.OpenFileDialog{Title="Wskaż program "+name,Filter="Aplikacja Windows|*.exe"};
@@ -186,7 +185,7 @@ public partial class Main:Window
         launch.ArgumentList.Add("--launch-product=league_of_legends");launch.ArgumentList.Add("--launch-patchline=live");
         Process.Start(launch);
     }
-    void Full(bool on){FullButton.Content=on?"Przywróć okno":"Pełny ekran";WindowState=WindowState.Normal;WindowStyle=on?WindowStyle.None:WindowStyle.SingleBorderWindow;WindowState=on?WindowState.Maximized:WindowState.Normal;}
+    void Full(bool on){WindowState=WindowState.Normal;WindowStyle=on?WindowStyle.None:WindowStyle.SingleBorderWindow;WindowState=on?WindowState.Maximized:WindowState.Normal;}
     void Fullscreen(object sender,RoutedEventArgs e)=>Full(WindowStyle!=WindowStyle.None);
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e){base.OnPreviewKeyDown(e);if(e.Key==System.Windows.Input.Key.Escape && WindowStyle==WindowStyle.None)Full(false);}
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
