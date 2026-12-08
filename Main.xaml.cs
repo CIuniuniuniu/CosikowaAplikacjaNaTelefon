@@ -24,7 +24,8 @@ public partial class Main:Window
     readonly string folder=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pulpit4");
     List<Profile> profiles=new();
     readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(2)};
-    readonly List<(TextBlock Value,Polyline Plot,Queue<double> History)> meters=new();
+    readonly List<Ring> meters=new();
+    readonly Ring dial=new("GŁOŚNOŚĆ",new SolidColorBrush(Color.FromRgb(68,214,44)),true);
     Manager? manager;
     Session? session;
     bool busy;
@@ -57,20 +58,18 @@ public partial class Main:Window
     public Main(){
         InitializeComponent();
         SizeChanged+=(_,_)=>ArrangeDesk();
-        foreach(var (name,color) in new[]{("CPU","#B9F7CF"),("GPU","#C3B5FF"),("RAM","#FFA97F")}){
-            var brush=(Brush)new BrushConverter().ConvertFromString(color)!;
-            var panel=new StackPanel{Margin=new Thickness(0,0,10,0)};
-            panel.Children.Add(new TextBlock{Text=name,Foreground=brush});
-            var value=new TextBlock{Text="—",FontSize=26};panel.Children.Add(value);
-            var plot=new Polyline{Stroke=brush,StrokeThickness=2};
-            var graph=new Canvas{Width=120,Height=27,ClipToBounds=true};graph.Children.Add(plot);
-            panel.Children.Add(new Viewbox{Height=27,Stretch=Stretch.Fill,Child=graph});
-            Meters.Children.Add(panel);meters.Add((value,plot,new Queue<double>()));
+        var brands=new ResourceDictionary{Source=new Uri("Brand.xaml",UriKind.Relative)};
+        SpotifyMark.Source=(DrawingImage)brands["spotify"];
+        DialHost.Child=dial;
+        dial.Changed+=n=>{if(AudioLevel.Read(n)==null){dial.Set(null);Status.Text="Windows nie udostępnia urządzenia audio.";}};
+        foreach(var (name,color) in new[]{("CPU","#44D62C"),("GPU","#A58BFF"),("RAM","#FFAD57")}){
+            var ring=new Ring(name,(Brush)new BrushConverter().ConvertFromString(color)!);
+            Meters.Children.Add(new Viewbox{Child=ring,Height=90,StretchDirection=StretchDirection.DownOnly});meters.Add(ring);
         }
         foreach(var name in new[]{"Brave","Discord","Spotify","League of Legends","Eksplorator","ChatGPT"}){
-            var icon=name switch{"Brave"=>"\uE774","Discord"=>"\uE8F2","Spotify"=>"\uE8D6","League of Legends"=>"\uE7FC","Eksplorator"=>"\uE8B7",_=>"\uE8BD"};
+            var icon=name switch{"Brave"=>"brave","Discord"=>"discord","Spotify"=>"spotify","League of Legends"=>"leagueoflegends","Eksplorator"=>"folder",_=>"openai"};
             var content=new StackPanel{Orientation=Orientation.Horizontal};
-            content.Children.Add(new TextBlock{Text=icon,FontFamily=new FontFamily("Segoe MDL2 Assets"),Foreground=new SolidColorBrush(Color.FromRgb(181,222,204)),Margin=new Thickness(0,0,7,0)});
+            content.Children.Add(new Image{Source=(DrawingImage)brands[icon],Width=24,Height=24,Margin=new Thickness(0,0,10,0)});
             content.Children.Add(new TextBlock{Text=name=="League of Legends"?"League":name});
             var button=new Button{Content=content,Tag=name,ToolTip=name,Padding=new Thickness(6)};
             System.Windows.Automation.AutomationProperties.SetName(button,name);button.Click+=Launch;Apps.Children.Add(button);
@@ -89,16 +88,12 @@ public partial class Main:Window
         try{
             var metrics=Task.Run(Hardware.Metrics);
             var audio=AudioLevel.Read();
-            AudioTitle.Text=audio.HasValue?$"Dźwięk komputera   ·   {audio.Value.Percent}%"+(audio.Value.Muted?"   ·   wyciszony":""):"Dźwięk komputera";
+            if(!dial.IsMouseCaptured && !dial.AreAnyTouchesCaptured)dial.Set(audio?.Percent);
+            AudioTitle.Text=audio?.Muted==true?"Dźwięk komputera · wyciszony":"Dźwięk komputera";
             Mute.Content=audio.HasValue?(audio.Value.Muted?"Włącz dźwięk":"Wycisz"):"Wycisz / włącz";
             await RefreshMedia();
             var values=await metrics;
-            for(int i=0;i<values.Length;i++){
-                var (value,plot,history)=meters[i];var v=values[i];
-                value.Text=v.HasValue?$"{v:0}%":"—";
-                if(!v.HasValue){history.Clear();plot.Points.Clear();}
-                if(v.HasValue){history.Enqueue(v.Value);if(history.Count>40)history.Dequeue();plot.Points=new PointCollection(history.Select((n,j)=>new Point(j*3,26-Math.Clamp(n,0,100)*.25)));}
-            }
+            for(int i=0;i<values.Length;i++)meters[i].Set(values[i]);
             if(DateTime.UtcNow>=nextQuota){nextQuota=DateTime.UtcNow.AddMinutes(1);Quota.Text=await Task.Run(Quotas.Read);}
         }catch(Exception e){Status.Text=e.Message;}finally{busy=false;}
     }
@@ -110,7 +105,8 @@ public partial class Main:Window
                 var data=await session.TryGetMediaPropertiesAsync();
                 var info=session.GetPlaybackInfo();
                 Track.Text=string.IsNullOrWhiteSpace(data.Title)?"Spotify":data.Title;Artist.Text=data.Artist;
-                Play.Content=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing?"Pauza":"Wznów";
+                Play.Content=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing?"\uE769":"\uE768";
+                System.Windows.Automation.AutomationProperties.SetName(Play,Play.Content.Equals("\uE769")?"Pauza":"Wznów");
                 try{
                     var timeline=session.GetTimelineProperties();
                     double rate=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing?(info.PlaybackRate??1):0;
@@ -123,7 +119,7 @@ public partial class Main:Window
             }
         }catch{manager=null;session=null;}
         Cover.Source=null;artworkKey=null;Timeline.Visibility=Visibility.Collapsed;
-        Track.Text="Włącz muzykę";Artist.Text="Rozpocznij odtwarzanie w aplikacji Spotify na PC.";Play.Content="Odtwórz";Play.IsEnabled=Prev.IsEnabled=Next.IsEnabled=false;
+        Track.Text="Włącz muzykę";Artist.Text="Rozpocznij odtwarzanie w aplikacji Spotify na PC.";Play.Content="\uE768";Play.IsEnabled=Prev.IsEnabled=Next.IsEnabled=false;
     }
     async void MediaClick(object sender,RoutedEventArgs e){
         var s=session;if(s==null)return;

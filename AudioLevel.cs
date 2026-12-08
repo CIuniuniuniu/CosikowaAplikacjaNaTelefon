@@ -35,7 +35,7 @@ internal static class AudioLevel
         void SetMute([MarshalAs(UnmanagedType.Bool)] bool mute,ref Guid context);
         void GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
-    internal static (int Percent,bool Muted)? Read()
+    internal static (int Percent,bool Muted)? Read(int? setPercent=null)
     {
         IDevices? devices=null; IDevice? device=null; IVolume? volume=null;
         try{
@@ -43,6 +43,7 @@ internal static class AudioLevel
             devices.GetDefaultAudioEndpoint(0,1,out device);
             var id=typeof(IVolume).GUID;
             device.Activate(ref id,23,IntPtr.Zero,out volume);
+            if(setPercent.HasValue){var context=Guid.Empty;volume.SetMasterVolumeLevelScalar(Math.Clamp(setPercent.Value,0,100)/100f,ref context);}
             volume.GetMasterVolumeLevelScalar(out float level);
             volume.GetMute(out bool muted);
             return ((int)Math.Round(level*100),muted);

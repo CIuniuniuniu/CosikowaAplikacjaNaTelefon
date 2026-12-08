@@ -16,7 +16,7 @@ PULPIT 4 — telefon jako dotykowy monitor Windows
    przywraca zwykłe okno. Panel przewija się dotykiem.
 4. Uruchom aplikację Spotify na PC i włącz pierwszy utwór. Karta pokazuje
    tytuł i wykonawcę. Dostępność przycisków zgłasza sesja Spotify w Windows.
-   Głośniej, Ciszej i Mute sterują ogólnym dźwiękiem PC. Blokada wymaga
+   Obracaj pokrętło palcem, aby ustawić głośność Windows. Blokada wymaga
    potwierdzenia. Odblokowanie odbywa się przez logowanie do Windows.
 5. „Zarządzaj profilami” zapisuje monitor, obsługiwaną przez sterownik rozdzielczość,
    odświeżanie i pełny ekran. Dotknij nazwy, by zastosować profil. Przy zmianie
@@ -26,8 +26,7 @@ PULPIT 4 — telefon jako dotykowy monitor Windows
 7. CPU, GPU i RAM pochodzą z liczników Windows. GPU oznacza obciążenie
    najbardziej zajętego silnika GPU. Kreska oznacza brak pomiaru.
 8. Panel pokazuje ostatnie zapisane wykorzystanie okien limitu Codex
-   wraz z datą odczytu, jeśli lokalne sesje Codex je zawierają. Przycisk
-   obok otwiera stronę zużycia Codex na koncie ChatGPT. Ogólny licznik
+   wraz z datą odczytu, jeśli lokalne sesje Codex je zawierają. Ogólny licznik
    wiadomości w zwykłym czacie ChatGPT nie jest dostępny w panelu.
 
 Panel działa lokalnie jako aplikacja Windows. Za dodatkowy monitor,

@@ -38,6 +38,6 @@ public static class Quotas
                 if(latest!=null)return latest;
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
-        return "Brak lokalnego odczytu. Limity konta sprawdzisz przez przycisk poniżej.";
+        return "Brak lokalnego odczytu.";
     }
 }

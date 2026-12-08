@@ -1,0 +1,34 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pulpit 4 · podgląd poziomy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101619;color:#f6f4ed;font:15px "Segoe UI",system-ui,sans-serif}.desk{width:100%;padding:16px}header,.row,.progress{display:flex;align-items:center;gap:14px}header{justify-content:space-between;margin-bottom:12px}h1,h2,p{margin:0}h1{font-size:31px}small,h3{color:#aebbb9;font-size:13px}time{font:22px monospace;color:#b4f4ce}main{display:grid;grid-template-columns:1.12fr 1fr;gap:12px}section{border:1px solid #334148;border-radius:14px;padding:18px;background:#1c2429;margin-bottom:12px}h3{margin:0 0 8px}button{border:0;border-radius:9px;color:#f6f4ed;background:#303a40;font:inherit;min-height:48px;padding:8px 15px}.buttons,.grid,.meters{display:flex;flex-wrap:wrap;gap:7px}.grid,.meters{display:grid;grid-template-columns:repeat(2,1fr)}.meters{grid-template-columns:repeat(3,1fr)}.music{background:linear-gradient(130deg,#34594d,#192e2c);border-color:#4c695e}.disc{width:76px;height:76px;border-radius:7px;background:radial-gradient(circle,#ffb990 0 10px,#122821 11px 16px,#628774 17px,#122821 18px 21px,#628774 22px,#122821 23px 27px,#719680 28px 30px,#122821 31px)}.music b{color:#b4f4ce}.music h2{font-size:25px}.progress{font-size:12px;margin:12px 0}.line{height:4px;flex:1;background:linear-gradient(to right,#c3f2b8 39%,#52685f 39%)}.play{background:#cbf5c7;color:#153526}.meters strong{display:block;color:#f6f4ed;font-size:26px;font-weight:500}canvas{width:100%;height:28px}.profiles{margin-bottom:7px}.quota{margin-bottom:8px}@media (max-width:779px) and (orientation:portrait){main{grid-template-columns:1fr}}
+
+body{background:#0d1311}header time{color:#83f664}section{background:#19221f;border-color:#314038}.music{background:linear-gradient(115deg,#263f2b,#15271d)}.play{background:#44d62c;color:#10270a;font-weight:800;min-width:52px}.service,.grid button{display:flex;align-items:center;gap:8px}.grid button{justify-content:center}.service img{width:18px}.grid img{height:25px;width:25px}.line{background:linear-gradient(to right,#44d62c 39%,#52685f 39%)}button:disabled{opacity:1}.ring{position:relative;width:min(100%,90px);aspect-ratio:1;margin:auto;display:grid;place-items:center}.ring svg,.ring span{grid-area:1/1}.ring svg{width:100%;height:100%;overflow:visible}.ring circle{fill:none;stroke-width:6}.ring .track{stroke:#37453d;fill:#16201a}.ring .fill{stroke:var(--tone);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}.ring span{text-align:center}.ring strong,.meters strong{display:block;font-size:21px;font-weight:650}.ring small{display:block;color:var(--tone);font-size:10px;font-weight:700;letter-spacing:.07em}#volume{flex:none;margin:0;touch-action:none;cursor:grab;user-select:none}#volume:focus-visible{outline:2px solid #44d62c;border-radius:50%}.music h2{letter-spacing:-.04em}.grid button{background:#29352f}h3{color:#c1cdc4}
+</style><div class="desk"><header><div><h1>Pulpit 4</h1><small>Ekran 4　·　1920 × 1080　·　Podgląd demonstracyjny</small></div><time>21:47</time></header><main><div>
+<section class="music"><div class="row"><div class="disc"></div><div><b class="service"><img src="icons/spotify.svg" alt="">Spotify</b><h2>Nocna linia</h2><p>Studio Północ</p></div></div><div class="progress"><div class="line"></div>1:27 / 3:42</div><div class="buttons"><button disabled aria-label="Poprzedni">❮</button><button class="play" aria-label="Pauza">❚❚</button><button disabled aria-label="Następny">❯</button><button disabled>Spotify ↗</button></div></section>
+<section><h3>Komputer na żywo</h3><div class="meters"></div></section>
+<section><h3>Dźwięk komputera</h3><div class="row"><div id="volume" role="slider" aria-label="Głośność demonstracyjna" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div><div class="buttons"><button id="mute">Wycisz</button><button disabled>Zablokuj PC</button></div></div></section></div><div>
+<section><h3>Uruchom aplikację</h3><div class="grid"><button>◎　Brave</button><button>◌　Discord</button><button>♫　Spotify</button><button>◇　League</button><button>▱　Eksplorator</button><button>◈　ChatGPT</button></div></section>
+<section><h3>Profile wyświetlacza</h3><div class="buttons profiles"><button>Granie</button><button>Praca</button></div><div class="buttons"><button>Zarządzaj profilami</button><button>Przenieś na kolejny ekran</button><button>Przywróć okno</button></div></section>
+<section><h3>Limity Codex · ostatni lokalny odczyt</h3><p class="quota">5 h: zajęte 24%　·　7 dni: zajęte 38%</p></section></div></main></div>
+<script>
+function gauge(el,n,label,c,dial=false){
+ el.classList.add('ring');el.style.setProperty('--tone',c);
+ el.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="44"/><circle class="fill" cx="50" cy="50" r="44" pathLength="100"/></svg><span><strong></strong><small></small></span>';
+ el.querySelector('small').textContent=label;
+ const fill=el.querySelector('.fill');
+ if(dial)fill.style.transform='rotate(135deg)';
+ return v=>{el.querySelector('strong').textContent=v+'%';fill.style.strokeDasharray=(v*(dial?.75:1))+' 100';if(dial)el.setAttribute('aria-valuenow',v);};
+}
+for(const [name,n,c] of [['CPU',23,'#44d62c'],['GPU',48,'#a58bff'],['RAM',61,'#ffad57']]){
+ const el=document.createElement('div');document.querySelector('.meters').append(el);gauge(el,n,name,c)(n);
+}
+const el=document.querySelector('#volume'),draw=gauge(el,64,'GŁOŚNOŚĆ','#44d62c',true);let value=64;draw(value);
+function set(v){value=Math.round(Math.max(0,Math.min(100,v)));draw(value);}
+function turn(e){const r=el.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)<8)return;set((Math.atan2(x,-y)*180/Math.PI+135)/270*100);}
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);turn(e);};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))turn(e)};
+el.onkeydown=e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();set(value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1));}};
+document.querySelector('#mute').onclick=e=>{e.target.textContent=e.target.textContent==='Wycisz'?'Włącz dźwięk':'Wycisz';};
+document.querySelector('.play').onclick=e=>{let paused=e.target.textContent==='❚❚';e.target.textContent=paused?'▶':'❚❚';e.target.setAttribute('aria-label',paused?'Wznów':'Pauza');};
+['brave','discord','spotify','leagueoflegends','folder','openai'].forEach((icon,i)=>{const b=document.querySelectorAll('.grid button')[i];b.disabled=true;b.innerHTML='<img alt="" src="icons/'+icon+'.svg">'+['Brave','Discord','Spotify','League','Eksplorator','ChatGPT'][i];});
+document.querySelectorAll('.profiles button,.profiles+.buttons button').forEach(b=>b.disabled=true);
+</script></html>
