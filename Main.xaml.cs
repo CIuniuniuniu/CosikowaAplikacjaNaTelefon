@@ -78,8 +78,17 @@ public partial class Main:Window
         try{profiles=JsonSerializer.Deserialize<List<Profile>>(File.ReadAllText(System.IO.Path.Combine(folder,"profile.json")))??new();}catch(IOException){}catch(JsonException){}catch(UnauthorizedAccessException){}
         profiles=profiles.Where(p=>p!=null && !string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrEmpty(p.Device) && p.Mode!=null).ToList();
         RenderProfiles();
-        Loaded+=async (_,_)=>{timer.Tick+=async (_,_)=>await Refresh();timer.Start();await Refresh();};
-        Closed+=(_,_)=>timer.Stop();
+        Loaded+=async (_,_)=>{
+            if(Environment.GetCommandLineArgs().Contains("--usb")){
+                string? token=Environment.GetEnvironmentVariable("PULPIT4_SESSION");
+                Environment.SetEnvironmentVariable("PULPIT4_SESSION",null);
+                if(token?.Length!=64){Status.Text="Uruchom USB przez START-USB.cmd.";return;}
+                try{await StartUsb(token);WindowState=WindowState.Minimized;}
+                catch(Exception ex){Status.Text="Uruchomienie USB: "+ex.Message;}
+                return;
+            }
+            timer.Tick+=async (_,_)=>await Refresh();timer.Start();await Refresh();};
+        Closed+=(_,_)=>{timer.Stop();if(usb!=null)_=usb.StopAsync();};
     }
     async Task Refresh(){
         Clock.Text=DateTime.Now.ToString("HH:mm");

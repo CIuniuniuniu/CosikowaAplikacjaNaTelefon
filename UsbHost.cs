@@ -1,0 +1,102 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+
+namespace Pulpit4;
+public partial class Main
+{
+    const int UsbPort=43871;
+    WebApplication? usb;
+    Link[] phoneMail=Array.Empty<Link>();
+    string? usbArtworkKey,usbArtwork;
+    DateTime usbQuotaDue;
+    string usbQuota="—";
+    async Task StartUsb(string token){
+        var builder=WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(k=>k.Listen(IPAddress.Loopback,UsbPort));
+        var app=builder.Build();
+        app.Use(async (ctx,next)=>{
+            if(ctx.Request.Host.Host!="127.0.0.1" || ctx.Request.Host.Port!=UsbPort){ctx.Response.StatusCode=403;return;}
+            ctx.Response.Headers.CacheControl="no-store";
+            ctx.Response.Headers["X-Frame-Options"]="DENY";
+            ctx.Response.Headers["Referrer-Policy"]="no-referrer";
+            if(ctx.Request.Path.StartsWithSegments("/api") &&
+               ctx.Request.Headers["Authorization"].ToString()!="Bearer "+token){ctx.Response.StatusCode=401;return;}
+            await next(ctx);
+        });
+        var root=AppContext.BaseDirectory;
+        app.MapGet("/",()=>Results.File(Path.Combine(root,"Usb","index.html"),"text/html; charset=utf-8"));
+        foreach(var file in new[]{"panel.js","panel.css"}){
+            app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
+        }
+        foreach(var icon in new[]{"brave","discord","spotify","leagueoflegends","folder","openai"})
+            app.MapGet("/icons/"+icon+".svg",()=>Results.File(Path.Combine(root,"Preview","icons",icon+".svg"),"image/svg+xml"));
+        app.MapGet("/api/state/{mode}",async (string mode)=>{
+            if(mode=="daily"){
+                var metrics=await Task.Run(Hardware.Metrics);
+                if(DateTime.UtcNow>=usbQuotaDue){
+                    usbQuotaDue=DateTime.UtcNow.AddMinutes(1);
+                    usbQuota=await Task.Run(Quotas.Read);
+                }
+                return Results.Json(new{metrics,quota=usbQuota});
+            }
+            if(mode=="clock")return await Dispatcher.InvokeAsync(async ()=>{
+                await UpdateWeather();return Results.Json(new{outside=Outside.Text,feels=Feels.Text,observed=Observed.Text});
+            }).Task.Unwrap();
+            if(mode!="music")return Results.NotFound();
+            return await Dispatcher.InvokeAsync(async ()=>{
+                await RefreshMedia();var audio=AudioLevel.Read();
+                if(Cover.Source is System.Windows.Media.Imaging.BitmapSource image && usbArtworkKey!=artworkKey){
+                    var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+                    using var data=new MemoryStream();encoder.Save(data);usbArtwork="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());usbArtworkKey=artworkKey;
+                }
+                return Results.Json(new{title=Track.Text,artist=Artist.Text,playing=Play.Content.Equals("\uE769"),play=Play.IsEnabled,prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork,
+                    progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});
+            }).Task.Unwrap();
+        });
+        app.MapGet("/api/mail",async ()=>{
+            var snapshot=(await Task.Run(()=>Emails().ToArray()));
+            return await Dispatcher.InvokeAsync(()=>{phoneMail=snapshot;return Results.Json(snapshot.Select((l,i)=>new{id=i,name=l.Name}));});
+        });
+        app.MapGet("/api/profiles",async ()=>await Dispatcher.InvokeAsync(()=>Results.Json(profiles.Select(p=>p.Name).ToArray())));
+        app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
+            switch(action){
+                case "volume" when int.TryParse(value,out int n) && n>=0 && n<=100:return AudioLevel.Read(n)!=null?Results.Ok():Results.StatusCode(409);
+                case "mute":Hardware.Volume(173);break;
+                case "lock":return Hardware.LockWorkStation()?Results.Ok():Results.StatusCode(409);
+                case "media" when session!=null:
+                    bool ok=value switch{"play"=>await session.TryTogglePlayPauseAsync(),"next"=>await session.TrySkipNextAsync(),"prev"=>await session.TrySkipPreviousAsync(),_=>false};
+                    return ok?Results.Ok():Results.StatusCode(409);
+                case "launch" when value is "Brave" or "Discord" or "Spotify" or "League of Legends" or "Eksplorator" or "ChatGPT":
+                    Launch(new Button{Tag=value},new RoutedEventArgs());break;
+                case "site" when value is "messenger" or "youtube" or "instagram":OpenBrave(new Link(value,"https://www."+value+".com/"));break;
+                case "mail" when int.TryParse(value,out int i)&&i>=0&&i<phoneMail.Length:OpenBrave(phoneMail[i]);break;
+                case "playlist" when string.IsNullOrEmpty(value)||SpotifyUri(value)!=null:musicUrl=value??"";MusicLink.Text=musicUrl;SavePrefs();break;
+                case "profile" when profiles.FirstOrDefault(p=>p.Name==value) is Profile profile:ApplyProfile(profile);break;
+                default:return Results.BadRequest();
+            }
+            return Results.Ok();
+        }).Task.Unwrap());
+        await app.StartAsync();usb=app;
+        // A console window can be closed without executing PowerShell's finally block.
+        if(int.TryParse(Environment.GetEnvironmentVariable("PULPIT4_PARENT"),out int parentId))
+            _=CloseWithLauncher(parentId);
+    }
+    async Task CloseWithLauncher(int parentId){
+        try{
+            using var parent=Process.GetProcessById(parentId);
+            await parent.WaitForExitAsync();
+        }catch(ArgumentException){}
+        await Dispatcher.InvokeAsync(Close);
+    }
+}
