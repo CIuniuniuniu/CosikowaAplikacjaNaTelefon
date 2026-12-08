@@ -32,3 +32,18 @@ PULPIT 4 — telefon jako dotykowy monitor Windows
 Panel działa lokalnie jako aplikacja Windows. Za dodatkowy monitor,
 przesyłanie obrazu i dotyku odpowiada spacedesk. W paczce jest środowisko
 .NET dla Windows x64. Źródła panelu są w katalogu Zrodla.
+
+Widoki telefonu
+Koło zębate w lewym górnym rogu otwiera ustawienia. Wybierz Muzyka,
+Na co dzień lub Zegar. Wybór zostaje zapisany przy następnym uruchomieniu.
+W trybie muzyki ikona głośnika otwiera i chowa pokrętło, wyciszenie i blokadę.
+W ustawieniach możesz zapisać link Spotify do otwarcia przyciskiem Spotify.
+Tytuł odtwarzanego utworu nadal pochodzi z sesji multimedialnej Windows.
+
+W widoku codziennym przytrzymaj Brave przez około pół sekundy. Menu Maile
+czyta zakładki z folderów GM w lokalnych profilach Brave Stable i otwiera
+adres w odpowiednim profilu. Aby wyświetlić pięć skrzynek, zapisz ich pięć
+adresów jako zakładki w folderze GM. Zakładki pozostają na komputerze.
+
+Zegar pokazuje czas systemowy. Pogoda dla Niska (Open-Meteo) odświeża się
+co 10 minut w widoku zegara. Czas danych pogodowych podany jest dla Polski.

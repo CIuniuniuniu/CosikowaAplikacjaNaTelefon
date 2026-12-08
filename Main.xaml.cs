@@ -31,7 +31,7 @@ public partial class Main:Window
     bool busy;
     string? artworkKey;
     void ArrangeDesk(){
-        bool wide=ActualWidth>=780;
+        bool wide=ActualWidth>=590;
         Desk.ColumnDefinitions[0].Width=new GridLength(wide?1.12:1,GridUnitType.Star);
         Desk.ColumnDefinitions[1].Width=wide?new GridLength(1,GridUnitType.Star):new GridLength(0);
         Performance.Margin=new Thickness(0,0,wide?12:0,0);
@@ -57,6 +57,7 @@ public partial class Main:Window
     Screen CurrentScreen=>Screen.FromHandle(new WindowInteropHelper(this).Handle);
     public Main(){
         InitializeComponent();
+        InitViews();
         SizeChanged+=(_,_)=>ArrangeDesk();
         var brands=new ResourceDictionary{Source=new Uri("Brand.xaml",UriKind.Relative)};
         SpotifyMark.Source=(DrawingImage)brands["spotify"];
@@ -72,7 +73,7 @@ public partial class Main:Window
             content.Children.Add(new Image{Source=(DrawingImage)brands[icon],Width=24,Height=24,Margin=new Thickness(0,0,10,0)});
             content.Children.Add(new TextBlock{Text=name=="League of Legends"?"League":name});
             var button=new Button{Content=content,Tag=name,ToolTip=name,Padding=new Thickness(6)};
-            System.Windows.Automation.AutomationProperties.SetName(button,name);button.Click+=Launch;Apps.Children.Add(button);
+            System.Windows.Automation.AutomationProperties.SetName(button,name);if(name=="Brave")InstallBraveHold(button);else button.Click+=Launch;Apps.Children.Add(button);
         }
         try{profiles=JsonSerializer.Deserialize<List<Profile>>(File.ReadAllText(System.IO.Path.Combine(folder,"profile.json")))??new();}catch(IOException){}catch(JsonException){}catch(UnauthorizedAccessException){}
         profiles=profiles.Where(p=>p!=null && !string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrEmpty(p.Device) && p.Mode!=null).ToList();
@@ -82,19 +83,23 @@ public partial class Main:Window
     }
     async Task Refresh(){
         Clock.Text=DateTime.Now.ToString("HH:mm");
-        var screen=CurrentScreen;
-        ScreenInfo.Text=$"Ekran {screen.DeviceName.Split('\\').Last().Replace("DISPLAY","")}   ·   {screen.Bounds.Width} × {screen.Bounds.Height}";
+        BigClock.Text=Clock.Text;
+        if(view=="Zegar")_=UpdateWeather();
         if(busy)return;busy=true;
         try{
-            var metrics=Task.Run(Hardware.Metrics);
-            var audio=AudioLevel.Read();
-            if(!dial.IsMouseCaptured && !dial.AreAnyTouchesCaptured)dial.Set(audio?.Percent);
-            AudioTitle.Text=audio?.Muted==true?"Dźwięk komputera · wyciszony":"Dźwięk komputera";
-            Mute.Content=audio.HasValue?(audio.Value.Muted?"Włącz dźwięk":"Wycisz"):"Wycisz / włącz";
-            await RefreshMedia();
-            var values=await metrics;
-            for(int i=0;i<values.Length;i++)meters[i].Set(values[i]);
-            if(DateTime.UtcNow>=nextQuota){nextQuota=DateTime.UtcNow.AddMinutes(1);Quota.Text=await Task.Run(Quotas.Read);}
+            if(view=="Muzyka"){
+                if(SoundPane.IsVisible){
+                    var audio=AudioLevel.Read();
+                    if(!dial.IsMouseCaptured && !dial.AreAnyTouchesCaptured)dial.Set(audio?.Percent);
+                    AudioTitle.Text=audio?.Muted==true?"Dźwięk komputera · wyciszony":"Dźwięk komputera";
+                    Mute.Content=audio.HasValue?(audio.Value.Muted?"Włącz dźwięk":"Wycisz"):"Wycisz / włącz";
+                }
+                await RefreshMedia();
+            }else if(view=="Na co dzień"){
+                var values=await Task.Run(Hardware.Metrics);
+                for(int i=0;i<values.Length;i++)meters[i].Set(values[i]);
+                if(DateTime.UtcNow>=nextQuota){nextQuota=DateTime.UtcNow.AddMinutes(1);Quota.Text=await Task.Run(Quotas.Read);}
+            }
         }catch(Exception e){Status.Text=e.Message;}finally{busy=false;}
     }
     async Task RefreshMedia(){
@@ -133,10 +138,11 @@ public partial class Main:Window
     void Launch(object sender,RoutedEventArgs e){
         string name=(string)((Button)sender).Tag;
         string target=name switch{"Brave"=>"brave.exe","Discord"=>"discord://","Spotify"=>"spotify:","Eksplorator"=>"explorer.exe","ChatGPT"=>"https://chatgpt.com/","Limity"=>"https://chatgpt.com/codex/settings/usage","League of Legends"=>@"C:\Riot Games\League of Legends\LeagueClient.exe",_=>throw new ArgumentException()};
+        if(name=="Spotify" && SpotifyUri(musicUrl) is string uri)target=uri;
         string config=System.IO.Path.Combine(folder,name+".path");
         try{
             bool custom=name is "Brave" or "Discord" or "Spotify" or "League of Legends";
-            if(custom && File.Exists(config))target=File.ReadAllText(config);
+            if(custom && !(name=="Spotify" && SpotifyUri(musicUrl)!=null) && File.Exists(config))target=File.ReadAllText(config);
             try{Process.Start(new ProcessStartInfo(target){UseShellExecute=true});}
             catch when(custom){
                 var picker=new Microsoft.Win32.OpenFileDialog{Title="Wskaż program "+name,Filter="Aplikacja Windows|*.exe"};
