@@ -50,7 +50,7 @@ try {
     $ready = $false
     for ($i=0;$i -lt 30;$i++) {
         try {
-            Invoke-RestMethod ($url+'api/profiles') -Headers @{Authorization=('Bearer '+$env:PULPIT4_SESSION)} -TimeoutSec 2 | Out-Null
+            Invoke-RestMethod ($url+'api/ready') -Headers @{Authorization=('Bearer '+$env:PULPIT4_SESSION)} -TimeoutSec 2 | Out-Null
             $ready=$true;break
         } catch { Start-Sleep -Milliseconds 500 }
         if ($client.HasExited) { break }

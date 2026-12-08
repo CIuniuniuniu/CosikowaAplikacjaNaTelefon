@@ -1,12 +1,20 @@
 'use strict';
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
-const key=location.hash.slice(1)||sessionStorage.usbKey;
-if(key){sessionStorage.usbKey=key;history.replaceState(null,'','/');}
+let key=sessionStorage.usbKey;
+function readSession(){
+ if(location.hash.length>1){key=location.hash.slice(1);sessionStorage.usbKey=key;history.replaceState(null,'','/');}
+}
+readSession();
+window.addEventListener('hashchange',()=>{readSession();refresh();});
 const notice=$('#notice');
 async function api(path,method='GET'){
- const r=await fetch('/api/'+path,{method,headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(12000)});
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),12000);
+ try{
+ const r=await fetch('/api/'+path,{method,headers:{Authorization:'Bearer '+key},signal:controller.signal});
  if(!r.ok)throw Error(r.status===401?'Połącz ponownie kabel i uruchom START-USB.':(r.status===409 && r.headers.get('content-type')?.includes('text/plain')?await r.text():'PC odrzucił polecenie ('+r.status+').'));
- if(r.headers.get('content-type')?.includes('json'))return r.json();
+ if(r.headers.get('content-type')?.includes('json'))return await r.json();
+ }finally{clearTimeout(timeout);}
 }
 let online=false;
 async function act(type,value=''){
@@ -14,7 +22,7 @@ async function act(type,value=''){
  catch(e){notice.textContent=e.message;return false;}
 }
 const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar']};
-let mode=Object.hasOwn(views,localStorage.usbMode)?localStorage.usbMode:'music';
+let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
 function select(next){
  mode=next;localStorage.usbMode=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
@@ -23,10 +31,8 @@ function select(next){
 for(const [k,[,title]] of Object.entries(views)){
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>{select(k);$('#settingsDlg').close()};$('#modeButtons').append(b);
 }
-$('#settings').onclick=async()=>{ $('#settingsDlg').showModal();const out=$('#profiles');out.replaceChildren();
- try{for(const p of await api('profiles'))addButton(out,p,()=>act('profile',p));if(!out.childElementCount)out.textContent='Profile możesz zapisać w aplikacji Windows.';}catch(e){out.textContent=e.message;}};
+$('#settings').onclick=()=>$('#settingsDlg').showModal();
 $('#saveTrack').onclick=async()=>{if(await act('playlist',$('#trackSetting').value.trim()))$('#settingsDlg').close();};
-$('#fullscreen').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();$('#settingsDlg').close();}catch{notice.textContent='Brak trybu pełnoekranowego w tej przeglądarce.';}};
 all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#sound').onclick=()=>{const p=$('.side section');p.hidden=!p.hidden;$('#sound').setAttribute('aria-expanded',!p.hidden);};
 const audio=$('#volume'), meters=$('.meters');

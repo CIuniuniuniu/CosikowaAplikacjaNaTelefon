@@ -14,7 +14,7 @@ Pulpit 4 USB — Android i Windows 10/11 x64
    Drugie uruchomienie usuwa skrót. Po restarcie odblokuj telefon, jeśli Android
    tego wymaga. Program ponawia połączenie po odpięciu kabla.
 6. Przy pierwszym uruchomieniu skrótu do gry Windows może poprosić na PC o jej
-   plik EXE. Profile fizycznych monitorów utworzysz w oknie Pulpit4.exe.
+   plik EXE.
    W trybie USB sam telefon nie jest monitorem Windows.
 7. Port 43871 jest dostępny na pętli lokalnej. ADB przekazuje go przez kabel.
    Sesja używa nowego klucza po każdym starcie. Telefon pyta przed zablokowaniem PC.

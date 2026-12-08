@@ -68,24 +68,24 @@ public partial class Main
             var snapshot=(await Task.Run(()=>Emails().ToArray()));
             return await Dispatcher.InvokeAsync(()=>{phoneMail=snapshot;return Results.Json(snapshot.Select((l,i)=>new{id=i,name=l.Name}));});
         });
-        app.MapGet("/api/profiles",async ()=>await Dispatcher.InvokeAsync(()=>Results.Json(profiles.Select(p=>p.Name).ToArray())));
+        app.MapGet("/api/ready",()=>Results.Ok());
         app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
+            Status.Text="";
             switch(action){
                 case "volume" when int.TryParse(value,out int n) && n>=0 && n<=100:return AudioLevel.Read(n)!=null?Results.Ok():Results.StatusCode(409);
                 case "mute":Hardware.Volume(173);break;
                 case "lock":return Hardware.LockWorkStation()?Results.Ok():Results.StatusCode(409);
                 case "media" when session!=null:
-                    bool ok=value switch{"play"=>await session.TryTogglePlayPauseAsync(),"next"=>await session.TrySkipNextAsync(),"prev"=>await session.TrySkipPreviousAsync(),_=>false};
+                    bool ok=value switch{"play"=>await ToggleMedia(session),"next"=>await session.TrySkipNextAsync(),"prev"=>await session.TrySkipPreviousAsync(),_=>false};
                     return ok?Results.Ok():Results.StatusCode(409);
                 case "launch" when value is "Brave" or "Discord" or "Spotify" or "League of Legends" or "Eksplorator" or "ChatGPT":
                     Status.Text="";Launch(new Button{Tag=value},new RoutedEventArgs());if(Status.Text!="")return Results.Text(Status.Text,statusCode:409);break;
                 case "site" when value is "messenger" or "youtube" or "instagram":OpenBrave(new Link(value,"https://www."+value+".com/"));break;
                 case "mail" when int.TryParse(value,out int i)&&i>=0&&i<phoneMail.Length:OpenBrave(phoneMail[i]);break;
                 case "playlist" when string.IsNullOrEmpty(value)||SpotifyUri(value)!=null:musicUrl=value??"";MusicLink.Text=musicUrl;SavePrefs();break;
-                case "profile" when profiles.FirstOrDefault(p=>p.Name==value) is Profile profile:ApplyProfile(profile);break;
                 default:return Results.BadRequest();
             }
-            return Results.Ok();
+            return Status.Text==""?Results.Ok():Results.Text(Status.Text,statusCode:409);
         }).Task.Unwrap());
         await app.StartAsync();usb=app;
         // A console window can be closed without executing PowerShell's finally block.

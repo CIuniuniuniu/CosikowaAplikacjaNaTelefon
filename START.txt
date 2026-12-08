@@ -18,9 +18,7 @@ PULPIT 4 — telefon jako dotykowy monitor Windows
    tytuł i wykonawcę. Dostępność przycisków zgłasza sesja Spotify w Windows.
    Obracaj pokrętło palcem, aby ustawić głośność Windows. Blokada wymaga
    potwierdzenia. Odblokowanie odbywa się przez logowanie do Windows.
-5. „Zarządzaj profilami” zapisuje monitor, obsługiwaną przez sterownik rozdzielczość,
-   odświeżanie i pełny ekran. Dotknij nazwy, by zastosować profil. Przy zmianie
-   trybu Windows masz 15 sekund na potwierdzenie. Wybierz zapisany profil z listy, aby go edytować lub usunąć. Profil dotyczy jednego wybranego monitora.
+5. Ekran panelu można wybrać w ustawieniach Windows.
 6. Jeśli skrót gry lub innej aplikacji nie wystartuje, wskaż jej plik EXE.
    Panel zachowa ścieżkę w %LOCALAPPDATA%\Pulpit4.
 7. CPU, GPU i RAM pochodzą z liczników Windows. GPU oznacza obciążenie
