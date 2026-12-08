@@ -89,11 +89,17 @@ async function updateMini(){
  try{
   miniBusy=true;const song=await api('state/mini');
   if(request!==miniRequest)return;
-  bar.hidden=!song.playing;
-  if(!song.playing)return;
+  bar.hidden=mode==='daily'?!song.open:!song.playing;
+  if(bar.hidden)return;
   const image=bar.querySelector('img');image.hidden=!song.cover;
   bar.querySelector('.mini-note').hidden=!!song.cover;
   if(song.cover && image.getAttribute('src')!==song.cover)image.src=song.cover;
+  if(mode==='daily'){
+   bar.querySelector('.byline').textContent=[song.artist,song.album].filter(Boolean).join(' · ');
+   const toggle=bar.querySelector('[data-skip="play"]');
+   toggle.textContent=song.playing?'❚❚':'▶';toggle.setAttribute('aria-label',song.playing?'Pauza':'Wznów');
+   if(!song.cover)bar.style.removeProperty('--album');
+  }
   const title=bar.querySelector('.mini-title');if(title)title.textContent=song.title;
   for(const button of bar.querySelectorAll('button'))button.disabled=!song[button.dataset.skip];
  }catch{if(request===miniRequest)bar.hidden=true;}finally{if(request===miniRequest)miniBusy=false;}
@@ -124,7 +130,7 @@ let wake;
 async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wake=await navigator.wakeLock?.request('screen');}catch{}}
 document.addEventListener('visibilitychange',keepAwake);keepAwake();
 
-$('.art').onload=function(){
+function colorFromArt(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
  const ctx=canvas.getContext('2d');ctx.drawImage(this,0,0,32,32);
  const pixels=ctx.getImageData(0,0,32,32).data,bins=new Map();
@@ -135,5 +141,7 @@ $('.art').onload=function(){
   b[0]++;rgb.forEach((v,j)=>b[j+1]+=v);bins.set(key,b);
  }
  const top=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];
- document.body.style.setProperty('--album',top?'rgb('+top.slice(1).map(v=>Math.round(v/top[0])).join(',')+')':'#44d62c');
+ (this.closest('.mini')||document.body).style.setProperty('--album',top?'rgb('+top.slice(1).map(v=>Math.round(v/top[0])).join(',')+')':'#44d62c');
 };
+
+$('.art').onload=colorFromArt;$('#daily .mini img').onload=colorFromArt;

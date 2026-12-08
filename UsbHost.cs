@@ -20,6 +20,14 @@ public partial class Main
     string? usbArtworkKey,usbArtwork;
     DateTime usbQuotaDue;
     string usbQuota="—";
+    static bool SpotifyProcessRunning(){
+        var processes=Process.GetProcessesByName("Spotify");
+        try{
+            using var self=Process.GetCurrentProcess();
+            return processes.Any(p=>p.SessionId==self.SessionId);
+        }catch(InvalidOperationException){return false;}
+        finally{foreach(var p in processes)p.Dispose();}
+    }
     async Task StartUsb(string token){
         var builder=WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
@@ -60,7 +68,7 @@ public partial class Main
                     var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
                     using var data=new MemoryStream();encoder.Save(data);usbArtwork="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());usbArtworkKey=artworkKey;
                 }
-                if(mode=="mini")return Results.Json(new{title=Track.Text,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
+                if(mode=="mini")return Results.Json(new{open=session!=null || SpotifyProcessRunning(),title=session==null?"Spotify":Track.Text,artist=session==null?"":Artist.Text,album=session==null?"":currentAlbum,play=session!=null && Play.IsEnabled,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
                 var audio=AudioLevel.Read();
                 return Results.Json(new{title=Track.Text,artist=Artist.Text,playing=Play.Content.Equals("\uE769"),play=Play.IsEnabled,prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork,
                     progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});

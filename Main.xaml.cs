@@ -27,6 +27,7 @@ public partial class Main:Window
     Manager? manager;
     Session? session;
     bool busy;
+    string currentAlbum="";
     string? artworkKey;
     void ArrangeDesk(){
         bool wide=ActualWidth>=590;
@@ -113,7 +114,7 @@ public partial class Main:Window
             if(session!=null){
                 var data=await session.TryGetMediaPropertiesAsync();
                 var info=session.GetPlaybackInfo();
-                Track.Text=string.IsNullOrWhiteSpace(data.Title)?"Spotify":data.Title;Artist.Text=data.Artist;
+                Track.Text=string.IsNullOrWhiteSpace(data.Title)?"Spotify":data.Title;Artist.Text=data.Artist;currentAlbum=data.AlbumTitle??"";
                 Play.Content=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing?"\uE769":"\uE768";
                 System.Windows.Automation.AutomationProperties.SetName(Play,Play.Content.Equals("\uE769")?"Pauza":"Wznów");
                 try{

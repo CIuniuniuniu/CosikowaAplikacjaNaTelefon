@@ -9,7 +9,7 @@ body{background:#0d1311}header time{color:#83f664}section{background:#19221f;bor
 #notice:empty{display:none}#notice{background:#263733;padding:6px;color:#dcffd6}#volume{width:90px}.music img.art{width:clamp(65px,18vw,200px);aspect-ratio:1;border-radius:8%;object-fit:cover}.ring{background:conic-gradient(var(--tone) var(--pct),#36433b 0);border-radius:100%;display:grid;place-items:center}.ring span{width:87%;height:87%;border-radius:50%;background:#16201a;display:grid;align-content:center}.ring strong{line-height:1.2}.side #volume{margin:auto}.grid button{font-size:14px}body{overscroll-behavior:none}
 body{--album:#44d62c;background:#000}.music{background:linear-gradient(120deg,color-mix(in srgb,var(--album) 24%,#050706),#060808 82%);border-color:color-mix(in srgb,var(--album) 32%,#202322)}
 .music .buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:10px}
-.music .buttons button{background:linear-gradient(color-mix(in srgb,var(--album) 34%,#292d30),color-mix(in srgb,var(--album) 15%,#101214));color:white;border:1px solid color-mix(in srgb,var(--album) 57%,#737778);box-shadow:inset 0 1px 1px #ffffff38,0 3px 0 #070908;font-size:21px}
+.music .buttons button,#daily .mini-buttons button{background:linear-gradient(color-mix(in srgb,var(--album) 34%,#292d30),color-mix(in srgb,var(--album) 15%,#101214));color:white;border:1px solid color-mix(in srgb,var(--album) 57%,#737778);box-shadow:inset 0 1px 1px #ffffff38,0 3px 0 #070908;font-size:21px}
 .music .buttons button:active{transform:translateY(2px)}.music .buttons button:disabled{opacity:.5}
 #clockMode{background:#000;color:#44d62c}#feels{color:#8cdd81}
 
@@ -22,3 +22,14 @@ body{--album:#44d62c;background:#000}.music{background:linear-gradient(120deg,co
 #daily>div:not(.mini){display:flex;flex-direction:column}#daily>div:not(.mini)>section:first-child{flex:1;display:flex;flex-direction:column}#daily .meters{flex:1;align-items:center}#daily>section{display:flex;flex-direction:column}#daily .grid{flex:1}
 #clockMode .mini{justify-self:center;align-self:end;background:transparent;border:0;color:#829987;font-size:14px;max-width:100%}#clockMode .mini img{opacity:.55}#clockMode .mini-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#clockMode:has(.mini:not([hidden])){grid-template-rows:1fr auto}
 .pref{display:flex;align-items:center;gap:10px;min-height:42px}.pref input{accent-color:#44d62c;width:19px;height:19px}
+
+#daily .mini{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(144px,42%);gap:12px;padding:8px 12px}
+#daily .mini .song-info{display:grid;align-content:center;min-width:0;gap:3px}
+.song-info>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song-info .mini-title{font-size:18px}.byline{font-size:14px;color:#b9cbbf}
+#daily .mini-buttons{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#daily .mini-buttons button{min-width:0;min-height:48px;padding:6px}
+#daily .mini-buttons button:disabled{opacity:.5}
+#clockMode .mini{width:min(90%,800px);min-height:58px;font-size:clamp(17px,2.4vw,25px);justify-content:center;gap:16px}
+#clockMode .mini img,#clockMode .mini-note{width:48px;height:48px;flex-shrink:0}
+#clockMode .mini-buttons{margin-left:0}
+@media(max-width:500px){#daily .mini{grid-template-columns:auto minmax(0,1fr);gap:6px 12px}#daily .mini-buttons{grid-column:1/-1}}
