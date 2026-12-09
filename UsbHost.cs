@@ -44,9 +44,12 @@ public partial class Main
         });
         var root=AppContext.BaseDirectory;
         app.MapGet("/",()=>Results.File(Path.Combine(root,"Usb","index.html"),"text/html; charset=utf-8"));
-        foreach(var file in new[]{"panel.js","panel.css"}){
+        foreach(var file in new[]{"panel.js","personal.js","panel.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }
+        foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})
+            app.MapGet("/fonts/"+font+".font",()=>Results.File(Path.Combine(root,"Usb","fonts",font+".font"),"application/octet-stream"));
+        app.MapGet("/api/custom",async ()=>await Dispatcher.InvokeAsync(()=>Results.Json(ReadCustomApps().Select(a=>new{id=a.Id,name=a.Name}).ToArray())));
         foreach(var icon in new[]{"brave","discord","spotify","leagueoflegends","folder","openai"})
             app.MapGet("/icons/"+icon+".svg",()=>Results.File(Path.Combine(root,"Preview","icons",icon+".svg"),"image/svg+xml"));
         app.MapGet("/api/state/{mode}",async (string mode)=>{
@@ -82,6 +85,10 @@ public partial class Main
         app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
             Status.Text="";
             switch(action){
+                case "pick-app":_=Dispatcher.BeginInvoke(new Action(()=>{try{PickCustomApp();}catch(Exception ex){Status.Text=ex.Message;}}));break;
+                case "custom" when ReadCustomApps().FirstOrDefault(a=>a.Id==value) is CustomApp appShortcut:
+                    if(!File.Exists(appShortcut.File))return Results.Text("Plik aplikacji jest niedostępny.",statusCode:409);
+                    Process.Start(new ProcessStartInfo(appShortcut.File){UseShellExecute=true});break;
                 case "volume" when int.TryParse(value,out int n) && n>=0 && n<=100:return AudioLevel.Read(n)!=null?Results.Ok():Results.StatusCode(409);
                 case "mute":Hardware.Volume(173);break;
                 case "lock":return Hardware.LockWorkStation()?Results.Ok():Results.StatusCode(409);

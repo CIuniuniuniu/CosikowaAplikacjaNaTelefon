@@ -1,0 +1,97 @@
+'use strict';
+const designKey='pulpit4.design.v1';
+let design={};
+try{const saved=JSON.parse(localStorage.getItem(designKey));if(saved && typeof saved==='object'&&!Array.isArray(saved))design=saved;}catch{}
+const originalButtons=new Map(all('.grid button').map((button,i)=>[apps[i],button]));
+let custom=[],catalogReady=false;
+const lists=key=>Array.isArray(design[key])?design[key]:[];
+function saveDesign(){
+ try{localStorage.setItem(designKey,JSON.stringify(design));$('#savedInfo').textContent='Zapisano na tym telefonie.';}
+ catch{$('#savedInfo').textContent='Zapis niedostępny. Zmiany obowiązują w tej sesji.';}
+}
+function make(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e;}
+function setting(parent,title,key,choices,fallback,apply){
+ const label=make('label',title),select=make('select');label.className='setting';
+ for(const [value,name] of choices){const option=make('option',name);option.value=value;select.append(option);}
+ select.value=choices.some(([v])=>v===design[key])?design[key]:fallback;
+ function update(){apply(select.value);}
+ select.onchange=()=>{design[key]=select.value;update();saveDesign();};
+ label.append(select);parent.append(label);update();
+}
+const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
+function tab(id){
+ for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions})){
+  box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
+ }
+}
+for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
+ const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
+}
+$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode);$('#personal').showModal();loadApps();};
+const attr=(key,value)=>document.documentElement.dataset[key]=value;
+const css=(key,value)=>document.documentElement.style.setProperty(key,value);
+setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'classic',v=>attr('musicLayout',v));
+setting(musicOptions,'Szerokość paska postępu','progressWidth',[['100','Cała szerokość'],['75','Trzy czwarte'],['50','Połowa']],'100',v=>css('--progress-width',v+'%'));
+setting(musicOptions,'Wysokość przycisków','musicKeys',[['48','Standardowa'],['62','Duża'],['74','Bardzo duża']],'48',v=>css('--music-key',v+'px'));
+setting(dailyOptions,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
+setting(dailyOptions,'Kolumny skrótów','columns',[['1','Jedna'],['2','Dwie'],['3','Trzy']],'2',v=>css('--columns',v));
+setting(dailyOptions,'Położenie aplikacji','appSide',[['right','Po prawej'],['left','Po lewej']],'right',v=>attr('appSide',v));
+for(const [id,parent] of [['dailyMusic',dailyOptions],['clockMusic',clockOptions],['clockSkip',clockOptions]]){
+ const row=$('#'+id).closest('label');parent.append(row);row.hidden=false;
+}
+function toggleTile(parent,title,key,target){
+ const row=make('label');row.className='pref';const input=make('input');input.type='checkbox';input.checked=design[key]!==false;
+ function apply(){target.hidden=!input.checked;}
+ input.onchange=()=>{design[key]=input.checked;apply();saveDesign();};
+ row.append(input,document.createTextNode(title));parent.append(row);apply();
+}
+toggleTile(dailyOptions,'Komputer na żywo','showMetrics',$('.meters').closest('section'));
+toggleTile(dailyOptions,'Limity Codex','showQuota',$('.quota').closest('section'));
+toggleTile(clockOptions,'Temperatura odczuwalna','showFeels',$('#feels'));
+const fontNames=[['Space Grotesk','Space Grotesk'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
+setting(clockOptions,'Krój cyfr','clockFont',fontNames,'Space Grotesk',v=>css('--clock-font','"'+v+'"'));
+setting(clockOptions,'Wielkość zegara','clockSize',[['9','Kompaktowy'],['12','Standardowy'],['15','Duży']],'12',v=>css('--clock-size',v+'vw'));
+setting(clockOptions,'Strona zegara','clockSide',[['left','Lewa'],['right','Prawa']],'left',v=>attr('clockSide',v));
+setting(clockOptions,'Kolor cyfr','clockColor',[['#44d62c','Zielony'],['#bdebd9','Miętowy'],['#f5dab0','Szampański'],['#cbc6ff','Lawendowy']],'#44d62c',v=>css('--clock-color',v));
+dailyOptions.append(make('h3','Twoje przyciski'));
+const editor=make('div');dailyOptions.append(editor);
+const add=make('button','＋ Dodaj program z komputera'),feedback=make('p');dailyOptions.append(add,feedback);
+add.onclick=async()=>{if(await act('pick-app'))feedback.textContent='Wybierz program lub skrót w oknie Windows.';await loadApps();};
+function catalog(){return [...apps.map(name=>({id:name,name})),...custom];}
+function ordered(){
+ const items=catalog(),byId=new Map(items.map(item=>[item.id,item]));
+ return [...new Set([...lists('order'),...byId.keys()])].filter(id=>byId.has(id)).map(id=>byId.get(id));
+}
+function changeOrder(index,step){
+ const items=ordered().map(x=>x.id);
+ [items[index],items[index+step]]=[items[index+step],items[index]];
+ design.order=items;saveDesign();renderTiles();
+}
+function renderTiles(){
+ const grid=$('.grid'),items=ordered();editor.replaceChildren();
+ items.forEach(({id,name},index)=>{
+  let button=originalButtons.get(id);
+  if(!button){button=make('button');const symbol=make('span',name.slice(0,1).toUpperCase());symbol.className='custom-symbol';button.append(symbol,document.createTextNode(name));button.onclick=()=>act('custom',id);originalButtons.set(id,button);}
+  grid.append(button);button.hidden=lists('off').includes(id);
+  const row=make('div');row.className='shortcut-row';const label=make('label'),check=make('input');check.type='checkbox';check.checked=!button.hidden;
+  check.onchange=()=>{design.off=lists('off').filter(x=>x!==id);if(!check.checked)design.off.push(id);saveDesign();renderTiles();};
+  label.append(check,document.createTextNode(name));row.append(label);
+  for(const [step,icon] of [[-1,'↑'],[1,'↓']]){
+   const move=make('button',icon);move.disabled=index+step<0||index+step>=items.length;move.setAttribute('aria-label',(step<0?'Przesuń wcześniej: ':'Przesuń później: ')+name);move.onclick=()=>changeOrder(index,step);row.append(move);
+  }
+  editor.append(row);
+ });
+}
+let loadingApps=false;
+async function loadApps(){
+ if(loadingApps)return;loadingApps=true;
+ try{
+  const result=await api('custom');if(!Array.isArray(result))return;
+  if(!catalogReady || JSON.stringify(result)!==JSON.stringify(custom)){
+   custom=result;catalogReady=true;renderTiles();if(custom.length)feedback.textContent='';
+  }
+ }catch{if($('#personal').open)feedback.textContent='Lista programów z PC jest niedostępna.';}
+ finally{loadingApps=false;}
+}
+renderTiles();loadApps();
+setInterval(()=>{if(!catalogReady||$('#personal').open)loadApps();},2500);
