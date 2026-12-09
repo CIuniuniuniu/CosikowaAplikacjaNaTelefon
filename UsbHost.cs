@@ -49,7 +49,7 @@ public partial class Main
         }
         foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})
             app.MapGet("/fonts/"+font+".font",()=>Results.File(Path.Combine(root,"Usb","fonts",font+".font"),"application/octet-stream"));
-        app.MapGet("/api/custom",async ()=>await Dispatcher.InvokeAsync(()=>Results.Json(ReadCustomApps().Select(a=>new{id=a.Id,name=a.Name}).ToArray())));
+        app.MapGet("/api/custom",async ()=>await Dispatcher.InvokeAsync(()=>Results.Json(ReadCustomApps().Select(a=>new{id=a.Id,name=a.Name,icon=ShortcutIcon(a)}).ToArray())));
         foreach(var icon in new[]{"brave","discord","spotify","leagueoflegends","folder","openai"})
             app.MapGet("/icons/"+icon+".svg",()=>Results.File(Path.Combine(root,"Preview","icons",icon+".svg"),"image/svg+xml"));
         app.MapGet("/api/state/{mode}",async (string mode)=>{

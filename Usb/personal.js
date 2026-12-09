@@ -69,9 +69,12 @@ function changeOrder(index,step){
 }
 function renderTiles(){
  const grid=$('.grid'),items=ordered();editor.replaceChildren();
- items.forEach(({id,name},index)=>{
+ items.forEach(({id,name,icon},index)=>{
   let button=originalButtons.get(id);
   if(!button){button=make('button');const symbol=make('span',name.slice(0,1).toUpperCase());symbol.className='custom-symbol';button.append(symbol,document.createTextNode(name));button.onclick=()=>act('custom',id);originalButtons.set(id,button);}
+  if(icon && button.firstElementChild?.getAttribute('src')!==icon){
+   const image=new Image();image.alt='';image.src=icon;button.firstElementChild.replaceWith(image);
+  }
   grid.append(button);button.hidden=lists('off').includes(id);
   const row=make('div');row.className='shortcut-row';const label=make('label'),check=make('input');check.type='checkbox';check.checked=!button.hidden;
   check.onchange=()=>{design.off=lists('off').filter(x=>x!==id);if(!check.checked)design.off.push(id);saveDesign();renderTiles();};
@@ -95,3 +98,23 @@ async function loadApps(){
 }
 renderTiles();loadApps();
 setInterval(()=>{if(!catalogReady||$('#personal').open)loadApps();},2500);
+
+const hideGear=$('#hideGear'),gear=$('#settings');
+hideGear.checked=design.hideGear===true;
+function applyGear(){gear.hidden=hideGear.checked;document.body.classList.toggle('clean-hud',hideGear.checked);}
+hideGear.onchange=()=>{design.hideGear=hideGear.checked;applyGear();saveDesign();};
+applyGear();
+let edgeStart=null;
+document.addEventListener('touchstart',e=>{
+ const touch=e.touches[0];edgeStart=e.touches.length===1 && touch.clientX<=50?[touch.clientX,touch.clientY]:null;
+},{passive:true});
+document.addEventListener('touchcancel',()=>edgeStart=null);
+document.addEventListener('touchend',e=>{
+ if(!edgeStart)return;
+ const t=e.changedTouches[0];
+ if(t.clientX-edgeStart[0]>65 && Math.abs(t.clientY-edgeStart[1])<50 && hideGear.checked && !document.querySelector('dialog[open]')){
+  gear.hidden=false;document.body.classList.remove('clean-hud');
+ }
+ edgeStart=null;
+},{passive:true});
+$('#settingsDlg').addEventListener('close',applyGear);

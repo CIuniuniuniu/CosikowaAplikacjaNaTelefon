@@ -33,7 +33,15 @@ for(const [k,[,title]] of Object.entries(views)){
 }
 $('#settings').onclick=()=>$('#settingsDlg').showModal();
 all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('#sound').onclick=()=>{const p=$('.side section');p.hidden=!p.hidden;$('#sound').setAttribute('aria-expanded',!p.hidden);};
+let drawerMotion;
+$('#sound').onclick=()=>{
+ const panel=$('.side section'),trigger=$('#sound');
+ const open=trigger.getAttribute('aria-expanded')!=='true';
+ drawerMotion?.cancel();trigger.setAttribute('aria-expanded',String(open));panel.hidden=false;
+ const closed={opacity:0,transform:'translateX(26px) scale(.94)'},shown={opacity:1,transform:'translateX(0) scale(1)'};
+ drawerMotion=panel.animate(open?[closed,shown]:[shown,closed],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:200,easing:'ease-out'});
+ drawerMotion.onfinish=()=>{panel.hidden=!open;};
+};
 const audio=$('#volume'), meters=$('.meters');
 function ring(e,label,color){
  e.classList.add('ring');e.style.setProperty('--tone',color);
@@ -119,7 +127,7 @@ async function refresh(){
  [s.prev,s.play,s.next].forEach((ok,i)=>transport[i].disabled=!ok);
  transport[1].textContent=s.playing?'❚❚':'▶';transport[1].setAttribute('aria-label',s.playing?'Pauza':'Wznów');
  $('.progress').hidden=s.progress==null;$('.line').style.setProperty('--progress',Math.max(0,Math.min(100,s.progress||0))+'%');$('#times').textContent=s.times;
- if(!drag&&!sending){level=s.volume??0;volume(s.volume);}$('#mute').textContent=s.muted?'Włącz dźwięk':'Wycisz';
+ if(!drag&&!sending){level=s.volume??0;volume(s.volume);}$('#mute').setAttribute('aria-label',s.muted?'Włącz dźwięk':'Wycisz');$('#mute').title=$('#mute').getAttribute('aria-label');$('.side').classList.toggle('muted',!!s.muted);
  }else if(mode==='daily'){s.metrics.forEach((v,i)=>gauges[i](v));$('.quota').textContent=s.quota;}
  else{$('#degrees').textContent=s.outside;$('#feels').textContent=s.feels;}
  }catch(e){online=false;notice.textContent='Połączenie USB · '+e.message;}finally{polling=false;}
