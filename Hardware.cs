@@ -47,6 +47,7 @@ public static class Hardware
         var cpu=Query("SELECT PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor WHERE Name='_Total'",rows=>rows.Select(r=>(double?)Convert.ToDouble(r["PercentProcessorTime"])).FirstOrDefault());
         var ram=Query("SELECT FreePhysicalMemory,TotalVisibleMemorySize FROM Win32_OperatingSystem",rows=>rows.Select(r=>(double?)(100*(1-Convert.ToDouble(r["FreePhysicalMemory"])/Convert.ToDouble(r["TotalVisibleMemorySize"])))).FirstOrDefault());
         var gpu=Query("SELECT Name,UtilizationPercentage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine",rows=>rows.GroupBy(r=>System.Text.RegularExpressions.Regex.Replace(r["Name"]?.ToString()??"","^pid_[0-9]+_","")).Select(g=>(double?)Math.Min(100,g.Sum(r=>Convert.ToDouble(r["UtilizationPercentage"])))).Max());
-        return new[]{cpu,gpu,ram};
+        var idle=Query("SELECT PercentIdleTime FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk WHERE Name='_Total'",rows=>rows.Select(r=>(double?)Convert.ToDouble(r["PercentIdleTime"])).FirstOrDefault());
+        return new[]{cpu,gpu,ram,idle.HasValue ? Math.Clamp(100-idle.Value,0,100) : (double?)null};
     }
 }

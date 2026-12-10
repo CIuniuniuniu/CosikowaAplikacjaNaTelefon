@@ -27,7 +27,7 @@ function tab(id){
 for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
-$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode);$('#personal').showModal();loadApps();};
+$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='keys'?'music':mode);$('#personal').showModal();loadApps();};
 const attr=(key,value)=>document.documentElement.dataset[key]=value;
 const css=(key,value)=>document.documentElement.style.setProperty(key,value);
 setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'classic',v=>attr('musicLayout',v));
@@ -50,7 +50,11 @@ toggleTile(dailyOptions,'Limity Codex','showQuota',$('.quota').closest('section'
 toggleTile(clockOptions,'Temperatura odczuwalna','showFeels',$('#feels'));
 const fontNames=[['Space Grotesk','Space Grotesk'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
 setting(clockOptions,'Krój cyfr','clockFont',fontNames,'Space Grotesk',v=>css('--clock-font','"'+v+'"'));
-setting(clockOptions,'Wielkość zegara','clockSize',[['9','Kompaktowy'],['12','Standardowy'],['15','Duży']],'12',v=>css('--clock-size',v+'vw'));
+const sizeRow=make('label','Wielkość zegara'),size=make('input');
+sizeRow.className='setting';size.type='range';size.min=9;size.max=20;size.step=.5;
+size.value=design.clockSize||12;size.oninput=()=>css('--clock-size',size.value+'vw');
+size.onchange=()=>{design.clockSize=size.value;saveDesign();};sizeRow.append(size);clockOptions.append(sizeRow);size.oninput();
+
 setting(clockOptions,'Strona zegara','clockSide',[['left','Lewa'],['right','Prawa']],'left',v=>attr('clockSide',v));
 setting(clockOptions,'Kolor cyfr','clockColor',[['#44d62c','Zielony'],['#bdebd9','Miętowy'],['#f5dab0','Szampański'],['#cbc6ff','Lawendowy']],'#44d62c',v=>css('--clock-color',v));
 dailyOptions.append(make('h3','Twoje przyciski'));
@@ -118,3 +122,8 @@ document.addEventListener('touchend',e=>{
  edgeStart=null;
 },{passive:true});
 $('#settingsDlg').addEventListener('close',applyGear);
+for(const [title,key,selector] of [['Regulacja głośności','showVolume','#volume'],['Wyciszenie','showMute','#mute'],['Blokada komputera','showLock','.side button[aria-label="Zablokuj PC"]']]){
+ toggleTile(musicOptions,title,key,$(selector));
+}
+setting(dailyOptions,'Obciążenie komputera','meterStyle',[['rings','Pierścienie'],['charts','Wykresy']],'rings',v=>attr('meterStyle',v));
+['CPU','GPU','RAM','Dysk'].forEach((name,i)=>toggleTile(dailyOptions,name,'show'+name,meters.children[i]));

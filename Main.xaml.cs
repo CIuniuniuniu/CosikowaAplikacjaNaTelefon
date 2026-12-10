@@ -102,7 +102,7 @@ public partial class Main:Window
                 await RefreshMedia();
             }else if(view=="Na co dzień"){
                 var values=await Task.Run(Hardware.Metrics);
-                for(int i=0;i<values.Length;i++)meters[i].Set(values[i]);
+                for(int i=0;i<Math.Min(values.Length,meters.Count);i++)meters[i].Set(values[i]);
                 if(DateTime.UtcNow>=nextQuota){nextQuota=DateTime.UtcNow.AddMinutes(1);Quota.Text=await Task.Run(Quotas.Read);}
             }
         }catch(Exception e){Status.Text=e.Message;}finally{busy=false;}
@@ -152,7 +152,7 @@ public partial class Main:Window
         if(name=="League of Legends"){
             try{LaunchLeague();}catch(Exception ex){Status.Text=ex.Message;}return;
         }
-        string target=name switch{"Brave"=>"brave.exe","Discord"=>"discord://","Spotify"=>"spotify:","Eksplorator"=>"explorer.exe","ChatGPT"=>"https://chatgpt.com/","Limity"=>"https://chatgpt.com/codex/settings/usage","League of Legends"=>@"C:\Riot Games\League of Legends\LeagueClient.exe",_=>throw new ArgumentException()};
+        string target=name switch{"Brave"=>"brave.exe","Discord"=>"discord://","Spotify"=>"spotify:","Eksplorator"=>"explorer.exe","ChatGPT"=>@"shell:AppsFolder\OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0!ChatGPT","Limity"=>"https://chatgpt.com/codex/settings/usage","League of Legends"=>@"C:\Riot Games\League of Legends\LeagueClient.exe",_=>throw new ArgumentException()};
         string config=System.IO.Path.Combine(folder,name+".path");
         try{
             bool custom=name is "Brave" or "Discord" or "Spotify" or "League of Legends";

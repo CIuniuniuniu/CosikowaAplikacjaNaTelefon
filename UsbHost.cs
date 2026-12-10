@@ -81,6 +81,8 @@ public partial class Main
             var snapshot=(await Task.Run(()=>Emails().ToArray()));
             return await Dispatcher.InvokeAsync(()=>{phoneMail=snapshot;return Results.Json(snapshot.Select((l,i)=>new{id=i,name=l.Name}));});
         });
+        app.MapGet("/api/discord",async ()=>Results.Json(new{voice=await DiscordVoice.Read()}));
+        app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" && await DiscordVoice.Read(value)!=null?Results.Ok():Results.StatusCode(409));
         app.MapGet("/api/ready",()=>Results.Ok());
         app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
             Status.Text="";
@@ -90,6 +92,8 @@ public partial class Main
                     if(!File.Exists(appShortcut.File))return Results.Text("Plik aplikacji jest niedostępny.",statusCode:409);
                     Process.Start(new ProcessStartInfo(appShortcut.File){UseShellExecute=true});break;
                 case "volume" when int.TryParse(value,out int n) && n>=0 && n<=100:return AudioLevel.Read(n)!=null?Results.Ok():Results.StatusCode(409);
+                case "system-media" when value is "play" or "prev" or "next" or "down" or "up":
+                    Hardware.Volume(value switch{"play"=> (byte)179,"prev"=> (byte)177,"next"=> (byte)176,"down"=> (byte)174,_=> (byte)175});break;
                 case "mute":Hardware.Volume(173);break;
                 case "lock":return Hardware.LockWorkStation()?Results.Ok():Results.StatusCode(409);
                 case "media" when session!=null:

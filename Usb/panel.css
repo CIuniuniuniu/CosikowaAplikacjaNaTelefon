@@ -55,3 +55,14 @@ body{--album:#44d62c;background:#000}.music{background:linear-gradient(120deg,co
 .side svg{width:24px;height:24px;vertical-align:middle}.side .cross,.side.muted .waves{display:none}.side.muted .cross{display:inline}
 .side .buttons button{min-width:45px;padding:8px}.side section{transform-origin:right center}
 .clean-hud header{justify-content:flex-end}.clean-hud:has(#clockMode:not([hidden])) header{display:none}
+#mediaKeys{height:100%;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:8px}#mediaKeys button{grid-column:span 2;background:linear-gradient(145deg,#202b32,#12161b);color:#bfdfdb}#mediaKeys button:nth-last-child(-n+2){grid-column:span 3}#mediaKeys strong{display:block;font-size:clamp(24px,6vh,42px)}
+#daily section{background:linear-gradient(132deg,#182829,#121619 65%);border-color:#314448}#daily .grid button{background:linear-gradient(135deg,#262532,#181922);border-color:#3b374b}
+.meters>.ring svg{display:none}.meters{grid-template-columns:repeat(4,minmax(0,1fr))}.meters .ring{max-width:100%}
+[data-meter-style="charts"] .meters{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-meter-style="charts"] .meters .ring{background:#101819;border-radius:8px;width:100%;height:auto;aspect-ratio:auto;padding:3px;box-sizing:border-box}
+[data-meter-style="charts"] .meters .ring:before{display:none}
+[data-meter-style="charts"] .meters .ring span{position:relative;inset:auto;display:flex;justify-content:space-evenly}
+[data-meter-style="charts"] .meters svg{display:block;width:100%;height:3vh;fill:none;stroke:var(--tone);stroke-width:2}
+.side:has(#volume[hidden]):has(#mute[hidden]):has(button[title="Zablokuj PC"][hidden]){display:none}#mediaKeys[hidden],.meters .ring[hidden],#volume[hidden]{display:none}
+#voiceBar{display:flex;align-items:center;gap:8px;color:#c5bff4;background:#211f30;padding:3px 8px}#voiceBar[hidden]{display:none}#voiceBar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#voiceBar button[aria-pressed=true]{color:#ffb5ad}
+[data-meter-style="charts"] .meters .ring{display:flex;flex-direction:column}[data-meter-style="charts"] .meters .ring[hidden]{display:none}[data-meter-style="charts"] .meters .ring span{width:100%;height:auto;background:none}

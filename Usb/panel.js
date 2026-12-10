@@ -21,7 +21,7 @@ async function act(type,value=''){
  try{await api('action/'+type+'?value='+encodeURIComponent(value),'POST');notice.textContent='';return true;}
  catch(e){notice.textContent=e.message;return false;}
 }
-const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar']};
+const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],keys:['mediaKeys','Multimedia']};
 let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
 function select(next){
  mode=next;localStorage.usbMode=mode;
@@ -48,7 +48,13 @@ function ring(e,label,color){
  e.innerHTML='<span><strong>—</strong><small></small></span>';e.querySelector('small').textContent=label;
  return n=>{e.style.setProperty('--pct',(n??0)+'%');e.querySelector('strong').textContent=n==null?'—':Math.round(n)+'%';};
 }
-const gauges=['CPU','GPU','RAM'].map((name,i)=>{const e=document.createElement('div');meters.append(e);return ring(e,name,['#44d62c','#a58bff','#ffad57'][i]);});
+for(const button of all('[data-key]'))button.onclick=()=>act('system-media',button.dataset.key);
+const gauges=['CPU','GPU','RAM','Dysk'].map((name,i)=>{const e=document.createElement('div');meters.append(e);const update=ring(e,name,['#81dcb2','#ad9be7','#efb580','#81bfdb'][i]);
+ const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ chart.setAttribute('viewBox','0 0 90 32');chart.setAttribute('preserveAspectRatio','none');
+ const line=document.createElementNS(chart.namespaceURI,'path');chart.append(line);e.append(chart);
+ const history=[];return value=>{update(value);history.push(value);if(history.length>30)history.shift();
+ line.setAttribute('d',history.map((v,j)=>v==null?'':((j===0||history[j-1]==null)?'M':'L')+((30-history.length+j)*3)+' '+(31-.30*v)).join(' '));};});
 const volume=ring(audio,'GŁOŚNOŚĆ','#44d62c');
 let desired=null,sending=false,level=0,drag=false;
 async function sendLevel(){
@@ -114,7 +120,7 @@ async function updateMini(){
 }
 let polling=false;
 async function refresh(){
- if(polling)return;polling=true;const requested=mode;
+ if(mode==='keys'||polling)return;polling=true;const requested=mode;
  try{
  const s=await api('state/'+requested);
  if(requested!==mode)return;
@@ -153,3 +159,18 @@ function colorFromArt(){
 };
 
 $('.art').onload=colorFromArt;$('#daily .mini img').onload=colorFromArt;
+const voiceBar=$('#voiceBar');
+let voicePending=false;
+async function syncVoice(){
+ if(voicePending||document.hidden)return;
+ voicePending=true;
+ try{
+  const {voice}=await api('discord');voiceBar.hidden=!voice;
+  if(voice){
+   voiceBar.querySelector('span').textContent=voice.names.join(' · ');
+   all('#voiceBar button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i?voice.deaf:voice.mute)));
+  }
+ }catch{voiceBar.hidden=true;}finally{voicePending=false;}
+}
+all('#voiceBar button').forEach((b,i)=>b.onclick=async()=>{if(await act('discord',i?'deaf':'mute'))syncVoice();});
+syncVoice();setInterval(syncVoice,5000);
