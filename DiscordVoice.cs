@@ -46,6 +46,12 @@ internal static class DiscordVoice
             await Command("AUTHENTICATE",new{access_token=token});
             var channel=await Command("GET_SELECTED_VOICE_CHANNEL",new{});
             if(channel.ValueKind!=JsonValueKind.Object)return null;
+            if(toggle=="open"){
+                var id=channel.GetProperty("id").GetString();
+                var guild=channel.TryGetProperty("guild_id",out var g)?g.GetString():null;
+                if(!ulong.TryParse(id,out _)||(guild!=null&&!ulong.TryParse(guild,out _)))return null;
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"discord://-/channels/{guild??"@me"}/{id}"){UseShellExecute=true});
+            }
             var settings=await Command("GET_VOICE_SETTINGS",new{});
             bool mute=settings.GetProperty("mute").GetBoolean(),deaf=settings.GetProperty("deaf").GetBoolean();
             if(toggle=="mute")await Command("SET_VOICE_SETTINGS",new{mute=!mute});

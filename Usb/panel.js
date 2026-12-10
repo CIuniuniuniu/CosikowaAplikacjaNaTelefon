@@ -21,7 +21,7 @@ async function act(type,value=''){
  try{await api('action/'+type+'?value='+encodeURIComponent(value),'POST');notice.textContent='';return true;}
  catch(e){notice.textContent=e.message;return false;}
 }
-const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],keys:['mediaKeys','Multimedia']};
+const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],keys:['mediaKeys','Multimedia'],discord:['discordMode','Discord']};
 let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
 function select(next){
  mode=next;localStorage.usbMode=mode;
@@ -120,12 +120,16 @@ async function updateMini(){
 }
 let polling=false;
 async function refresh(){
- if(mode==='keys'||polling)return;polling=true;const requested=mode;
+ if(mode==='discord'||polling)return;polling=true;const requested=mode;
  try{
  const s=await api('state/'+requested);
  if(requested!==mode)return;
  if(!online)notice.textContent='';online=true;
- if(mode==='music'){
+ if(mode==='keys'){
+ const img=$('.mediaArt img');img.hidden=!s.art;if(s.art&&img.getAttribute('src')!==s.art)img.src=s.art;
+ $('#mediaSource').textContent=s.source||'Multimedia Windows';$('#mediaTitle').textContent=s.title||'Brak aktywnego odtwarzacza';
+ $('[data-key="play"]').textContent=s.playing?'Ⅱ':'▶';
+ }else if(mode==='music'){
  $('.music h2').textContent=s.title;$('.music p').textContent=s.artist;const art=$('.art');
  if(s.cover && art.getAttribute('src')!==s.cover)art.src=s.cover;
  if(!s.cover)document.body.style.removeProperty('--album');
@@ -159,18 +163,16 @@ function colorFromArt(){
 };
 
 $('.art').onload=colorFromArt;$('#daily .mini img').onload=colorFromArt;
-const voiceBar=$('#voiceBar');
 let voicePending=false;
 async function syncVoice(){
- if(voicePending||document.hidden)return;
+ if(voicePending||document.hidden||!['daily','discord'].includes(mode))return;
  voicePending=true;
  try{
-  const {voice}=await api('discord');voiceBar.hidden=!voice;
-  if(voice){
-   voiceBar.querySelector('span').textContent=voice.names.join(' · ');
-   all('#voiceBar button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i?voice.deaf:voice.mute)));
-  }
- }catch{voiceBar.hidden=true;}finally{voicePending=false;}
+  const {voice,configured}=await api('discord');
+  $('#voiceState').textContent=voice?voice.names.join(' · '):configured?'Brak aktywnego połączenia głosowego.':'Połącz Discord RPC na komputerze.';
+  for(const row of all('.voiceActions'))row.hidden=!voice;
+  if(voice)for(const button of all('[data-voice]'))button.setAttribute('aria-pressed',String(!!voice[button.dataset.voice]));
+ }catch{for(const row of all('.voiceActions'))row.hidden=true;$('#voiceState').textContent='Połączenie niedostępne.';}finally{voicePending=false;}
 }
-all('#voiceBar button').forEach((b,i)=>b.onclick=async()=>{if(await act('discord',i?'deaf':'mute'))syncVoice();});
-syncVoice();setInterval(syncVoice,5000);
+all('[data-voice]').forEach(b=>b.onclick=async()=>{if(await act('discord',b.dataset.voice))syncVoice();});
+syncVoice();setInterval(syncVoice,2500);

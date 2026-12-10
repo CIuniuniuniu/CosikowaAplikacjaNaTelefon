@@ -53,6 +53,26 @@ public partial class Main
         foreach(var icon in new[]{"brave","discord","spotify","leagueoflegends","folder","openai"})
             app.MapGet("/icons/"+icon+".svg",()=>Results.File(Path.Combine(root,"Preview","icons",icon+".svg"),"image/svg+xml"));
         app.MapGet("/api/state/{mode}",async (string mode)=>{
+            if(mode=="keys"){
+                string? title=null,source=null,art=null;bool playing=false;
+                try{
+                    var sessions=await Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+                    var current=sessions.GetCurrentSession();
+                    if(current!=null){
+                        var data=await current.TryGetMediaPropertiesAsync();
+                        title=data.Title;source=current.SourceAppUserModelId;
+                        playing=current.GetPlaybackInfo().PlaybackStatus==Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                        if(data.Thumbnail!=null){
+                            using var stream=await data.Thumbnail.OpenReadAsync();
+                            if(stream.Size is >0 and <=2097152){
+                                using var input=stream.AsStreamForRead();using var bytes=new MemoryStream();await input.CopyToAsync(bytes);
+                                art="data:"+stream.ContentType+";base64,"+Convert.ToBase64String(bytes.ToArray());
+                            }
+                        }
+                    }
+                }catch(Exception){/* Metadata can disappear when the player closes. */}
+                return Results.Json(new{title,source,art,playing});
+            }
             if(mode=="daily"){
                 var metrics=await Task.Run(Hardware.Metrics);
                 if(DateTime.UtcNow>=usbQuotaDue){
@@ -81,8 +101,8 @@ public partial class Main
             var snapshot=(await Task.Run(()=>Emails().ToArray()));
             return await Dispatcher.InvokeAsync(()=>{phoneMail=snapshot;return Results.Json(snapshot.Select((l,i)=>new{id=i,name=l.Name}));});
         });
-        app.MapGet("/api/discord",async ()=>Results.Json(new{voice=await DiscordVoice.Read()}));
-        app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" && await DiscordVoice.Read(value)!=null?Results.Ok():Results.StatusCode(409));
+        app.MapGet("/api/discord",async ()=>Results.Json(new{configured=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PULPIT4_DISCORD_RPC_TOKEN")) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PULPIT4_DISCORD_CLIENT_ID")),voice=await DiscordVoice.Read()}));
+        app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" or "open" && await DiscordVoice.Read(value)!=null?Results.Ok():Results.StatusCode(409));
         app.MapGet("/api/ready",()=>Results.Ok());
         app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
             Status.Text="";

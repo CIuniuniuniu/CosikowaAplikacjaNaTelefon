@@ -27,7 +27,7 @@ function tab(id){
 for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
-$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='keys'?'music':mode);$('#personal').showModal();loadApps();};
+$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode==='keys'?'music':mode);$('#personal').showModal();loadApps();};
 const attr=(key,value)=>document.documentElement.dataset[key]=value;
 const css=(key,value)=>document.documentElement.style.setProperty(key,value);
 setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'classic',v=>attr('musicLayout',v));
@@ -127,3 +127,5 @@ for(const [title,key,selector] of [['Regulacja głośności','showVolume','#volu
 }
 setting(dailyOptions,'Obciążenie komputera','meterStyle',[['rings','Pierścienie'],['charts','Wykresy']],'rings',v=>attr('meterStyle',v));
 ['CPU','GPU','RAM','Dysk'].forEach((name,i)=>toggleTile(dailyOptions,name,'show'+name,meters.children[i]));
+
+toggleTile(dailyOptions,'Discord podczas rozmowy','showDiscord',$('#voiceTile'));

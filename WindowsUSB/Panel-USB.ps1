@@ -70,12 +70,11 @@ try {
                 & $adb -d reverse tcp:43871 tcp:43871 | Out-Null
                 if ($LASTEXITCODE -eq 0) {
                     $apk = Join-Path $PSScriptRoot 'Pulpit4.apk'
-                    $stamp = (Get-FileHash $apk -Algorithm SHA256).Hash
-                    $installed = (& $adb -d shell pm path pl.pulpit4.panel 2>$null) -join ''
-                    if ($installed -notmatch 'package:' -or $apkStamp -ne ($serial+$stamp)) {
+                    $installed = (& $adb -d shell pm list packages pl.pulpit4.panel 2>$null) -join ' '
+                    if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 1; continue }
+                    if ($installed -notmatch '(?:^|\s)package:pl\.pulpit4\.panel(?:\s|$)') {
                         & $adb -d install -r $apk
                         if ($LASTEXITCODE -ne 0) { throw 'Android odrzucil instalacje Pulpit4.apk. Sprawdz komunikat na telefonie.' }
-                        $apkStamp = $serial+$stamp
                     }
                     & $adb -d shell am start -n pl.pulpit4.panel/.Panel --es session $env:PULPIT4_SESSION 1>$null
                     if($LASTEXITCODE -eq 0){$last=$serial;Write-Host 'Panel USB polaczony.'}
