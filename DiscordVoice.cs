@@ -9,13 +9,15 @@ using System.Threading.Tasks;
 namespace Pulpit4;
 internal static class DiscordVoice
 {
-    internal static async Task<object?> Read(string? toggle=null)
+    internal record Snapshot(string Status,object? Voice=null);
+    internal static async Task<Snapshot> Read(string? toggle=null)
     {
         var clientId=Environment.GetEnvironmentVariable("PULPIT4_DISCORD_CLIENT_ID");
         var token=Environment.GetEnvironmentVariable("PULPIT4_DISCORD_RPC_TOKEN");
-        if(string.IsNullOrEmpty(clientId)||string.IsNullOrEmpty(token))return null;
+        if(string.IsNullOrEmpty(clientId)||string.IsNullOrEmpty(token))return new("configuration");
         using var timeout=new CancellationTokenSource(2500);
         var ct=timeout.Token;
+        string stage="connection";
         try{
             using var pipe=new NamedPipeClientStream(".","discord-ipc-0",PipeDirection.InOut,PipeOptions.Asynchronous);
             await pipe.ConnectAsync(300,ct);
@@ -43,13 +45,15 @@ internal static class DiscordVoice
                 }
             }
             await Send(0,new{v=1,client_id=clientId});await Receive();
+            stage="authentication";
             await Command("AUTHENTICATE",new{access_token=token});
+            stage="permissions";
             var channel=await Command("GET_SELECTED_VOICE_CHANNEL",new{});
-            if(channel.ValueKind!=JsonValueKind.Object)return null;
+            if(channel.ValueKind!=JsonValueKind.Object)return new("idle");
             if(toggle=="open"){
                 var id=channel.GetProperty("id").GetString();
                 var guild=channel.TryGetProperty("guild_id",out var g)?g.GetString():null;
-                if(!ulong.TryParse(id,out _)||(guild!=null&&!ulong.TryParse(guild,out _)))return null;
+                if(!ulong.TryParse(id,out _)||(guild!=null&&!ulong.TryParse(guild,out _)))return new("channel");
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"discord://-/channels/{guild??"@me"}/{id}"){UseShellExecute=true});
             }
             var settings=await Command("GET_VOICE_SETTINGS",new{});
@@ -57,7 +61,7 @@ internal static class DiscordVoice
             if(toggle=="mute")await Command("SET_VOICE_SETTINGS",new{mute=!mute});
             if(toggle=="deaf")await Command("SET_VOICE_SETTINGS",new{deaf=!deaf});
             var names=channel.GetProperty("voice_states").EnumerateArray().Select(v=>v.TryGetProperty("nick",out var nick)&&nick.ValueKind==JsonValueKind.String?nick.GetString():v.GetProperty("user").GetProperty("username").GetString()).ToArray();
-            return new{names,mute,deaf};
-        }catch(Exception ex) when(ex is IOException or TimeoutException or OperationCanceledException or JsonException or InvalidOperationException or System.Collections.Generic.KeyNotFoundException or UnauthorizedAccessException){return null;}
+            return new("connected",new{names,mute,deaf});
+        }catch(Exception ex) when(ex is IOException or TimeoutException or OperationCanceledException or JsonException or InvalidOperationException or System.Collections.Generic.KeyNotFoundException or UnauthorizedAccessException){return new(stage);}
     }
 }

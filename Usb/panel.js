@@ -26,7 +26,7 @@ let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localS
 function select(next){
  mode=next;localStorage.usbMode=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
- $('header time').hidden=mode==='clock';updateMini();refresh();
+ document.body.dataset.view=mode;updateMini();refresh();
 }
 for(const [k,[,title]] of Object.entries(views)){
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>{select(k);$('#settingsDlg').close()};$('#modeButtons').append(b);
@@ -128,7 +128,8 @@ async function refresh(){
  if(mode==='keys'){
  const img=$('.mediaArt img');img.hidden=!s.art;if(s.art&&img.getAttribute('src')!==s.art)img.src=s.art;
  $('#mediaSource').textContent=s.source||'Multimedia Windows';$('#mediaTitle').textContent=s.title||'Brak aktywnego odtwarzacza';
- $('[data-key="play"]').textContent=s.playing?'Ⅱ':'▶';
+ const button=$('[data-key="play"]');button.setAttribute('aria-label',s.playing?'Pauza':'Wznów');
+ button.querySelector('path').setAttribute('d',s.playing?'M8 5v14 M16 5v14':'M6 4l14 8-14 8z');
  }else if(mode==='music'){
  $('.music h2').textContent=s.title;$('.music p').textContent=s.artist;const art=$('.art');
  if(s.cover && art.getAttribute('src')!==s.cover)art.src=s.cover;
@@ -168,8 +169,8 @@ async function syncVoice(){
  if(voicePending||document.hidden||!['daily','discord'].includes(mode))return;
  voicePending=true;
  try{
-  const {voice,configured}=await api('discord');
-  $('#voiceState').textContent=voice?voice.names.join(' · '):configured?'Brak aktywnego połączenia głosowego.':'Połącz Discord RPC na komputerze.';
+  const {voice,status}=await api('discord');
+  $('#voiceState').textContent=voice?voice.names.join(' · '):({idle:'Discord połączony · poza rozmową',configuration:'Skonfiguruj dostęp Discord RPC na komputerze.',connection:'Brak połączenia z aplikacją Discord na komputerze.',authentication:'Discord nie potwierdził sesji RPC.',permissions:'Nie udało się odczytać danych rozmowy.'}[status]||'Połączenie niedostępne.');
   for(const row of all('.voiceActions'))row.hidden=!voice;
   if(voice)for(const button of all('[data-voice]'))button.setAttribute('aria-pressed',String(!!voice[button.dataset.voice]));
  }catch{for(const row of all('.voiceActions'))row.hidden=true;$('#voiceState').textContent='Połączenie niedostępne.';}finally{voicePending=false;}

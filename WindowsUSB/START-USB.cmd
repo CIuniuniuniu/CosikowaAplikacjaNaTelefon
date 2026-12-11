@@ -1,3 +1,2 @@
 @echo off
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Panel-USB.ps1"
-if errorlevel 1 pause
+start "" "%~dp0Pulpit4.exe" --start-usb

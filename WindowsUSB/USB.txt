@@ -4,12 +4,11 @@ Pulpit 4 USB — Android i Windows 10/11 x64
 2. Na Androidzie włącz Opcje programistyczne (zwykle 7 dotknięć numeru
    kompilacji), a w nich Debugowanie USB. Podłącz telefon kablem z transmisją
    danych. Odblokuj go i zaakceptuj klucz tego komputera. Podłącz jeden telefon.
-3. Na PC uruchom START-USB.cmd. Jeśli brak adb, skrypt zaproponuje jednorazowe
+3. Na PC uruchom START-USB.exe. Jeśli brak adb, skrypt zaproponuje jednorazowe
    pobranie Android SDK Platform-Tools z Google. Możesz też wcześniej dodać
    własne adb.exe do PATH. Do dalszego działania panelu internet jest zbędny.
 4. Skrypt instaluje Pulpit4.apk na telefonie i otwiera aplikację w poziomie.
-   W ustawieniach wybierasz widok, pasek muzyki i sterowanie utworami w zegarze.  Zamknięcie okna START-USB
-   kończy obsługę połączenia. Po ręcznym zamknięciu karty odłącz i podłącz kabel.
+   W ustawieniach wybierasz widok, pasek muzyki i sterowanie utworami w zegarze.  Aby zatrzymać panel, zakończ Pulpit4.exe w Menedżerze zadań. Po ręcznym zamknięciu karty odłącz i podłącz kabel.
 5. Opcjonalnie AUTOSTART-USB.cmd dodaje skrót startowy po zalogowaniu do Windows.
    Drugie uruchomienie usuwa skrót. Po restarcie odblokuj telefon, jeśli Android
    tego wymaga. Program ponawia połączenie po odpięciu kabla.

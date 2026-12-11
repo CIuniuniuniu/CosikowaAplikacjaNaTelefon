@@ -1,5 +1,11 @@
 param([switch]$Startup)
 $ErrorActionPreference = 'Stop'
+trap {
+    $logDir = Join-Path $env:LOCALAPPDATA 'Pulpit4'
+    New-Item -ItemType Directory -Force $logDir | Out-Null
+    Add-Content -LiteralPath (Join-Path $logDir 'usb-error.log') -Value ("$(Get-Date -Format s) " + $_.Exception.Message)
+    exit 1
+}
 if ($Startup) {
     $shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Pulpit 4 USB.lnk'
     if (Test-Path $shortcut) {
@@ -8,9 +14,10 @@ if ($Startup) {
     } else {
         $shell = New-Object -ComObject WScript.Shell
         $link = $shell.CreateShortcut($shortcut)
-        $link.TargetPath = Join-Path $PSScriptRoot 'START-USB.cmd'
+        $link.TargetPath = Join-Path $PSScriptRoot 'Pulpit4.exe'
         $link.WorkingDirectory = $PSScriptRoot
-        $link.WindowStyle = 7
+        $link.Arguments = '--start-usb'
+        $link.WindowStyle = 1
         $link.Save()
         Write-Host 'Panel uruchomi sie po zalogowaniu do Windows.'
     }
@@ -25,7 +32,8 @@ if (!(Test-Path $adb)) {
     else {
         Write-Host 'Pierwsze uruchomienie wymaga Android SDK Platform-Tools od Google.'
         Write-Host 'Warunki Google: https://developer.android.com/tools/releases/platform-tools'
-        if ((Read-Host 'Pobrac narzedzia Google do profilu Windows? [T/N]') -notmatch '^(t|y)$') { exit 1 }
+        $answer = (New-Object -ComObject WScript.Shell).Popup('Pobrac Android SDK Platform-Tools od Google do profilu Windows?',0,'Pulpit 4 USB',36)
+        if ($answer -ne 6) { exit 1 }
         New-Item -ItemType Directory -Force $install | Out-Null
         $zip = Join-Path $install 'platform-tools.zip'
         Invoke-WebRequest 'https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip' -UseBasicParsing -OutFile $zip
@@ -55,7 +63,7 @@ try {
         } catch { Start-Sleep -Milliseconds 500 }
         if ($client.HasExited) { break }
     }
-    if (!$ready) { throw 'Program Windows nie uruchomil portu USB 43871. Sprawdz okno aplikacji.' }
+    if (!$ready) { throw 'Program Windows nie uruchomil portu USB 43871. Sprawdz usb-error.log w %LOCALAPPDATA%\Pulpit4.' }
     Write-Host 'Podlacz jeden odblokowany telefon Android kablem danych. Zezwol na debugowanie USB.'
     Write-Host 'Zostaw to okno uruchomione. Ctrl+C zatrzymuje polaczenie.'
     $last = ''

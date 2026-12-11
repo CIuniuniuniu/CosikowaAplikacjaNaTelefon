@@ -75,14 +75,6 @@ public partial class Main:Window
             System.Windows.Automation.AutomationProperties.SetName(button,name);if(name=="Brave")InstallBraveHold(button);else button.Click+=Launch;Apps.Children.Add(button);
         }
         Loaded+=async (_,_)=>{
-            if(Environment.GetCommandLineArgs().Contains("--usb")){
-                string? token=Environment.GetEnvironmentVariable("PULPIT4_SESSION");
-                Environment.SetEnvironmentVariable("PULPIT4_SESSION",null);
-                if(token?.Length!=64){Status.Text="Uruchom USB przez START-USB.cmd.";return;}
-                try{await StartUsb(token);WindowState=WindowState.Minimized;}
-                catch(Exception ex){Status.Text="Uruchomienie USB: "+ex.Message;}
-                return;
-            }
             timer.Tick+=async (_,_)=>await Refresh();timer.Start();await Refresh();};
         Closed+=(_,_)=>{timer.Stop();if(usb!=null)_=usb.StopAsync();};
     }

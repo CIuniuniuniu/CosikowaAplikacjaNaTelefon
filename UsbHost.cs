@@ -28,7 +28,7 @@ public partial class Main
         }catch(InvalidOperationException){return false;}
         finally{foreach(var p in processes)p.Dispose();}
     }
-    async Task StartUsb(string token){
+    internal async Task StartUsb(string token){
         var builder=WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k=>k.Listen(IPAddress.Loopback,UsbPort));
@@ -82,7 +82,7 @@ public partial class Main
                 return Results.Json(new{metrics,quota=usbQuota});
             }
             if(mode=="clock")return await Dispatcher.InvokeAsync(async ()=>{
-                await UpdateWeather();return Results.Json(new{outside=Outside.Text,feels=Feels.Text,observed=Observed.Text});
+                await UpdateWeather();return Results.Json(new{temperature=weatherTemp,condition=weatherCondition,outside=Outside.Text,feels=Feels.Text,observed=Observed.Text});
             }).Task.Unwrap();
             if(mode!="music" && mode!="mini")return Results.NotFound();
             return await Dispatcher.InvokeAsync(async ()=>{
@@ -101,8 +101,8 @@ public partial class Main
             var snapshot=(await Task.Run(()=>Emails().ToArray()));
             return await Dispatcher.InvokeAsync(()=>{phoneMail=snapshot;return Results.Json(snapshot.Select((l,i)=>new{id=i,name=l.Name}));});
         });
-        app.MapGet("/api/discord",async ()=>Results.Json(new{configured=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PULPIT4_DISCORD_RPC_TOKEN")) && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PULPIT4_DISCORD_CLIENT_ID")),voice=await DiscordVoice.Read()}));
-        app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" or "open" && await DiscordVoice.Read(value)!=null?Results.Ok():Results.StatusCode(409));
+        app.MapGet("/api/discord",async ()=>Results.Json(await DiscordVoice.Read()));
+        app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" or "open" && (await DiscordVoice.Read(value)).Voice!=null?Results.Ok():Results.StatusCode(409));
         app.MapGet("/api/ready",()=>Results.Ok());
         app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
             Status.Text="";

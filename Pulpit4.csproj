@@ -14,4 +14,7 @@
     <Content Include="WindowsUSB/*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="Usb/**/*;Preview/icons/*.svg" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
+  <Target Name="PublishUsbLauncher" AfterTargets="Publish" Condition="Exists('$(PublishDir)Pulpit4.exe')">
+    <Copy SourceFiles="$(PublishDir)Pulpit4.exe" DestinationFiles="$(PublishDir)START-USB.exe"/>
+  </Target>
 </Project>

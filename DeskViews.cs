@@ -12,6 +12,7 @@ namespace Pulpit4;
 public partial class Main
 {
     string view="Muzyka";
+    string weatherCondition="",weatherTemp="";
     DateTime weatherDue;
     static readonly HttpClient weatherClient=new(){Timeout=TimeSpan.FromSeconds(9)};
     static readonly string[] views={"Muzyka","Na co dzień","Zegar"};
@@ -47,6 +48,7 @@ public partial class Main
         try{
             using var doc=JsonDocument.Parse(await weatherClient.GetStringAsync(WeatherUrl));var c=doc.RootElement.GetProperty("current");
             var condition=Condition(c.GetProperty("weather_code").GetInt32(),c.GetProperty("is_day").GetInt32()!=0);
+            weatherCondition=condition;weatherTemp=c.GetProperty("temperature_2m").GetDouble().ToString("0.#")+"°C";
             Outside.Text=$"{condition}   {c.GetProperty("temperature_2m").GetDouble():0.#}°C";
             Feels.Text=$"Odczuwalna {c.GetProperty("apparent_temperature").GetDouble():0.#}°C";
             Observed.Text="Open-Meteo · "+c.GetProperty("time").GetString()?.Replace('T',' ');

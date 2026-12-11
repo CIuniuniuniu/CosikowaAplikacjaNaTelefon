@@ -20,14 +20,14 @@ function setting(parent,title,key,choices,fallback,apply){
 }
 const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
 function tab(id){
- for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions})){
+ for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,keys:$('#keysOptions')})){
   box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
  }
 }
-for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
+for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['keys','Multimedia']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
-$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode==='keys'?'music':mode);$('#personal').showModal();loadApps();};
+$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();loadApps();};
 const attr=(key,value)=>document.documentElement.dataset[key]=value;
 const css=(key,value)=>document.documentElement.style.setProperty(key,value);
 setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'classic',v=>attr('musicLayout',v));
@@ -129,3 +129,25 @@ setting(dailyOptions,'Obciążenie komputera','meterStyle',[['rings','Pierścien
 ['CPU','GPU','RAM','Dysk'].forEach((name,i)=>toggleTile(dailyOptions,name,'show'+name,meters.children[i]));
 
 toggleTile(dailyOptions,'Discord podczas rozmowy','showDiscord',$('#voiceTile'));
+const keysOptions=$('#keysOptions');
+setting(keysOptions,'Szerokość okładki','mediaCover',[['30','30%'],['40','40%'],['50','50%']],'40',v=>css('--media-cover',v+'%'));
+setting(keysOptions,'Przyciski odtwarzania','mediaControls',[['48','Kompaktowe'],['60','Duże'],['72','Bardzo duże']],'60',v=>css('--media-controls',v+'px'));
+clockOptions.append(make('h3','Pasek przy górnej krawędzi'));
+const strip=$('#clockStrip');
+let stripData={},stripDue=0,stripBusy=false;
+async function drawStrip(){
+ if(strip.hidden||mode==='clock'||document.hidden)return;
+ const weather=design.stripWeather||'outside';
+ if(weather!=='none'&&!stripBusy&&Date.now()>=stripDue){
+  stripBusy=true;stripDue=Date.now()+60000;
+  try{stripData=await api('state/clock');}catch{stripData={};}finally{stripBusy=false;}
+ }
+ const choice=design.stripWeather||'outside';
+ const fields={none:'',outside:stripData.temperature,feels:stripData.feels,condition:stripData.condition,all:[stripData.condition,stripData.temperature,stripData.feels].filter(Boolean).join(' · ')};
+ $('#stripWeather').textContent=fields[choice]||'';
+}
+setting(clockOptions,'Widoczność paska','stripVisible',[['off','Wyłączony'],['on','Włączony']],'off',v=>{strip.hidden=v==='off';drawStrip()});
+setting(clockOptions,'Położenie paska','stripSide',[['center','Środek'],['left','Lewa'],['right','Prawa']],'center',v=>attr('stripSide',v));
+setting(clockOptions,'Rozmiar paska','stripSize',[['12','Mały'],['15','Średni'],['18','Duży']],'15',v=>css('--strip-size',v+'px'));
+setting(clockOptions,'Pogoda w pasku','stripWeather',[['none','Bez pogody'],['outside','Na zewnątrz'],['feels','Odczuwalna'],['condition','Warunki i opady'],['all','Wszystkie']],'outside',drawStrip);
+setInterval(drawStrip,2000);
