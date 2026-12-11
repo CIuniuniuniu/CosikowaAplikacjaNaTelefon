@@ -51,4 +51,5 @@ jobs:
             $stopper = Get-ChildItem "$env:LOCALAPPDATA\Pulpit4\versions" -Filter Zatrzymaj.ps1 -Recurse | Select-Object -First 1
             if ($stopper) { & $stopper.FullName }
           }
+          for ($i=0;$i -lt 12 -and (Get-Process Pulpit4 -ErrorAction SilentlyContinue);$i++) { Start-Sleep -Seconds 1 }
           if (Get-Process Pulpit4 -ErrorAction SilentlyContinue) { throw 'USB process did not stop' }

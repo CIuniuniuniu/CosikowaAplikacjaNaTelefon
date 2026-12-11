@@ -59,6 +59,7 @@ if (!$owned) {
     exit 0
 }
 $request = New-Object Threading.EventWaitHandle($false,[Threading.EventResetMode]::AutoReset,'Local\Pulpit4UsbReconnect')
+$stopSignal = New-Object Threading.EventWaitHandle($false,[Threading.EventResetMode]::ManualReset,'Local\Pulpit4UsbStop')
 $client = $null
 try {
     $bytes = New-Object byte[] 32
@@ -82,7 +83,7 @@ try {
     Write-Host 'Zostaw to okno uruchomione. Ctrl+C zatrzymuje polaczenie.'
     $last = ''
     # ADB -d selects a physical USB transport and ignores network devices.
-    while (!$client.HasExited) {
+    while (!$client.HasExited -and !$stopSignal.WaitOne(0)) {
         if ($request.WaitOne(0)) { $last = '' }
         $ErrorActionPreference='Continue'
         $serial = (& $adb -d get-serialno 2>$null)
@@ -105,11 +106,12 @@ try {
             }
         } else { $last='' }
         $ErrorActionPreference='Stop'
-        Start-Sleep -Seconds 2
+        if ($stopSignal.WaitOne(2000)) { break }
     }
 } finally {
     if($client -and !$client.HasExited){Stop-Process -Id $client.Id}
     Remove-Item Env:PULPIT4_SESSION -ErrorAction SilentlyContinue
+    $stopSignal.Dispose()
     $request.Dispose()
     $mutex.ReleaseMutex()
     $mutex.Dispose()

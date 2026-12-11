@@ -1,4 +1,11 @@
 param([switch]$OlderOnly)
+if (!$OlderOnly) {
+    try {
+        $signal = [Threading.EventWaitHandle]::OpenExisting('Local\Pulpit4UsbStop')
+        try { $signal.Set() | Out-Null } finally { $signal.Dispose() }
+        return
+    } catch [Threading.WaitHandleCannotBeOpenedException] {}
+}
 $session = (Get-Process -Id $PID).SessionId
 $controllers = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"
 foreach ($controller in $controllers) {
