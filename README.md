@@ -25,8 +25,8 @@ Uruchom aplikację Discord na komputerze. Na telefonie wybierz **Ustawienia → 
 
 Klucz klienta trafia wyłącznie do wymiany kodu w Discordzie. Po potwierdzeniu sesji panel zapisuje token dostępu w `%LOCALAPPDATA%\Pulpit4\discord.dat`, zaszyfrowany przez Windows dla bieżącego użytkownika. Po wygaśnięciu ponów parowanie. Aby odłączyć konto, cofnij zgodę w autoryzowanych aplikacjach Discorda i po zatrzymaniu panelu usuń plik discord.dat. Nie udostępniaj klucza ani tokenu w zgłoszeniach błędów.
 
-### Rozmowa i podgląd transmisji
+### Rozmowa na Discordzie
 
 Po pierwszej rozmowie telefon zapamiętuje lokalnie ID i nazwę ostatniego kanału. Aby wybrać inny, wklej link do kanału lub jego ID. Zielony status oznacza połączenie z aplikacją Discord. Czerwona słuchawka rozłącza rozmowę. Panel pobiera dostępne awatary z CDN Discorda, a przy braku zdjęcia pokazuje inicjał.
 
-RPC nie dostarcza obrazu Go Live. Otwórz oglądaną transmisję w osobnym oknie Discorda, dotknij ikony monitora na telefonie i wybierz to okno w systemowym oknie Windows. Wszystko widoczne w wybranym źródle trafi na telefon. Wybierz wyłącznie okno transmisji. Podgląd nie przesyła dźwięku. Pokazuje do 5 klatek/s, maksymalnie 800 × 480. Dotknięcie obrazu przełącza pełny ekran. Ponowne dotknięcie monitora, wyjście z widoku lub brak żądań przez 6 sekund kończy przechwytywanie.
+W **Ustawienia → Personalizacja → Zegar** przełącznik „Sterowanie Discordem podczas rozmowy” włącza lub wyłącza przyciemnione przyciski mikrofonu, słuchawek i rozłączania. Domyślnie pojawiają się tylko podczas rozmowy, niezależnie od muzyki. Telefon zapamiętuje wybór.

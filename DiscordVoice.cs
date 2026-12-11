@@ -157,8 +157,7 @@ internal static class DiscordVoice
                     v.TryGetProperty("voice_state",out var flags);
                     var name=Text(v,"nick")??Text(user,"global_name")??Text(user,"username")??"Gość";
                     members.Add(new{name,id=Text(user,"id"),avatar=Text(user,"avatar"),
-                        muted=Flag(flags,"self_mute")||Flag(flags,"mute"),deaf=Flag(flags,"self_deaf")||Flag(flags,"deaf"),
-                        live=Flag(flags,"self_stream")});
+                        muted=Flag(flags,"self_mute")||Flag(flags,"mute"),deaf=Flag(flags,"self_deaf")||Flag(flags,"deaf")});
                 }
             return new("connected",new{members,mute,deaf,channel=Text(channel,"name"),id=Text(channel,"id")});
         }catch(Rejected error){

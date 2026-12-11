@@ -36,7 +36,7 @@ setting(musicOptions,'Wysokość przycisków','musicKeys',[['48','Standardowa'],
 setting(dailyOptions,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
 setting(dailyOptions,'Kolumny skrótów','columns',[['1','Jedna'],['2','Dwie'],['3','Trzy']],'2',v=>css('--columns',v));
 setting(dailyOptions,'Położenie aplikacji','appSide',[['right','Po prawej'],['left','Po lewej']],'right',v=>attr('appSide',v));
-for(const [id,parent] of [['dailyMusic',dailyOptions],['clockMusic',clockOptions],['clockSkip',clockOptions]]){
+for(const [id,parent] of [['dailyMusic',dailyOptions],['clockMusic',clockOptions],['clockSkip',clockOptions],['clockDiscord',clockOptions]]){
  const row=$('#'+id).closest('label');parent.append(row);row.hidden=false;
 }
 function toggleTile(parent,title,key,target){

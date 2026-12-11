@@ -87,18 +87,6 @@ public partial class Main
             var result=await DiscordVoice.Read(value);
             return result.Status is "connected" or "joined" or "left" ? Results.Ok() : Results.Text(result.Message,statusCode:409);
         });
-        var preview=new DiscordPreview();
-        Closed+=(_,_)=>preview.Stop();
-        app.MapPost("/api/preview/start",async ()=>await Dispatcher.InvokeAsync(async ()=>{
-            if((await DiscordVoice.Read()).Voice==null)return Results.Text("Najpierw dołącz do rozmowy.",statusCode:409);
-            return await preview.Start(this) ? Results.Ok() : Results.Text("Nie wybrano okna lub przechwytywanie jest niedostępne.",statusCode:409);
-        }).Task.Unwrap());
-        app.MapPost("/api/preview/stop",async ()=>await Dispatcher.InvokeAsync(()=>{preview.Stop();return Results.Ok();}));
-        app.MapGet("/api/preview/frame",async ()=>await Dispatcher.InvokeAsync(async ()=>{
-            var jpeg=await preview.Frame();
-            if(jpeg!=null)return Results.File(jpeg,"image/jpeg");
-            return preview.Active?Results.NoContent():Results.StatusCode(410);
-        }).Task.Unwrap());
         long displayGeneration = 0;
         app.MapGet("/api/display",()=>Results.Json(new { generation=System.Threading.Interlocked.Read(ref displayGeneration) }));
         app.MapPost("/api/display",()=>{

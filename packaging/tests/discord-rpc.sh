@@ -46,7 +46,7 @@ for(int round=0;round<2;round++){
  await Reply("GET_SELECTED_VOICE_CHANNEL",null);
  if((await task).Status!="idle")throw new Exception();
  Console.WriteLine("PASS idle, round "+round);
- var channel=new{id="12345",name="Test",voice_states=new[]{new{nick="Tester",user=new{id="1",avatar="abc"},voice_state=new{self_mute=true,self_deaf=false,self_stream=true}}}};
+ var channel=new{id="12345",name="Test",voice_states=new[]{new{nick="Tester",user=new{id="1",avatar="abc"},voice_state=new{self_mute=true,self_deaf=false}}}};
  var join=DiscordVoice.Read("join:12345");
  await Reply("GET_SELECTED_VOICE_CHANNEL",null);
  await Reply("SELECT_VOICE_CHANNEL",channel);
@@ -55,7 +55,7 @@ for(int round=0;round<2;round++){
  await Reply("GET_SELECTED_VOICE_CHANNEL",channel);
  await Reply("GET_VOICE_SETTINGS",new{mute=true,deaf=false});
  var person=JsonSerializer.SerializeToElement((await members).Voice).GetProperty("members")[0];
- if(!person.GetProperty("muted").GetBoolean()||!person.GetProperty("live").GetBoolean()||person.GetProperty("avatar").GetString()!="abc")throw new Exception("members");
+ if(!person.GetProperty("muted").GetBoolean()||person.GetProperty("deaf").GetBoolean()||person.GetProperty("avatar").GetString()!="abc")throw new Exception("members");
  var busy=DiscordVoice.Read("join:12345");
  await Reply("GET_SELECTED_VOICE_CHANNEL",channel);
  if((await busy).Status!="already")throw new Exception("force");
