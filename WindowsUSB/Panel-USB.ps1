@@ -46,7 +46,7 @@ if (!(Test-Path $adb)) {
 }
 & (Join-Path $PSScriptRoot 'Zatrzymaj.ps1') -OlderOnly
 $mutex = New-Object Threading.Mutex($false,'Local\Pulpit4USB')
-try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned=$true }
+try { $owned = $mutex.WaitOne(3500) } catch [Threading.AbandonedMutexException] { $owned=$true }
 if (!$owned) {
     try {
         $request = [Threading.EventWaitHandle]::OpenExisting('Local\Pulpit4UsbReconnect')

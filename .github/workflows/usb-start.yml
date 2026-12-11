@@ -12,6 +12,12 @@ jobs:
           ref: pobierz-windows
           sparse-checkout: Pulpit4-USB.exe
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ede408ad7f1fc5a7af14b150060ee09a926f7b5d
+          path: legacy
+          sparse-checkout: Pulpit4-USB-Windows-x64.zip
+          sparse-checkout-cone-mode: false
       - name: Exercise one-click startup and reconnect
         shell: powershell
         run: |
@@ -34,7 +40,12 @@ jobs:
           '@
           $marker = Join-Path ([IO.Path]::GetTempPath()) 'p4-test-opens'
           try {
-            foreach ($count in 1,2) {
+            $legacy = Join-Path $env:RUNNER_TEMP 'old panel'
+            Expand-Archive -LiteralPath 'legacy/Pulpit4-USB-Windows-x64.zip' -DestinationPath $legacy
+            Start-Process (Join-Path $legacy 'START-USB.exe')
+            for ($i=0;$i -lt 50 -and !(Test-Path $marker);$i++) { Start-Sleep -Seconds 1 }
+            if (!(Test-Path $marker)) { throw 'Legacy setup failed' }
+            foreach ($count in 2,3) {
               $installer = Start-Process .\Pulpit4-USB.exe -PassThru
               if (!$installer.WaitForExit(60000)) { throw 'Installer did not exit' }
               for ($i=0;$i -lt 50;$i++) {
@@ -53,3 +64,4 @@ jobs:
           }
           for ($i=0;$i -lt 12 -and (Get-Process Pulpit4 -ErrorAction SilentlyContinue);$i++) { Start-Sleep -Seconds 1 }
           if (Get-Process Pulpit4 -ErrorAction SilentlyContinue) { throw 'USB process did not stop' }
+          Rename-Item -LiteralPath $legacy -NewName 'old panel released'

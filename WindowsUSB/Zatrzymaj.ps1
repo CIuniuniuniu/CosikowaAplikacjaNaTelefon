@@ -7,6 +7,15 @@ if (!$OlderOnly) {
     } catch [Threading.WaitHandleCannotBeOpenedException] {}
 }
 $session = (Get-Process -Id $PID).SessionId
+# Also handle older panels started from an interactive shell with no -File argument.
+$hosts = Get-CimInstance Win32_Process -Filter "Name='Pulpit4.exe'"
+foreach ($panel in $hosts) {
+    if ($panel.SessionId -ne $session -or !$panel.ExecutablePath -or $panel.CommandLine -notmatch '\s--usb(?:\s|$)') { continue }
+    $root = [IO.Path]::GetDirectoryName($panel.ExecutablePath)
+    if ($OlderOnly -and $root -eq $PSScriptRoot) { continue }
+    if (!(Test-Path -LiteralPath (Join-Path $root 'Panel-USB.ps1'))) { continue }
+    Stop-Process -Id $panel.ProcessId -ErrorAction SilentlyContinue
+}
 $controllers = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"
 foreach ($controller in $controllers) {
     if ($controller.SessionId -ne $session -or $controller.ProcessId -eq $PID) { continue }
