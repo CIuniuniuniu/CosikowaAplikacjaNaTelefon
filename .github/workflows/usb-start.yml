@@ -59,13 +59,23 @@ jobs:
             foreach ($count in 3,4) {
               $installer = Start-Process .\Pulpit4-USB.exe -PassThru
               if (!$installer.WaitForExit(60000)) { throw 'Installer did not exit' }
+              if ($installer.ExitCode -ne 0) { throw 'Installation failed' }
+              if ($count -eq 3) {
+                for ($i=0; $i -lt 20; $i++) {
+                  $active = Get-Process -Name START-USB -ErrorAction SilentlyContinue
+                  if ($active -and $active.MainWindowTitle -eq 'Pulpit 4 USB') { break }
+                  Start-Sleep -Milliseconds 500
+                }
+                if (!$active -or $active.MainWindowTitle -ne 'Pulpit 4 USB') { throw 'Startup window not visible' }
+              }
               for ($i=0;$i -lt 50;$i++) {
                 if ((Test-Path $marker) -and (Get-Item $marker).Length -ge $count) { break }
                 Start-Sleep -Seconds 1
               }
               if (!(Test-Path $marker) -or (Get-Item $marker).Length -lt $count) { throw 'Android launch request missing' }
               $statusFile = "$env:LOCALAPPDATA\Pulpit4\usb-status.txt"
-              Start-Sleep -Seconds 2
+              Start-Sleep -Seconds 4
+              if (Get-Process -Name START-USB -ErrorAction SilentlyContinue) { throw 'Startup window did not close' }
               if ((Get-Content $statusFile -Raw) -notmatch 'Telefon potwierdzil') { throw 'Display was not confirmed' }
               $page = Invoke-WebRequest http://127.0.0.1:43871/ -UseBasicParsing
               if ($page.Content -notmatch 'Pulpit 4') { throw 'Missing UI' }

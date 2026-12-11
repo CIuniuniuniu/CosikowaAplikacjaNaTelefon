@@ -18,7 +18,7 @@ if ($Startup) {
         $link = $shell.CreateShortcut($shortcut)
         $link.TargetPath = Join-Path $PSScriptRoot 'Pulpit4.exe'
         $link.WorkingDirectory = $PSScriptRoot
-        $link.Arguments = '--start-usb'
+        $link.Arguments = '--start-usb --quiet'
         $link.WindowStyle = 1
         $link.Save()
         Write-Host 'Panel uruchomi sie po zalogowaniu do Windows.'
@@ -94,9 +94,10 @@ try {
         New-Item -ItemType Directory -Force $logDir | Out-Null
         Set-Content -LiteralPath (Join-Path $logDir 'usb-status.txt') -Value ("$(Get-Date -Format s) " + $message)
     }
+    Write-PanelStatus 'Komputer gotowy. Szukam telefonu USB...'
     $waiting = $false
     while (!$client.HasExited -and !$stopSignal.WaitOne(0)) {
-        if ($request.WaitOne(0)) { $last = ''; $attempt = 0 }
+        if ($request.WaitOne(0)) { $last = ''; $attempt = 0; $waiting = $false }
         $devices = @(& $adb devices | Where-Object { $_ -match '\s+(device|unauthorized|offline)\s*$' })
         if ($devices.Count -eq 0 -or !($devices -match '\s+device\s*$')) {
             if (!$waiting) {

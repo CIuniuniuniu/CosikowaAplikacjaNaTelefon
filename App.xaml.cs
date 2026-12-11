@@ -12,11 +12,8 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         try{
             if(e.Args.Contains("--start-usb") || string.Equals(Path.GetFileName(Environment.ProcessPath),"START-USB.exe",StringComparison.OrdinalIgnoreCase)){
-                var powershell=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
-                Process.Start(new ProcessStartInfo(powershell){
-                    Arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \""+Path.Combine(AppContext.BaseDirectory,"Panel-USB.ps1")+"\"",
-                    UseShellExecute=true,WindowStyle=ProcessWindowStyle.Hidden,WorkingDirectory=AppContext.BaseDirectory
-                });
+                ShutdownMode=ShutdownMode.OnExplicitShutdown;
+                await UsbStartup.Run(e.Args.Contains("--quiet"));
                 Shutdown();
                 return;
             }
