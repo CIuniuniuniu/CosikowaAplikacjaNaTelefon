@@ -1,0 +1,24 @@
+name: Android USB recovery
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: pobierz-windows
+          path: release
+          sparse-checkout: Pulpit4-USB-Windows-x64.zip
+          sparse-checkout-cone-mode: false
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          script: bash packaging/tests/android-usb.sh
