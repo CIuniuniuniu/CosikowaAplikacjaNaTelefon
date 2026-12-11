@@ -1,9 +1,11 @@
-param([switch]$Startup)
+param([switch]$Startup, [switch]$Diagnostic)
 $ErrorActionPreference = 'Stop'
 trap {
     $logDir = Join-Path $env:LOCALAPPDATA 'Pulpit4'
     New-Item -ItemType Directory -Force $logDir | Out-Null
     Add-Content -LiteralPath (Join-Path $logDir 'usb-error.log') -Value ("$(Get-Date -Format s) " + $_.Exception.Message)
+    if ($Diagnostic) { Write-Host $_.Exception.Message -ForegroundColor Red }
+    else { (New-Object -ComObject WScript.Shell).Popup($_.Exception.Message,0,'Pulpit 4 USB',16) | Out-Null }
     exit 1
 }
 if ($Startup) {
@@ -44,7 +46,18 @@ if (!(Test-Path $adb)) {
 }
 $mutex = New-Object Threading.Mutex($false,'Local\Pulpit4USB')
 try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned=$true }
-if (!$owned) { Write-Host 'Panel USB juz dziala.'; exit 0 }
+if (!$owned) {
+    try {
+        $request = [Threading.EventWaitHandle]::OpenExisting('Local\Pulpit4UsbReconnect')
+        try { $request.Set() | Out-Null } finally { $request.Dispose() }
+        Write-Host 'Panel juz dziala. Wyslano polecenie ponownego otwarcia na telefonie.'
+    } catch [Threading.WaitHandleCannotBeOpenedException] {
+        $message = 'Dziala inna instancja panelu bez funkcji ponownego otwarcia. Sprawdz STATUS-USB.cmd.'
+        if ($Diagnostic) { Write-Host $message } else { (New-Object -ComObject WScript.Shell).Popup($message,0,'Pulpit 4 USB',48) | Out-Null }
+    }
+    exit 0
+}
+$request = New-Object Threading.EventWaitHandle($false,[Threading.EventResetMode]::AutoReset,'Local\Pulpit4UsbReconnect')
 $client = $null
 try {
     $bytes = New-Object byte[] 32
@@ -69,6 +82,7 @@ try {
     $last = ''
     # ADB -d selects a physical USB transport and ignores network devices.
     while (!$client.HasExited) {
+        if ($request.WaitOne(0)) { $last = '' }
         $ErrorActionPreference='Continue'
         $serial = (& $adb -d get-serialno 2>$null)
         $ok = ($LASTEXITCODE -eq 0 -and $serial -and $serial -ne 'unknown')
@@ -95,6 +109,7 @@ try {
 } finally {
     if($client -and !$client.HasExited){Stop-Process -Id $client.Id}
     Remove-Item Env:PULPIT4_SESSION -ErrorAction SilentlyContinue
+    $request.Dispose()
     $mutex.ReleaseMutex()
     $mutex.Dispose()
 }

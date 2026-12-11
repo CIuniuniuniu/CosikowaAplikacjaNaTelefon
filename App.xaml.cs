@@ -35,6 +35,7 @@ public partial class App : System.Windows.Application
             var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Pulpit4");
             Directory.CreateDirectory(dir);
             File.AppendAllText(Path.Combine(dir,"usb-error.log"),$"{DateTime.Now:s} {ex.Message}{Environment.NewLine}");
+            if(!e.Args.Contains("--usb"))System.Windows.MessageBox.Show(ex.Message,"Pulpit 4 USB");
             Shutdown(1);
         }
     }

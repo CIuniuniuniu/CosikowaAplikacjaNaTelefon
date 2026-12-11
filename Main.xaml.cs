@@ -58,7 +58,7 @@ public partial class Main:Window
         InitializeComponent();
         InitViews();
         SizeChanged+=(_,_)=>ArrangeDesk();
-        var brands=new ResourceDictionary{Source=new Uri("Brand.xaml",UriKind.Relative)};
+        var brands=new ResourceDictionary{Source=new Uri("pack://application:,,,/Pulpit4;component/Brand.xaml",UriKind.Absolute)};
         SpotifyMark.Source=(DrawingImage)brands["spotify"];
         DialHost.Child=dial;
         dial.Changed+=n=>{if(AudioLevel.Read(n)==null){dial.Set(null);Status.Text="Windows nie udostępnia urządzenia audio.";}};

@@ -22,3 +22,6 @@ Pulpit 4 USB — Android i Windows 10/11 x64
    Spotify korzysta z aplikacji Windows. Liczniki dotyczą lokalnych odczytów Codex.
 9. Jeśli telefon nie zostanie wykryty, sprawdź komunikat autoryzacji USB, kabel
    danych oraz sterownik USB producenta telefonu dla Windows.
+
+Ponowne uruchomienie START-USB.exe prosi aktywny panel o otwarcie aplikacji na telefonie.
+STATUS-USB.cmd pokazuje stan hosta, portu i urzadzenia ADB oraz ostatnie bledy.
