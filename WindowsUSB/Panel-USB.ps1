@@ -44,6 +44,7 @@ if (!(Test-Path $adb)) {
         Remove-Item -LiteralPath $zip
     }
 }
+& (Join-Path $PSScriptRoot 'Zatrzymaj.ps1') -OlderOnly
 $mutex = New-Object Threading.Mutex($false,'Local\Pulpit4USB')
 try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned=$true }
 if (!$owned) {
@@ -71,7 +72,7 @@ try {
     $ready = $false
     for ($i=0;$i -lt 30;$i++) {
         try {
-            Invoke-RestMethod ($url+'api/ready') -Headers @{Authorization=('Bearer '+$env:PULPIT4_SESSION)} -TimeoutSec 2 | Out-Null
+            Invoke-RestMethod -UseBasicParsing ($url+'api/ready') -Headers @{Authorization=('Bearer '+$env:PULPIT4_SESSION)} -TimeoutSec 2 | Out-Null
             $ready=$true;break
         } catch { Start-Sleep -Milliseconds 500 }
         if ($client.HasExited) { break }
@@ -92,13 +93,13 @@ try {
                 & $adb -d reverse tcp:43871 tcp:43871 | Out-Null
                 if ($LASTEXITCODE -eq 0) {
                     $apk = Join-Path $PSScriptRoot 'Pulpit4.apk'
-                    $installed = (& $adb -d shell pm list packages pl.pulpit4.panel 2>$null) -join ' '
+                    $installed = (& $adb -d shell dumpsys package pl.pulpit4.panel 2>$null) -join ' '
                     if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 1; continue }
-                    if ($installed -notmatch '(?:^|\s)package:pl\.pulpit4\.panel(?:\s|$)') {
+                    if ($installed -notmatch '\bversionCode=(?:[2-9]|[1-9]\d+)\b') {
                         & $adb -d install -r $apk
                         if ($LASTEXITCODE -ne 0) { throw 'Android odrzucil instalacje Pulpit4.apk. Sprawdz komunikat na telefonie.' }
                     }
-                    & $adb -d shell am start -n pl.pulpit4.panel/.Panel --es session $env:PULPIT4_SESSION 1>$null
+                    & $adb -d shell am start -S -W -n pl.pulpit4.panel/.Panel --es session $env:PULPIT4_SESSION 1>$null
                     if($LASTEXITCODE -eq 0){$last=$serial;Write-Host 'Panel USB polaczony.'}
                 }
             }

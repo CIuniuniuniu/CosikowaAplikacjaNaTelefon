@@ -151,3 +151,4 @@ setting(clockOptions,'Położenie paska','stripSide',[['center','Środek'],['lef
 setting(clockOptions,'Rozmiar paska','stripSize',[['12','Mały'],['15','Średni'],['18','Duży']],'15',v=>css('--strip-size',v+'px'));
 setting(clockOptions,'Pogoda w pasku','stripWeather',[['none','Bez pogody'],['outside','Na zewnątrz'],['feels','Odczuwalna'],['condition','Warunki i opady'],['all','Wszystkie']],'outside',drawStrip);
 setInterval(drawStrip,2000);
+document.documentElement.dataset.panelReady='yes';

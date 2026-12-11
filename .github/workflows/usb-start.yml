@@ -1,0 +1,53 @@
+name: Windows USB startup
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pobierz-windows
+          sparse-checkout: Pulpit4-USB.exe
+          sparse-checkout-cone-mode: false
+      - name: Exercise one-click startup and reconnect
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $adb = "$env:LOCALAPPDATA\Pulpit4\android\platform-tools"
+          New-Item -ItemType Directory -Force $adb | Out-Null
+          Add-Type -OutputAssembly "$adb\adb.exe" -OutputType ConsoleApplication -TypeDefinition @'
+          using System;
+          using System.IO;
+          public class TestTransport {
+              public static int Main(string[] a) {
+                  string cmd=string.Join(" ",a);
+                  if(cmd.Contains("get-serialno"))Console.WriteLine("usb-test");
+                  if(cmd.Contains("--list"))Console.WriteLine("UsbFfs tcp:43871 tcp:43871");
+                  if(cmd.Contains("dumpsys"))Console.WriteLine("versionCode=2");
+                  if(cmd.Contains("am start"))File.AppendAllText(Path.Combine(Path.GetTempPath(),"p4-test-opens"),"1");
+                  return 0;
+              }
+          }
+          '@
+          $marker = Join-Path ([IO.Path]::GetTempPath()) 'p4-test-opens'
+          try {
+            foreach ($count in 1,2) {
+              Start-Process .\Pulpit4-USB.exe -Wait
+              for ($i=0;$i -lt 50;$i++) {
+                if ((Test-Path $marker) -and (Get-Item $marker).Length -ge $count) { break }
+                Start-Sleep -Seconds 1
+              }
+              if (!(Test-Path $marker) -or (Get-Item $marker).Length -lt $count) { throw 'Android launch request missing' }
+              $page = Invoke-WebRequest http://127.0.0.1:43871/ -UseBasicParsing
+              if ($page.Content -notmatch 'Pulpit 4') { throw 'Missing UI' }
+            }
+          } finally {
+            $log = "$env:LOCALAPPDATA\Pulpit4\usb-error.log"
+            if (Test-Path $log) { Get-Content $log }
+            $stopper = Get-ChildItem "$env:LOCALAPPDATA\Pulpit4\versions" -Filter Zatrzymaj.ps1 -Recurse | Select-Object -First 1
+            if ($stopper) { & $stopper.FullName }
+          }
+          if (Get-Process Pulpit4 -ErrorAction SilentlyContinue) { throw 'USB process did not stop' }

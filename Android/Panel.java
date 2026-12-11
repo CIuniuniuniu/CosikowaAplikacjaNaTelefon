@@ -7,6 +7,14 @@ import android.view.WindowManager;
 import android.webkit.*;
 public final class Panel extends Activity {
     private WebView panel;
+    private android.widget.TextView status;
+    private final android.os.Handler timer=new android.os.Handler();
+    private String session;
+    private void loadPanel(){
+        panel.loadUrl("http://127.0.0.1:43871/?open="+android.os.SystemClock.elapsedRealtime()+"#"+session);
+        timer.postDelayed(()->{status.setText("Oczekiwanie na komputer · ponawianie połączenia USB");loadPanel();},7000);
+    }
+    @Override protected void onDestroy(){timer.removeCallbacksAndMessages(null);panel.stopLoading();super.onDestroy();}
     private void immersive(){
         getWindow().getDecorView().setSystemUiVisibility(5894);
     }
@@ -20,10 +28,19 @@ public final class Panel extends Activity {
         panel.getSettings().setAllowFileAccess(false);
         panel.getSettings().setAllowContentAccess(false);
         panel.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView w,String url){
+                w.evaluateJavascript("document.documentElement.dataset.panelReady === 'yes'",value->{
+                    if("true".equals(value)){timer.removeCallbacksAndMessages(null);status.setVisibility(View.GONE);}
+                });
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
         });
         panel.setWebChromeClient(new WebChromeClient());
-        setContentView(panel);connect(getIntent());
+        android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.addView(panel);
+        status=new android.widget.TextView(this);status.setGravity(17);status.setTextSize(20);
+        status.setTextColor(0xffc7ead8);status.setBackgroundColor(0xff121b20);
+        root.addView(status,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);connect(getIntent());
     }
     @Override public void onNewIntent(Intent intent){super.onNewIntent(intent);connect(intent);}
     private void connect(Intent intent){
@@ -31,7 +48,8 @@ public final class Panel extends Activity {
         if(key!=null && key.matches("[0-9A-Fa-f]{64}")){
             getPreferences(0).edit().putString("session",key).apply();
         }else key=getPreferences(0).getString("session","");
-        if(key.isEmpty()){android.widget.TextView hint=new android.widget.TextView(this);hint.setText("Podłącz telefon przez USB i uruchom START-USB.cmd na PC.");hint.setGravity(17);setContentView(hint);return;}
-        setContentView(panel);panel.loadUrl("http://127.0.0.1:43871/#"+key);
+        timer.removeCallbacksAndMessages(null);status.setVisibility(View.VISIBLE);
+        if(key.isEmpty()){status.setText("Oczekiwanie na panel USB z komputera");return;}
+        session=key;status.setText("Łączenie z komputerem przez USB…");loadPanel();
     }
 }
