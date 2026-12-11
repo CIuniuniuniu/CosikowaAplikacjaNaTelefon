@@ -82,30 +82,77 @@ try {
     Write-Host 'Podlacz jeden odblokowany telefon Android kablem danych. Zezwol na debugowanie USB.'
     Write-Host 'Zostaw to okno uruchomione. Ctrl+C zatrzymuje polaczenie.'
     $last = ''
-    # ADB -d selects a physical USB transport and ignores network devices.
+    $attempt = 0
+    $headers = @{ Authorization = 'Bearer '+$env:PULPIT4_SESSION }
+    function Get-PanelConfirmation {
+        $state = Invoke-RestMethod -UseBasicParsing ($url+'api/display') -Headers $headers -TimeoutSec 3
+        return $state.generation
+    }
+    function Write-PanelStatus([string]$message) {
+        Write-Host $message
+        $logDir = Join-Path $env:LOCALAPPDATA 'Pulpit4'
+        New-Item -ItemType Directory -Force $logDir | Out-Null
+        Set-Content -LiteralPath (Join-Path $logDir 'usb-status.txt') -Value ("$(Get-Date -Format s) " + $message)
+    }
+    $waiting = $false
     while (!$client.HasExited -and !$stopSignal.WaitOne(0)) {
-        if ($request.WaitOne(0)) { $last = '' }
-        $ErrorActionPreference='Continue'
-        $serial = (& $adb -d get-serialno 2>$null)
-        $ok = ($LASTEXITCODE -eq 0 -and $serial -and $serial -ne 'unknown')
-        if ($ok) {
-            $routes = (& $adb -d reverse --list 2>$null) -join ' '
-            if ($serial -ne $last -or $routes -notmatch 'tcp:43871 tcp:43871') {
-                & $adb -d reverse tcp:43871 tcp:43871 | Out-Null
-                if ($LASTEXITCODE -eq 0) {
-                    $apk = Join-Path $PSScriptRoot 'Pulpit4.apk'
-                    $installed = (& $adb -d shell dumpsys package pl.pulpit4.panel 2>$null) -join ' '
-                    if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 1; continue }
-                    if ($installed -notmatch '\bversionCode=(?:[2-9]|[1-9]\d+)\b') {
-                        & $adb -d install -r $apk
-                        if ($LASTEXITCODE -ne 0) { throw 'Android odrzucil instalacje Pulpit4.apk. Sprawdz komunikat na telefonie.' }
+        if ($request.WaitOne(0)) { $last = ''; $attempt = 0 }
+        $devices = @(& $adb devices | Where-Object { $_ -match '\s+(device|unauthorized|offline)\s*$' })
+        if ($devices.Count -eq 0 -or !($devices -match '\s+device\s*$')) {
+            if (!$waiting) {
+                if ($devices -match 'unauthorized') { Write-PanelStatus 'Odblokuj telefon i zezwol na debugowanie USB.' }
+                else { Write-PanelStatus 'Oczekiwanie na telefon USB.' }
+                $waiting = $true
+            }
+            $last = ''; $attempt = 0
+            if ($stopSignal.WaitOne(2000)) { break }
+            continue
+        }
+        $waiting = $false
+        $serial = & $adb -d get-serialno
+        if ($LASTEXITCODE -ne 0 -or !$serial -or $serial -eq 'unknown') {
+            if ($stopSignal.WaitOne(2000)) { break }
+            continue
+        }
+        $routes = (& $adb -d reverse --list) -join ' '
+        if ($serial -ne $last -or $routes -notmatch 'tcp:43871\s+tcp:43871') {
+            $attempt++
+            if ($attempt -gt 1) { & $adb -d reverse --remove tcp:43871 | Out-Null }
+            & $adb -d reverse tcp:43871 tcp:43871 | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                if ($attempt -ge 3) { throw 'ADB nie moze zestawic polaczenia USB na porcie 43871.' }
+                if ($stopSignal.WaitOne(1500)) { break }
+                continue
+            }
+            $installed = (& $adb -d shell dumpsys package pl.pulpit4.panel) -join ' '
+            if ($LASTEXITCODE -ne 0) { $last = ''; Start-Sleep -Seconds 1; continue }
+            if ($installed -notmatch '\bversionCode=(?:[2-9]|[1-9]\d+)\b') {
+                $apk = Join-Path $PSScriptRoot 'Pulpit4.apk'
+                & $adb -d install -r $apk
+                if ($LASTEXITCODE -ne 0) { throw 'Android odrzucil instalacje Pulpit4.apk.' }
+            }
+            $before = Get-PanelConfirmation
+            Write-PanelStatus "Otwieranie panelu na telefonie, proba $attempt."
+            $result = (& $adb -d shell am start -S -W -n pl.pulpit4.panel/.Panel --es session $env:PULPIT4_SESSION) -join ' '
+            $last = ''
+            if ($LASTEXITCODE -eq 0 -and $result -notmatch 'Error:|Exception|Status: timeout') {
+                for ($i=0; $i -lt 24; $i++) {
+                    if ($stopSignal.WaitOne(500) -or $client.HasExited) { break }
+                    if ((Get-PanelConfirmation) -gt $before) {
+                        $last = $serial
+                        $attempt = 0
+                        Write-PanelStatus 'Telefon potwierdzil zaladowanie panelu USB.'
+                        break
                     }
-                    & $adb -d shell am start -S -W -n pl.pulpit4.panel/.Panel --es session $env:PULPIT4_SESSION 1>$null
-                    if($LASTEXITCODE -eq 0){$last=$serial;Write-Host 'Panel USB polaczony.'}
                 }
             }
-        } else { $last='' }
-        $ErrorActionPreference='Stop'
+            if (!$last -and $attempt -ge 3 -and !$stopSignal.WaitOne(0)) {
+                Write-PanelStatus 'Brak potwierdzenia z telefonu. Panel czeka na ponowne otwarcie lub podlaczenie kabla.'
+                (New-Object -ComObject WScript.Shell).Popup('Windows dziala, ale telefon nie potwierdzil wyswietlenia panelu. Odblokuj telefon i wybierz Uruchom panel.',8,'Pulpit 4 USB',48) | Out-Null
+                $last = $serial
+                $attempt = 0
+            }
+        }
         if ($stopSignal.WaitOne(2000)) { break }
     }
 } finally {

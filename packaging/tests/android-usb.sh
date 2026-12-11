@@ -11,13 +11,14 @@ sleep 2
 adb shell uiautomator dump /sdcard/window.xml >/dev/null
 adb shell cat /sdcard/window.xml | grep -Eq 'Łączenie|Oczekiwanie'
 cp -r Preview/icons Usb/
-python3 -m http.server 43871 --bind 127.0.0.1 --directory Usb > "$RUNNER_TEMP/panel-http.log" 2>&1 &
+cd Usb
+python3 ../packaging/tests/usb-display.py > "$RUNNER_TEMP/panel-http.log" 2>&1 &
 server=$!
 trap 'kill "$server"' EXIT
 for i in {1..20}; do
   adb shell uiautomator dump /sdcard/window.xml >/dev/null
   tree=$(adb shell cat /sdcard/window.xml)
-  if [[ "$tree" == *Ustawienia* && "$tree" != *"Oczekiwanie na komputer"* ]]; then
+  if [[ -f display-confirmed && "$tree" == *Ustawienia* && "$tree" != *"Oczekiwanie na komputer"* ]]; then
     echo 'PASS: activity recovered after initial connection failure and displayed settings'
     exit 0
   fi

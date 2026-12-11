@@ -30,10 +30,21 @@ jobs:
           public class TestTransport {
               public static int Main(string[] a) {
                   string cmd=string.Join(" ",a);
+                  if(cmd=="devices")Console.WriteLine("usb-test\tdevice");
                   if(cmd.Contains("get-serialno"))Console.WriteLine("usb-test");
                   if(cmd.Contains("--list"))Console.WriteLine("UsbFfs tcp:43871 tcp:43871");
                   if(cmd.Contains("dumpsys"))Console.WriteLine("versionCode=2");
-                  if(cmd.Contains("am start"))File.AppendAllText(Path.Combine(Path.GetTempPath(),"p4-test-opens"),"1");
+                  if(cmd.Contains("am start")){
+                      string marker=Path.Combine(Path.GetTempPath(),"p4-test-opens");
+                      File.AppendAllText(marker,"1");
+                      // Legacy startup and first new launch give no confirmation.
+                      if(File.ReadAllText(marker).Length>=3){
+                          using(var client=new System.Net.WebClient()){
+                              client.Headers["Authorization"]="Bearer "+a[a.Length-1];
+                              client.UploadString("http://127.0.0.1:43871/api/display","POST","");
+                          }
+                      }
+                  }
                   return 0;
               }
           }
@@ -45,7 +56,7 @@ jobs:
             Start-Process (Join-Path $legacy 'START-USB.exe')
             for ($i=0;$i -lt 50 -and !(Test-Path $marker);$i++) { Start-Sleep -Seconds 1 }
             if (!(Test-Path $marker)) { throw 'Legacy setup failed' }
-            foreach ($count in 2,3) {
+            foreach ($count in 3,4) {
               $installer = Start-Process .\Pulpit4-USB.exe -PassThru
               if (!$installer.WaitForExit(60000)) { throw 'Installer did not exit' }
               for ($i=0;$i -lt 50;$i++) {
@@ -53,6 +64,9 @@ jobs:
                 Start-Sleep -Seconds 1
               }
               if (!(Test-Path $marker) -or (Get-Item $marker).Length -lt $count) { throw 'Android launch request missing' }
+              $statusFile = "$env:LOCALAPPDATA\Pulpit4\usb-status.txt"
+              Start-Sleep -Seconds 2
+              if ((Get-Content $statusFile -Raw) -notmatch 'Telefon potwierdzil') { throw 'Display was not confirmed' }
               $page = Invoke-WebRequest http://127.0.0.1:43871/ -UseBasicParsing
               if ($page.Content -notmatch 'Pulpit 4') { throw 'Missing UI' }
             }

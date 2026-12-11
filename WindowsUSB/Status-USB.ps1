@@ -19,3 +19,6 @@ if ($adb) {
 } else { Write-Host 'ADB: nie znaleziono narzedzi platform-tools.' }
 $log = Join-Path $env:LOCALAPPDATA 'Pulpit4\usb-error.log'
 if (Test-Path $log) { Write-Host 'Ostatnie zapisane bledy (sprawdz date):'; Get-Content -LiteralPath $log -Tail 4 }
+
+$statusFile = Join-Path $env:LOCALAPPDATA 'Pulpit4\usb-status.txt'
+if (Test-Path $statusFile) { Get-Content -LiteralPath $statusFile }

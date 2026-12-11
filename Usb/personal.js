@@ -152,3 +152,15 @@ setting(clockOptions,'Rozmiar paska','stripSize',[['12','Mały'],['15','Średni'
 setting(clockOptions,'Pogoda w pasku','stripWeather',[['none','Bez pogody'],['outside','Na zewnątrz'],['feels','Odczuwalna'],['condition','Warunki i opady'],['all','Wszystkie']],'outside',drawStrip);
 setInterval(drawStrip,2000);
 document.documentElement.dataset.panelReady='yes';
+
+// Acknowledge this launch only after the selected view has had a chance to paint.
+async function confirmDisplay(){
+ if(document.hidden||!document.querySelector('.mode:not([hidden])'))return;
+ try{await api('display','POST');}
+ catch{setTimeout(confirmDisplay,2000);}
+}
+function afterPaint(){
+ requestAnimationFrame(()=>requestAnimationFrame(confirmDisplay));
+}
+document.addEventListener('visibilitychange',afterPaint);
+afterPaint();

@@ -103,6 +103,12 @@ public partial class Main
         });
         app.MapGet("/api/discord",async ()=>Results.Json(await DiscordVoice.Read()));
         app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" or "open" && (await DiscordVoice.Read(value)).Voice!=null?Results.Ok():Results.StatusCode(409));
+        long displayGeneration = 0;
+        app.MapGet("/api/display",()=>Results.Json(new { generation=System.Threading.Interlocked.Read(ref displayGeneration) }));
+        app.MapPost("/api/display",()=>{
+            System.Threading.Interlocked.Increment(ref displayGeneration);
+            return Results.NoContent();
+        });
         app.MapGet("/api/ready",()=>Results.Ok());
         app.MapPost("/api/action/{action}",async (string action,string? value)=>await Dispatcher.InvokeAsync(async ()=>{
             Status.Text="";
