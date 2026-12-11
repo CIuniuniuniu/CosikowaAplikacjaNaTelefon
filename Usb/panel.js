@@ -161,9 +161,9 @@ $('.art').onload=colorFromArt;$('#daily .mini img').onload=colorFromArt;
 $('#pairDiscord').onclick=async()=>{
  if(await act('pair-discord'))$('#pairDiscord').textContent='Dokończ w oknie na komputerze';
 };
-let voicePending=false;
+let voicePending=false,voiceAction=false;
 async function syncVoice(){
- if(voicePending||document.hidden||!['daily','discord'].includes(mode))return;
+ if(voiceAction||voicePending||document.hidden||!['daily','discord'].includes(mode))return;
  voicePending=true;
  try{
   const {voice,status}=await api('discord');
@@ -173,5 +173,15 @@ async function syncVoice(){
   if(voice)for(const button of all('[data-voice]'))button.setAttribute('aria-pressed',String(!!voice[button.dataset.voice]));
  }catch{for(const row of all('.voiceActions'))row.hidden=true;$('#voiceState').textContent='Połączenie niedostępne.';}finally{voicePending=false;}
 }
-all('[data-voice]').forEach(b=>b.onclick=async()=>{if(await act('discord',b.dataset.voice))syncVoice();});
+all('[data-voice]').forEach(b=>b.onclick=async()=>{
+ if(voiceAction)return;
+ voiceAction=true;
+ for(const button of all('[data-voice]'))button.disabled=true;
+ try{await act('discord',b.dataset.voice);}
+ finally{
+  voiceAction=false;
+  for(const button of all('[data-voice]'))button.disabled=false;
+  syncVoice();
+ }
+});
 syncVoice();setInterval(syncVoice,2500);

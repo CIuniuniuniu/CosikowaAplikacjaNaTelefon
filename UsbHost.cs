@@ -82,7 +82,11 @@ public partial class Main
             return await Dispatcher.InvokeAsync(()=>{phoneMail=snapshot;return Results.Json(snapshot.Select((l,i)=>new{id=i,name=l.Name}));});
         });
         app.MapGet("/api/discord",async ()=>Results.Json(await DiscordVoice.Read()));
-        app.MapPost("/api/action/discord",async (string value)=>value is "mute" or "deaf" or "open" && (await DiscordVoice.Read(value)).Voice!=null?Results.Ok():Results.StatusCode(409));
+        app.MapPost("/api/action/discord",async (string value)=>{
+            if(value is not ("mute" or "deaf" or "open"))return Results.BadRequest();
+            var result=await DiscordVoice.Read(value);
+            return result.Status is "connected" or "opened" ? Results.Ok() : Results.Text(result.Message,statusCode:409);
+        });
         long displayGeneration = 0;
         app.MapGet("/api/display",()=>Results.Json(new { generation=System.Threading.Interlocked.Read(ref displayGeneration) }));
         app.MapPost("/api/display",()=>{
