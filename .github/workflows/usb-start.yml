@@ -49,6 +49,17 @@ jobs:
               }
           }
           '@
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class StatusWindow {
+              [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+              static extern IntPtr FindWindow(string className,string title);
+              [DllImport("user32.dll")]
+              static extern bool IsWindowVisible(IntPtr hwnd);
+              public static bool Visible() { return IsWindowVisible(FindWindow(null, "Pulpit 4 USB")); }
+          }
+          '@
           $marker = Join-Path ([IO.Path]::GetTempPath()) 'p4-test-opens'
           try {
             $legacy = Join-Path $env:RUNNER_TEMP 'old panel'
@@ -62,11 +73,10 @@ jobs:
               if ($installer.ExitCode -ne 0) { throw 'Installation failed' }
               if ($count -eq 3) {
                 for ($i=0; $i -lt 20; $i++) {
-                  $active = Get-Process -Name START-USB -ErrorAction SilentlyContinue
-                  if ($active -and $active.MainWindowTitle -eq 'Pulpit 4 USB') { break }
+                  if ([StatusWindow]::Visible()) { break }
                   Start-Sleep -Milliseconds 500
                 }
-                if (!$active -or $active.MainWindowTitle -ne 'Pulpit 4 USB') { throw 'Startup window not visible' }
+                if (![StatusWindow]::Visible()) { throw 'Startup window not visible' }
               }
               for ($i=0;$i -lt 50;$i++) {
                 if ((Test-Path $marker) -and (Get-Item $marker).Length -ge $count) { break }
@@ -81,6 +91,8 @@ jobs:
               if ($page.Content -notmatch 'Pulpit 4') { throw 'Missing UI' }
             }
           } finally {
+            Get-Process START-USB,Pulpit4 -ErrorAction SilentlyContinue | Select-Object Name,MainWindowTitle
+            Get-Content "$env:LOCALAPPDATA\Pulpit4\usb-status.txt" -ErrorAction SilentlyContinue
             $log = "$env:LOCALAPPDATA\Pulpit4\usb-error.log"
             if (Test-Path $log) { Get-Content $log }
             $stopper = Get-ChildItem "$env:LOCALAPPDATA\Pulpit4\versions" -Filter Zatrzymaj.ps1 -Recurse | Select-Object -First 1
