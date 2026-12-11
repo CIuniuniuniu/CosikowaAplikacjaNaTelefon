@@ -125,12 +125,33 @@ try {
                 if ($stopSignal.WaitOne(1500)) { break }
                 continue
             }
-            $installed = (& $adb -d shell dumpsys package pl.pulpit4.panel) -join ' '
-            if ($LASTEXITCODE -ne 0) { $last = ''; Start-Sleep -Seconds 1; continue }
-            if ($installed -notmatch '\bversionCode=(?:[2-9]|[1-9]\d+)\b') {
+            # Both released WebViews load the same UI and accept the same session extra.
+            $packages = & $adb -d shell pm list packages --user current pl.pulpit4.panel
+            if ($LASTEXITCODE -ne 0) {
+                $packages = & $adb -d shell pm list packages pl.pulpit4.panel
+                if ($LASTEXITCODE -ne 0) { throw 'Android nie udostepnil listy aplikacji. Odblokuj telefon i ponow start.' }
+            }
+            if (!(($packages -join " ") -match '(?:^|\s)package:pl\.pulpit4\.panel(?:\s|$)')) {
                 $apk = Join-Path $PSScriptRoot 'Pulpit4.apk'
-                & $adb -d install -r $apk
-                if ($LASTEXITCODE -ne 0) { throw 'Android odrzucil instalacje Pulpit4.apk.' }
+                Write-PanelStatus 'Pierwsza instalacja na telefonie. Sprawdz, czy Android pyta o zgode.'
+                $installResult = & {
+                    $ErrorActionPreference = 'Continue'
+                    $output = & $adb -d install --no-streaming -r $apk 2>&1
+                    [PSCustomObject]@{ ExitCode = $LASTEXITCODE; Message = ($output -join ' ') }
+                }
+                if ($installResult.ExitCode -ne 0 -or $installResult.Message -match 'Failure \[') {
+                    $reason = $installResult.Message
+                    if ($reason -match '(INSTALL_(?:FAILED|PARSE_FAILED)_[A-Z0-9_]+)') {
+                        $reason = $Matches[1]
+                    }
+                    $hint = switch -Regex ($reason) {
+                        'INSUFFICIENT_STORAGE' { 'Zwolnij miejsce na telefonie.'; break }
+                        'USER_RESTRICTED|ABORTED|CANCELED' { 'Sprawdz komunikat o instalacji na odblokowanym telefonie.'; break }
+                        'UPDATE_INCOMPATIBLE' { 'Zainstalowana aplikacja ma inny podpis.'; break }
+                        default { 'Instalacja na Androidzie nie powiodla sie.' }
+                    }
+                    throw "$hint ADB: $reason"
+                }
             }
             $before = Get-PanelConfirmation
             Write-PanelStatus "Otwieranie panelu na telefonie, proba $attempt."

@@ -14,6 +14,12 @@ jobs:
           path: release
           sparse-checkout: Pulpit4-USB-Windows-x64.zip
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ede408ad7f1fc5a7af14b150060ee09a926f7b5d
+          path: legacy
+          sparse-checkout: Pulpit4-USB-Windows-x64.zip
+          sparse-checkout-cone-mode: false
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2

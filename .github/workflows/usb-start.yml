@@ -33,7 +33,13 @@ jobs:
                   if(cmd=="devices")Console.WriteLine("usb-test\tdevice");
                   if(cmd.Contains("get-serialno"))Console.WriteLine("usb-test");
                   if(cmd.Contains("--list"))Console.WriteLine("UsbFfs tcp:43871 tcp:43871");
-                  if(cmd.Contains("dumpsys"))Console.WriteLine("versionCode=2");
+                  if(cmd.Contains("dumpsys"))Console.WriteLine("versionCode=1");
+                  if(cmd.Contains("list packages"))Console.WriteLine("package:pl.pulpit4.panel");
+                  if(cmd.Contains("install ")){
+                      File.WriteAllText(Path.Combine(Path.GetTempPath(),"p4-unwanted-install"),"1");
+                      Console.Error.WriteLine("Failure [INSTALL_FAILED_USER_RESTRICTED]");
+                      return 1;
+                  }
                   if(cmd.Contains("am start")){
                       string marker=Path.Combine(Path.GetTempPath(),"p4-test-opens");
                       File.AppendAllText(marker,"1");
@@ -100,4 +106,5 @@ jobs:
           }
           for ($i=0;$i -lt 12 -and (Get-Process Pulpit4 -ErrorAction SilentlyContinue);$i++) { Start-Sleep -Seconds 1 }
           if (Get-Process Pulpit4 -ErrorAction SilentlyContinue) { throw 'USB process did not stop' }
+          if (Test-Path (Join-Path ([IO.Path]::GetTempPath()) 'p4-unwanted-install')) { throw 'Reinstallation attempted' }
           Rename-Item -LiteralPath $legacy -NewName 'old panel released'
