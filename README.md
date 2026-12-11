@@ -24,3 +24,9 @@ Dotychczasowe okno panelu Windows nadal uruchamia się przez Pulpit4.exe. Jego k
 Uruchom aplikację Discord na komputerze. Na telefonie wybierz **Ustawienia → Discord → Połącz z Discordem na PC**. W oknie Windows wklej bieżący tajny klucz klienta aplikacji Pulpit44 (ID `1580715236959457323`) z zakładki OAuth2 i zatwierdź zgodę w Discordzie. W aplikacji deweloperskiej musi być zapisane przekierowanie `http://127.0.0.1:8765/callback`. Kod zgody wraca przez lokalne RPC. Nie trzeba uruchamiać serwera na porcie 8765 ani kopiować linku.
 
 Klucz klienta trafia wyłącznie do wymiany kodu w Discordzie. Po potwierdzeniu sesji panel zapisuje token dostępu w `%LOCALAPPDATA%\Pulpit4\discord.dat`, zaszyfrowany przez Windows dla bieżącego użytkownika. Po wygaśnięciu ponów parowanie. Aby odłączyć konto, cofnij zgodę w autoryzowanych aplikacjach Discorda i po zatrzymaniu panelu usuń plik discord.dat. Nie udostępniaj klucza ani tokenu w zgłoszeniach błędów.
+
+### Rozmowa i podgląd transmisji
+
+Po pierwszej rozmowie telefon zapamiętuje lokalnie ID i nazwę ostatniego kanału. Aby wybrać inny, wklej link do kanału lub jego ID. Zielony status oznacza połączenie z aplikacją Discord. Czerwona słuchawka rozłącza rozmowę. Panel pobiera dostępne awatary z CDN Discorda, a przy braku zdjęcia pokazuje inicjał.
+
+RPC nie dostarcza obrazu Go Live. Otwórz oglądaną transmisję w osobnym oknie Discorda, dotknij ikony monitora na telefonie i wybierz to okno w systemowym oknie Windows. Wszystko widoczne w wybranym źródle trafi na telefon. Wybierz wyłącznie okno transmisji. Podgląd nie przesyła dźwięku. Pokazuje do 5 klatek/s, maksymalnie 800 × 480. Dotknięcie obrazu przełącza pełny ekran. Ponowne dotknięcie monitora, wyjście z widoku lub brak żądań przez 6 sekund kończy przechwytywanie.

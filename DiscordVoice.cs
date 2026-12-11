@@ -16,7 +16,9 @@ internal static class DiscordVoice
             "configuration" or "authentication" => "Połącz ponownie Discorda w panelu.",
             "permissions" => "Discord nie udostępnił ustawień rozmowy.",
             "write" => "Discord odrzucił zmianę dźwięku. Sprawdź, czy inna aplikacja steruje głosem przez RPC.",
-            "channel" => "Nie udało się otworzyć rozmowy w Windows.",
+            "join" => "Discord nie potwierdził dołączenia. Sprawdź kanał i dostęp do niego.",
+            "leave" => "Discord nie potwierdził rozłączenia.",
+            "already" => "Jesteś już na kanale. Najpierw się rozłącz.",
             "busy" => "Trwa łączenie z Discordem. Poczekaj chwilę.",
             "unknown" => "Brak potwierdzenia zmiany. Sprawdź stan mikrofonu i słuchawek.",
             _ => "Brak połączenia z Discordem na komputerze."
@@ -118,14 +120,20 @@ internal static class DiscordVoice
             }
             stage="permissions";
             var channel=await Command("GET_SELECTED_VOICE_CHANNEL",new{});
-            if(channel.ValueKind!=JsonValueKind.Object)return new("idle");
-            if(toggle=="open"){
-                stage="channel";
-                var id=channel.GetProperty("id").GetString();
-                var guild=channel.TryGetProperty("guild_id",out var g)?g.GetString():null;
-                if(!ulong.TryParse(id,out _)||(guild!=null&&!ulong.TryParse(guild,out _)))return new("channel");
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"discord://-/channels/{guild??"@me"}/{id}"){UseShellExecute=true});
-                return new("opened");
+            bool connected=channel.ValueKind==JsonValueKind.Object;
+            if(toggle?.StartsWith("join:",StringComparison.Ordinal)==true){
+                if(connected)return new("already");
+                stage="join";
+                string target=toggle.Substring(5);
+                if(!ulong.TryParse(target,out var number)||number==0||number.ToString()!=target)return new(stage);
+                var joined=await Command("SELECT_VOICE_CHANNEL",new{channel_id=target,force=false});
+                return new(joined.ValueKind==JsonValueKind.Object?"joined":"join");
+            }
+            if(!connected)return new("idle");
+            if(toggle=="leave"){
+                stage="leave";
+                var left=await Command("SELECT_VOICE_CHANNEL",new{channel_id=(string?)null});
+                return new(left.ValueKind==JsonValueKind.Null?"left":"leave");
             }
             var settings=await Command("GET_VOICE_SETTINGS",new{});
             bool mute=settings.GetProperty("mute").GetBoolean(),deaf=settings.GetProperty("deaf").GetBoolean();
@@ -137,17 +145,26 @@ internal static class DiscordVoice
                     if(updated.TryGetProperty("deaf",out var d))deaf=d.GetBoolean();
                 }
             }
-            var names=channel.TryGetProperty("voice_states",out var states)&&states.ValueKind==JsonValueKind.Array
-                ? states.EnumerateArray().Where(v=>v.ValueKind==JsonValueKind.Object).Select(v=>
-                    v.TryGetProperty("nick",out var nick)&&nick.ValueKind==JsonValueKind.String?nick.GetString():
-                    v.TryGetProperty("user",out var user)&&user.ValueKind==JsonValueKind.Object&&
-                    user.TryGetProperty("username",out var name)&&name.ValueKind==JsonValueKind.String?name.GetString():null)
-                    .Where(n=>!string.IsNullOrEmpty(n)).ToArray() : Array.Empty<string>();
-            return new("connected",new{names,mute,deaf});
+            static string? Text(JsonElement obj,string key) =>
+                obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(key,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
+            static bool Flag(JsonElement obj,string key) =>
+                obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(key,out var v)&&v.ValueKind==JsonValueKind.True;
+            var members=new System.Collections.Generic.List<object>();
+            if(channel.TryGetProperty("voice_states",out var states)&&states.ValueKind==JsonValueKind.Array)
+                foreach(var v in states.EnumerateArray()){
+                    if(v.ValueKind!=JsonValueKind.Object)continue;
+                    v.TryGetProperty("user",out var user);
+                    v.TryGetProperty("voice_state",out var flags);
+                    var name=Text(v,"nick")??Text(user,"global_name")??Text(user,"username")??"Gość";
+                    members.Add(new{name,id=Text(user,"id"),avatar=Text(user,"avatar"),
+                        muted=Flag(flags,"self_mute")||Flag(flags,"mute"),deaf=Flag(flags,"self_deaf")||Flag(flags,"deaf"),
+                        live=Flag(flags,"self_stream")});
+                }
+            return new("connected",new{members,mute,deaf,channel=Text(channel,"name"),id=Text(channel,"id")});
         }catch(Rejected error){
             if(error.Code==4006){session=null;stage="authentication";}
             return new(stage,null,error.Code);
-        }catch(System.ComponentModel.Win32Exception){return new("channel");}
+        }
         catch(Exception ex) when(ex is System.Net.Http.HttpRequestException or System.Security.Cryptography.CryptographicException or
             IOException or TimeoutException or OperationCanceledException or JsonException or InvalidOperationException or
             System.Collections.Generic.KeyNotFoundException or UnauthorizedAccessException){

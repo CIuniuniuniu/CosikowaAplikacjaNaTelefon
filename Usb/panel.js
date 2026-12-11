@@ -24,9 +24,10 @@ async function act(type,value=''){
 const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],discord:['discordMode','Discord']};
 let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
 function select(next){
+ if(mode==='discord'&&next!=='discord')stopPreview();
  mode=next;localStorage.usbMode=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
- document.body.dataset.view=mode;updateMini();refresh();
+ document.body.dataset.view=mode;setTimeout(syncVoice,0);updateMini();refresh();
 }
 for(const [k,[,title]] of Object.entries(views)){
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>{select(k);$('#settingsDlg').close()};$('#modeButtons').append(b);
@@ -161,27 +162,134 @@ $('.art').onload=colorFromArt;$('#daily .mini img').onload=colorFromArt;
 $('#pairDiscord').onclick=async()=>{
  if(await act('pair-discord'))$('#pairDiscord').textContent='Dokończ w oknie na komputerze';
 };
-let voicePending=false,voiceAction=false;
+const dcShapes={
+ mute:'<rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/>',
+ deaf:'<path d="M3 16v-5a9 9 0 0 1 18 0v5"/><g fill="currentColor"><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></g>',
+ leave:'<path fill="currentColor" d="M2 14c1-6 19-6 20 0l-1 3-5-1v-3a15 15 0 0 0-8 0v3l-5 1Z"/>',
+ join:'<path d="M4 5l3-2 4 5-2 3 4 4 3-2 5 4-2 3C13 23 1 10 4 5Z" fill="currentColor"/>',
+ watch:'<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M9 21h6M10 8l5 3-5 3Z" fill="currentColor"/>'
+};
+function dcIcon(kind,off=false){
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+dcShapes[kind]+(off?'<path d="M3 3l18 18" stroke="#401f32" stroke-width="5"/><path d="M3 3l18 18" stroke-width="2.8"/>':'')+'</svg>';
+}
+let voicePending=false,voiceAction=false,voiceKey='',previewId=0,watching=false,frameUrl='',currentRoom=null;
+const joinInput=$('#dcJoin input');
+joinInput.value=localStorage.dcLastId||'';
+$('#watch').innerHTML=dcIcon('watch');
+$('[data-voice=join]').insertAdjacentHTML('afterbegin',dcIcon('join'));
+function makeFace(person){
+ const face=document.createElement('span');face.className='dcFace';
+ face.textContent=Array.from(person.name||'?')[0].toUpperCase();
+ if(/^\d{1,20}$/.test(person.id)&&/^(a_)?[0-9a-f]{32}$/i.test(person.avatar)){
+  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';
+  img.onerror=()=>img.remove();img.src='https://cdn.discordapp.com/avatars/'+person.id+'/'+person.avatar+'.png?size=128';
+  face.append(img);
+ }
+ return face;
+}
+function renderVoice({voice,status,rpcCode}){
+ const active=!!voice,idle=status==='idle';
+ if(watching&&(!active||currentRoom!==voice.id))stopPreview();
+ currentRoom=voice?.id;
+ $('#dcSignal').hidden=!active&&!idle;
+ $('#dcWelcome').hidden=active;
+ $('#pairDiscord').hidden=active||idle;
+ $('#dcJoin').hidden=!idle;
+ $('#voiceState').textContent=({idle:localStorage.dcLastRoom?'Wróć na kanał „'+localStorage.dcLastRoom+'”':'Dołącz do kanału głosowego',configuration:'Połącz swoje konto z panelem',connection:'Uruchom Discord na komputerze',authentication:'Sesja wygasła. Połącz konto ponownie.',permissions:'Brak dostępu do rozmowy',busy:'Łączenie…'}[status]||'Połączenie niedostępne')+(rpcCode?' · RPC '+rpcCode:'');
+ $('#room').textContent=voice?.channel|| (active?'Rozmowa głosowa':'Discord');
+ $('#people').hidden=!active||watching;
+ for(const row of all('.voiceActions'))row.hidden=!active;
+ const members=voice?.members||[];
+ $('#dcCount').textContent=active?members.length:'';
+ if(!active){voiceKey='';$('#people').replaceChildren();$('#smallFaces').replaceChildren();return;}
+ if(voice.id&&(localStorage.dcLastId!==voice.id||localStorage.dcLastRoom!==(voice.channel||''))){localStorage.dcLastRoom=voice.channel||'';localStorage.dcLastId=voice.id;joinInput.value=voice.id;}
+ const key=JSON.stringify(voice);
+ if(key===voiceKey)return;
+ voiceKey=key;
+ for(const b of all('.voiceActions button[data-voice]')){
+  const kind=b.dataset.voice,off=!!voice[kind]||(kind==='mute'&&voice.deaf);
+  b.innerHTML=dcIcon(kind,off);
+  if(kind==='leave')continue;
+  b.setAttribute('aria-pressed',String(!!off));
+  b.setAttribute('aria-label',(off?'Włącz ':'Wycisz ')+(kind==='mute'?'mikrofon':'słuchawki'));
+ }
+ const people=$('#people'),small=$('#smallFaces');
+ people.replaceChildren();small.replaceChildren();
+ members.forEach((p,i)=>{
+  const card=document.createElement('div'),label=document.createElement('b');
+  card.className='dcPerson';label.textContent=p.name;
+  card.append(makeFace(p),label);
+  if(p.deaf||p.muted){
+   const badge=document.createElement('span');badge.className='dcBadge';
+   badge.innerHTML=dcIcon(p.deaf?'deaf':'mute',true);card.append(badge);
+  }
+  if(p.live){const live=document.createElement('em');live.textContent='LIVE';card.append(live);}
+  people.append(card);
+  if(i<4)small.append(makeFace(p));
+ });
+ if(members.length>4)small.append(' +'+(members.length-4));
+}
 async function syncVoice(){
  if(voiceAction||voicePending||document.hidden||!['daily','discord'].includes(mode))return;
  voicePending=true;
- try{
-  const {voice,status}=await api('discord');
-  $('#pairDiscord').hidden=['connected','idle'].includes(status);
-  $('#voiceState').textContent=voice?voice.names.join(' · '):({idle:'Discord połączony · poza rozmową',configuration:'Skonfiguruj dostęp Discord RPC na komputerze.',connection:'Brak połączenia z aplikacją Discord na komputerze.',authentication:'Discord nie potwierdził sesji RPC.',permissions:'Nie udało się odczytać danych rozmowy.'}[status]||'Połączenie niedostępne.');
-  for(const row of all('.voiceActions'))row.hidden=!voice;
-  if(voice)for(const button of all('[data-voice]'))button.setAttribute('aria-pressed',String(!!voice[button.dataset.voice]));
- }catch{for(const row of all('.voiceActions'))row.hidden=true;$('#voiceState').textContent='Połączenie niedostępne.';}finally{voicePending=false;}
+ try{const response=await api('discord');if(!voiceAction&&response.status!=='busy')renderVoice(response);}
+ catch{renderVoice({status:'offline'});}
+ finally{voicePending=false;}
 }
-all('[data-voice]').forEach(b=>b.onclick=async()=>{
+async function dcAction(action){
  if(voiceAction)return;
  voiceAction=true;
- for(const button of all('[data-voice]'))button.disabled=true;
- try{await act('discord',b.dataset.voice);}
+ for(const b of all('[data-voice]'))b.disabled=true;
+ try{await act('discord',action);}
  finally{
   voiceAction=false;
-  for(const button of all('[data-voice]'))button.disabled=false;
+  for(const b of all('[data-voice]'))b.disabled=false;
   syncVoice();
  }
-});
-syncVoice();setInterval(syncVoice,2500);
+}
+all('.voiceActions [data-voice]').forEach(b=>b.onclick=()=>dcAction(b.dataset.voice));
+$('#dcJoin').onsubmit=e=>{
+ e.preventDefault();
+ const m=joinInput.value.trim().match(/^(?:https:\/\/(?:(?:canary|ptb)\.)?discord\.com\/channels\/(?:@me|\d+)\/)?(\d{1,20})\/?$/);
+ if(!m){notice.textContent='Wklej ID kanału lub link z opcji „Kopiuj link do kanału”.';return;}
+ dcAction('join:'+m[1]);
+};
+function stopPreview(){
+ if(!watching)return;
+ watching=false;previewId++;$('#screen').classList.remove('enlarged');
+ $('#watch').setAttribute('aria-pressed','false');
+ $('#watch').setAttribute('aria-label','Podgląd streama');
+ $('#screen').hidden=true;$('#people').hidden=!currentRoom;
+ $('#screen img').hidden=true;$('#screen img').removeAttribute('src');
+ if(frameUrl)URL.revokeObjectURL(frameUrl);frameUrl='';
+ api('preview/stop','POST').catch(()=>{});
+}
+$('#screen img').onclick=()=>$('#screen').classList.toggle('enlarged');
+$('#watch').onclick=async()=>{
+ if(watching){stopPreview();return;}
+ const id=++previewId;
+ watching=true;notice.textContent='';
+ $('#watch').setAttribute('aria-pressed','true');$('#watch').setAttribute('aria-label','Zatrzymaj podgląd');
+ $('#people').hidden=true;$('#screen').hidden=false;
+ const hint=$('#screen span'),img=$('#screen img');
+ hint.hidden=false;hint.textContent='Na PC wybierz wydzielone okno transmisji Discorda';
+ try{
+  const start=await fetch('/api/preview/start',{method:'POST',headers:{Authorization:'Bearer '+key}});
+  if(id!==previewId)return;
+  if(!start.ok)throw Error(start.status===409?await start.text():'Nie udało się uruchomić podglądu.');
+  hint.textContent='Czekam na obraz…';
+  while(id===previewId){
+   const r=await fetch('/api/preview/frame',{headers:{Authorization:'Bearer '+key}});
+   if(!r.ok)throw Error('Podgląd zakończony.');
+   if(r.status===200){
+    const data=await r.blob();if(id!==previewId)return;
+    const old=frameUrl;frameUrl=URL.createObjectURL(data);img.src=frameUrl;
+    img.hidden=false;hint.hidden=true;if(old)URL.revokeObjectURL(old);
+   }
+   await new Promise(resolve=>setTimeout(resolve,200));
+  }
+ }catch(e){if(id===previewId){stopPreview();notice.textContent=e.message;}}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview();else syncVoice();});
+window.addEventListener('pagehide',stopPreview);
+syncVoice();setInterval(syncVoice,2200);
