@@ -35,7 +35,8 @@ jobs:
           $marker = Join-Path ([IO.Path]::GetTempPath()) 'p4-test-opens'
           try {
             foreach ($count in 1,2) {
-              Start-Process .\Pulpit4-USB.exe -Wait
+              $installer = Start-Process .\Pulpit4-USB.exe -PassThru
+              if (!$installer.WaitForExit(60000)) { throw 'Installer did not exit' }
               for ($i=0;$i -lt 50;$i++) {
                 if ((Test-Path $marker) -and (Get-Item $marker).Length -ge $count) { break }
                 Start-Sleep -Seconds 1
