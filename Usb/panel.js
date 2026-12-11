@@ -12,8 +12,8 @@ async function api(path,method='GET'){
  const timeout=setTimeout(()=>controller.abort(),12000);
  try{
  const r=await fetch('/api/'+path,{method,headers:{Authorization:'Bearer '+key},signal:controller.signal});
- if(!r.ok)throw Error(r.status===401?'Połącz ponownie kabel i uruchom START-USB.':(r.status===409 && r.headers.get('content-type')?.includes('text/plain')?await r.text():'PC odrzucił polecenie ('+r.status+').'));
- if(r.headers.get('content-type')?.includes('json'))return await r.json();
+ if(!r.ok)throw Error(r.status===401?'Połącz ponownie kabel i uruchom START-USB.':(r.status===409 && (r.headers.get('content-type')||'').includes('text/plain')?await r.text():'PC odrzucił polecenie ('+r.status+').'));
+ if((r.headers.get('content-type')||'').includes('json'))return await r.json();
  }finally{clearTimeout(timeout);}
 }
 let online=false;
@@ -37,7 +37,7 @@ let drawerMotion;
 $('#sound').onclick=()=>{
  const panel=$('.side section'),trigger=$('#sound');
  const open=trigger.getAttribute('aria-expanded')!=='true';
- drawerMotion?.cancel();trigger.setAttribute('aria-expanded',String(open));panel.hidden=false;
+ if(drawerMotion)drawerMotion.cancel();trigger.setAttribute('aria-expanded',String(open));panel.hidden=false;
  const closed={opacity:0,transform:'translateX(26px) scale(.94)'},shown={opacity:1,transform:'translateX(0) scale(1)'};
  drawerMotion=panel.animate(open?[closed,shown]:[shown,closed],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:200,easing:'ease-out'});
  drawerMotion.onfinish=()=>{panel.hidden=!open;};
@@ -46,7 +46,7 @@ const audio=$('#volume'), meters=$('.meters');
 function ring(e,label,color){
  e.classList.add('ring');e.style.setProperty('--tone',color);
  e.innerHTML='<span><strong>—</strong><small></small></span>';e.querySelector('small').textContent=label;
- return n=>{e.style.setProperty('--pct',(n??0)+'%');e.querySelector('strong').textContent=n==null?'—':Math.round(n)+'%';};
+ return n=>{e.style.setProperty('--pct',(n||0)+'%');e.querySelector('strong').textContent=n==null?'—':Math.round(n)+'%';};
 }
 for(const button of all('[data-key]'))button.onclick=()=>act('system-media',button.dataset.key);
 const gauges=['CPU','GPU','RAM','Dysk'].map((name,i)=>{const e=document.createElement('div');meters.append(e);const update=ring(e,name,['#81dcb2','#ad9be7','#efb580','#81bfdb'][i]);
@@ -72,14 +72,14 @@ const transport=all('.music .buttons button');
 
 function addButton(parent,title,fn){const b=document.createElement('button');b.textContent=title;b.onclick=fn;parent.append(b);return b;}
 function menu(){
- const box=$('#links');box.replaceChildren();
+ const box=$('#links');box.textContent='';
  for(const site of ['Messenger','YouTube','Instagram'])addButton(box,site,()=>{act('site',site.toLowerCase());$('#bookmarks').close();});
- addButton(box,'✉ Maile · GM',async()=>{box.replaceChildren();try{const mail=await api('mail');for(const m of mail)addButton(box,m.name,()=>{act('mail',m.id);$('#bookmarks').close();});if(!mail.length)box.textContent='Folder GM w Brave nie zawiera zakładek.';}catch(e){box.textContent=e.message;}});
+ addButton(box,'✉ Maile · GM',async()=>{box.textContent='';try{const mail=await api('mail');for(const m of mail)addButton(box,m.name,()=>{act('mail',m.id);$('#bookmarks').close();});if(!mail.length)box.textContent='Folder GM w Brave nie zawiera zakładek.';}catch(e){box.textContent=e.message;}});
  if(!$('#bookmarks').open)$('#bookmarks').showModal();
 }
 const apps=['Brave','Discord','Spotify','League of Legends','Eksplorator','ChatGPT'];
 all('.grid button').forEach((b,i)=>{
- b.disabled=false;b.replaceChildren();const img=new Image();img.alt='';img.src='/icons/'+['brave','discord','spotify','leagueoflegends','folder','openai'][i]+'.svg';b.append(img,apps[i]);
+ b.disabled=false;b.textContent='';const img=new Image();img.alt='';img.src='/icons/'+['brave','discord','spotify','leagueoflegends','folder','openai'][i]+'.svg';b.append(img,apps[i]);
  let held=false,timer;
  b.onclick=()=>{if(!held)act('launch',apps[i]);held=false;};
  if(i===0){b.id='brave';b.onpointerdown=()=>{held=false;timer=setTimeout(()=>{held=true;menu();},550);};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(timer);b.oncontextmenu=e=>{e.preventDefault();clearTimeout(timer);held=true;menu();};}
@@ -138,7 +138,7 @@ async function refresh(){
  [s.prev,s.play,s.next].forEach((ok,i)=>transport[i].disabled=!ok);
  transport[1].textContent=s.playing?'❚❚':'▶';transport[1].setAttribute('aria-label',s.playing?'Pauza':'Wznów');
  $('.progress').hidden=s.progress==null;$('.line').style.setProperty('--progress',Math.max(0,Math.min(100,s.progress||0))+'%');$('#times').textContent=s.times;
- if(!drag&&!sending){level=s.volume??0;volume(s.volume);}$('#mute').setAttribute('aria-label',s.muted?'Włącz dźwięk':'Wycisz');$('#mute').title=$('#mute').getAttribute('aria-label');$('.side').classList.toggle('muted',!!s.muted);
+ if(!drag&&!sending){level=s.volume||0;volume(s.volume);}$('#mute').setAttribute('aria-label',s.muted?'Włącz dźwięk':'Wycisz');$('#mute').title=$('#mute').getAttribute('aria-label');$('.side').classList.toggle('muted',!!s.muted);
  }else if(mode==='daily'){s.metrics.forEach((v,i)=>gauges[i](v));$('.quota').textContent=s.quota;}
  else{$('#degrees').textContent=s.outside;$('#feels').textContent=s.feels;}
  }catch(e){online=false;notice.textContent='Połączenie USB · '+e.message;}finally{polling=false;}
@@ -146,7 +146,7 @@ async function refresh(){
 function clock(){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('header time').textContent=$('#big').textContent=t;}
 clock();select(mode);setInterval(clock,1000);setInterval(()=>{refresh();if(!miniBusy)updateMini();},2000);
 let wake;
-async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wake=await navigator.wakeLock?.request('screen');}catch{}}
+async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wake=navigator.wakeLock && await navigator.wakeLock.request('screen');}catch{}}
 document.addEventListener('visibilitychange',keepAwake);keepAwake();
 
 function colorFromArt(){

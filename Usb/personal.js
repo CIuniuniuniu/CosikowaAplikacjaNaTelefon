@@ -72,11 +72,11 @@ function changeOrder(index,step){
  design.order=items;saveDesign();renderTiles();
 }
 function renderTiles(){
- const grid=$('.grid'),items=ordered();editor.replaceChildren();
+ const grid=$('.grid'),items=ordered();editor.textContent='';
  items.forEach(({id,name,icon},index)=>{
   let button=originalButtons.get(id);
   if(!button){button=make('button');const symbol=make('span',name.slice(0,1).toUpperCase());symbol.className='custom-symbol';button.append(symbol,document.createTextNode(name));button.onclick=()=>act('custom',id);originalButtons.set(id,button);}
-  if(icon && button.firstElementChild?.getAttribute('src')!==icon){
+  if(icon && (button.firstElementChild && button.firstElementChild.getAttribute('src'))!==icon){
    const image=new Image();image.alt='';image.src=icon;button.firstElementChild.replaceWith(image);
   }
   grid.append(button);button.hidden=lists('off').includes(id);

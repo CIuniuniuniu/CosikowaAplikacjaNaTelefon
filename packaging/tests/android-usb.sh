@@ -10,6 +10,7 @@ adb shell am start -W -n pl.pulpit4.panel/.Panel --es session "$token"
 sleep 2
 adb shell uiautomator dump /sdcard/window.xml >/dev/null
 adb shell cat /sdcard/window.xml | grep -Eq 'Łączenie|Oczekiwanie'
+cp -r Preview/icons Usb/
 python3 -m http.server 43871 --bind 127.0.0.1 --directory Usb > "$RUNNER_TEMP/panel-http.log" 2>&1 &
 server=$!
 trap 'kill "$server"' EXIT
@@ -22,5 +23,7 @@ for i in {1..20}; do
   fi
   sleep 2
 done
+adb logcat -d -s chromium:I AndroidRuntime:E | tail -50
+adb shell dumpsys webviewupdate | head -15
 cat "$RUNNER_TEMP/panel-http.log"
 exit 1
