@@ -48,6 +48,8 @@ jobs:
                           using(var client=new System.Net.WebClient()){
                               client.Headers["Authorization"]="Bearer "+a[a.Length-1];
                               client.UploadString("http://127.0.0.1:43871/api/display","POST","");
+                              client.Headers["Authorization"]="Bearer "+a[a.Length-1];
+                              client.UploadString("http://127.0.0.1:43871/api/action/pair-discord?value=","POST","");
                           }
                       }
                   }
@@ -63,6 +65,7 @@ jobs:
               static extern IntPtr FindWindow(string className,string title);
               [DllImport("user32.dll")]
               static extern bool IsWindowVisible(IntPtr hwnd);
+              public static bool PairingVisible() { return IsWindowVisible(FindWindow(null, "Pulpit 4 \u00b7 Discord")); }
               public static bool Visible() { return IsWindowVisible(FindWindow(null, "Pulpit 4 USB")); }
           }
           '@
@@ -94,6 +97,8 @@ jobs:
               if (Get-Process -Name START-USB -ErrorAction SilentlyContinue) { throw 'Startup window did not close' }
               if ((Get-Content $statusFile -Raw) -notmatch 'Telefon potwierdzil') { throw 'Display was not confirmed' }
               $page = Invoke-WebRequest http://127.0.0.1:43871/ -UseBasicParsing
+              if (![StatusWindow]::PairingVisible()) { throw 'Discord pairing dialog missing' }
+              if ($page.Content -match 'mediaKeys' -or $page.Content -notmatch 'pairDiscord') { throw 'Incorrect Discord UI' }
               if ($page.Content -notmatch 'Pulpit 4') { throw 'Missing UI' }
             }
           } finally {

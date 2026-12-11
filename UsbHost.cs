@@ -53,26 +53,6 @@ public partial class Main
         foreach(var icon in new[]{"brave","discord","spotify","leagueoflegends","folder","openai"})
             app.MapGet("/icons/"+icon+".svg",()=>Results.File(Path.Combine(root,"Preview","icons",icon+".svg"),"image/svg+xml"));
         app.MapGet("/api/state/{mode}",async (string mode)=>{
-            if(mode=="keys"){
-                string? title=null,source=null,art=null;bool playing=false;
-                try{
-                    var sessions=await Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-                    var current=sessions.GetCurrentSession();
-                    if(current!=null){
-                        var data=await current.TryGetMediaPropertiesAsync();
-                        title=data.Title;source=current.SourceAppUserModelId;
-                        playing=current.GetPlaybackInfo().PlaybackStatus==Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-                        if(data.Thumbnail!=null){
-                            using var stream=await data.Thumbnail.OpenReadAsync();
-                            if(stream.Size is >0 and <=2097152){
-                                using var input=stream.AsStreamForRead();using var bytes=new MemoryStream();await input.CopyToAsync(bytes);
-                                art="data:"+stream.ContentType+";base64,"+Convert.ToBase64String(bytes.ToArray());
-                            }
-                        }
-                    }
-                }catch(Exception){/* Metadata can disappear when the player closes. */}
-                return Results.Json(new{title,source,art,playing});
-            }
             if(mode=="daily"){
                 var metrics=await Task.Run(Hardware.Metrics);
                 if(DateTime.UtcNow>=usbQuotaDue){
@@ -118,8 +98,7 @@ public partial class Main
                     if(!File.Exists(appShortcut.File))return Results.Text("Plik aplikacji jest niedostępny.",statusCode:409);
                     Process.Start(new ProcessStartInfo(appShortcut.File){UseShellExecute=true});break;
                 case "volume" when int.TryParse(value,out int n) && n>=0 && n<=100:return AudioLevel.Read(n)!=null?Results.Ok():Results.StatusCode(409);
-                case "system-media" when value is "play" or "prev" or "next" or "down" or "up":
-                    Hardware.Volume(value switch{"play"=> (byte)179,"prev"=> (byte)177,"next"=> (byte)176,"down"=> (byte)174,_=> (byte)175});break;
+                case "pair-discord": DiscordPairing.Show();break;
                 case "mute":Hardware.Volume(173);break;
                 case "lock":return Hardware.LockWorkStation()?Results.Ok():Results.StatusCode(409);
                 case "media" when session!=null:

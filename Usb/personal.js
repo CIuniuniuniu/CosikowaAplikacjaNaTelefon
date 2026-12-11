@@ -20,11 +20,11 @@ function setting(parent,title,key,choices,fallback,apply){
 }
 const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
 function tab(id){
- for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,keys:$('#keysOptions')})){
+ for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions})){
   box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
  }
 }
-for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['keys','Multimedia']]){
+for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
 $('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();loadApps();};
@@ -129,9 +129,6 @@ setting(dailyOptions,'Obciążenie komputera','meterStyle',[['rings','Pierścien
 ['CPU','GPU','RAM','Dysk'].forEach((name,i)=>toggleTile(dailyOptions,name,'show'+name,meters.children[i]));
 
 toggleTile(dailyOptions,'Discord podczas rozmowy','showDiscord',$('#voiceTile'));
-const keysOptions=$('#keysOptions');
-setting(keysOptions,'Szerokość okładki','mediaCover',[['30','30%'],['40','40%'],['50','50%']],'40',v=>css('--media-cover',v+'%'));
-setting(keysOptions,'Przyciski odtwarzania','mediaControls',[['48','Kompaktowe'],['60','Duże'],['72','Bardzo duże']],'60',v=>css('--media-controls',v+'px'));
 clockOptions.append(make('h3','Pasek przy górnej krawędzi'));
 const strip=$('#clockStrip');
 let stripData={},stripDue=0,stripBusy=false;

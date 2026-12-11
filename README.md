@@ -18,3 +18,9 @@ Muzyka, Na co dzień i Zegar to trzy przełączane widoki. Zdobycie aktualnej po
 [Pobierz wersję USB dla Androida i Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/blob/pobierz-windows/Pulpit4-USB-Windows-x64.zip)
 
 Dotychczasowe okno panelu Windows nadal uruchamia się przez Pulpit4.exe. Jego konfigurację opisuje [START.txt](START.txt).
+
+### Discord RPC na Windows
+
+Uruchom aplikację Discord na komputerze. Na telefonie wybierz **Ustawienia → Discord → Połącz z Discordem na PC**. W oknie Windows wklej bieżący tajny klucz klienta aplikacji Pulpit44 (ID `1580715236959457323`) z zakładki OAuth2 i zatwierdź zgodę w Discordzie. W aplikacji deweloperskiej musi być zapisane przekierowanie `http://127.0.0.1:8765/callback`. Kod zgody wraca przez lokalne RPC. Nie trzeba uruchamiać serwera na porcie 8765 ani kopiować linku.
+
+Klucz klienta trafia wyłącznie do wymiany kodu w Discordzie. Po potwierdzeniu sesji panel zapisuje token dostępu w `%LOCALAPPDATA%\Pulpit4\discord.dat`, zaszyfrowany przez Windows dla bieżącego użytkownika. Po wygaśnięciu ponów parowanie. Aby odłączyć konto, cofnij zgodę w autoryzowanych aplikacjach Discorda i po zatrzymaniu panelu usuń plik discord.dat. Nie udostępniaj klucza ani tokenu w zgłoszeniach błędów.

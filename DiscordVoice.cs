@@ -10,12 +10,18 @@ namespace Pulpit4;
 internal static class DiscordVoice
 {
     internal record Snapshot(string Status,object? Voice=null);
-    internal static async Task<Snapshot> Read(string? toggle=null)
+    static volatile string? pairedToken = DiscordPairing.Load();
+    internal static async Task<Snapshot> Read(string? toggle=null, string? secret=null, CancellationToken cancellation=default)
     {
-        var clientId=Environment.GetEnvironmentVariable("PULPIT4_DISCORD_CLIENT_ID");
-        var token=Environment.GetEnvironmentVariable("PULPIT4_DISCORD_RPC_TOKEN");
-        if(string.IsNullOrEmpty(clientId)||string.IsNullOrEmpty(token))return new("configuration");
-        using var timeout=new CancellationTokenSource(2500);
+        var clientId=DiscordPairing.AppId;
+        var token=pairedToken;
+        if(secret==null && string.IsNullOrEmpty(token)){
+            clientId=Environment.GetEnvironmentVariable("PULPIT4_DISCORD_CLIENT_ID");
+            token=Environment.GetEnvironmentVariable("PULPIT4_DISCORD_RPC_TOKEN");
+            if(string.IsNullOrEmpty(clientId)||string.IsNullOrEmpty(token))return new("configuration");
+        }
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(secret==null?2500:120000);
         var ct=timeout.Token;
         string stage="connection";
         try{
@@ -44,9 +50,26 @@ internal static class DiscordVoice
                     return reply.GetProperty("data");
                 }
             }
-            await Send(0,new{v=1,client_id=clientId});await Receive();
+            await Send(0,new{v=1,client_id=clientId});
+            var hello=await Receive();
+            if(!hello.TryGetProperty("evt",out var ready)||ready.GetString()!="READY")return new("connection");
+            if(secret!=null){
+                stage="consent";
+                var grant=await Command("AUTHORIZE",new{client_id=clientId,scopes=new[]{"rpc","rpc.voice.read","rpc.voice.write"}});
+                var code=grant.GetProperty("code").GetString();
+                if(string.IsNullOrWhiteSpace(code))return new(stage);
+                stage="token_error";
+                token=await DiscordPairing.Exchange(code,secret,ct);
+                if(token is "invalid_client" or "invalid_grant" or "token_error")return new(token);
+            }
             stage="authentication";
             await Command("AUTHENTICATE",new{access_token=token});
+            if(secret!=null){
+                stage="storage";
+                ct.ThrowIfCancellationRequested();
+                DiscordPairing.Save(token!);
+                pairedToken=token;
+            }
             stage="permissions";
             var channel=await Command("GET_SELECTED_VOICE_CHANNEL",new{});
             if(channel.ValueKind!=JsonValueKind.Object)return new("idle");
@@ -62,6 +85,6 @@ internal static class DiscordVoice
             if(toggle=="deaf")await Command("SET_VOICE_SETTINGS",new{deaf=!deaf});
             var names=channel.GetProperty("voice_states").EnumerateArray().Select(v=>v.TryGetProperty("nick",out var nick)&&nick.ValueKind==JsonValueKind.String?nick.GetString():v.GetProperty("user").GetProperty("username").GetString()).ToArray();
             return new("connected",new{names,mute,deaf});
-        }catch(Exception ex) when(ex is IOException or TimeoutException or OperationCanceledException or JsonException or InvalidOperationException or System.Collections.Generic.KeyNotFoundException or UnauthorizedAccessException){return new(stage);}
+        }catch(Exception ex) when(ex is System.Net.Http.HttpRequestException or System.Security.Cryptography.CryptographicException or IOException or TimeoutException or OperationCanceledException or JsonException or InvalidOperationException or System.Collections.Generic.KeyNotFoundException or UnauthorizedAccessException){return new(stage);}
     }
 }
