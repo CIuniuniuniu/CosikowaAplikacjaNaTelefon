@@ -18,6 +18,7 @@ public partial class Main
     WebApplication? usb;
     Link[] phoneMail=Array.Empty<Link>();
     string? usbArtworkKey,usbArtwork;
+    string? ipadCoverId, ipadCover, ipadTrack;
     DateTime usbQuotaDue;
     string usbQuota="—";
     static bool SpotifyProcessRunning(){
@@ -71,7 +72,7 @@ public partial class Main
         app.MapGet("/api/custom",async ()=>await Dispatcher.InvokeAsync(()=>Results.Json(ReadCustomApps().Select(a=>new{id=a.Id,name=a.Name,icon=ShortcutIcon(a)}).ToArray())));
         foreach(var icon in new[]{"brave","discord","spotify","leagueoflegends","folder","openai"})
             app.MapGet("/icons/"+icon+".svg",()=>Results.File(Path.Combine(root,"Preview","icons",icon+".svg"),"image/svg+xml"));
-        app.MapGet("/api/state/{mode}",async (string mode)=>{
+        app.MapGet("/api/state/{mode}",async (string mode, HttpContext context)=>{
             if(mode=="daily"){
                 var metrics=await Task.Run(Hardware.Metrics);
                 if(DateTime.UtcNow>=usbQuotaDue){
@@ -86,6 +87,33 @@ public partial class Main
             if(mode!="music" && mode!="mini")return Results.NotFound();
             return await Dispatcher.InvokeAsync(async ()=>{
                 await RefreshMedia();
+                // Keep the original iPad mini from decoding the same image on each poll.
+                if (ipad != null && mode == "music" && context.Request.Query["compact"] == "1")
+                {
+                    if (Cover.Source is not System.Windows.Media.Imaging.BitmapSource source)
+                    {
+                        ipadCover = ipadCoverId = null;
+                    }
+                    else if (ipadCover == null || ipadTrack != artworkKey)
+                    {
+                        double scale = Math.Min(1, 320.0 / Math.Max(source.PixelWidth, source.PixelHeight));
+                        var resized = new System.Windows.Media.Imaging.TransformedBitmap(source,
+                            new System.Windows.Media.ScaleTransform(scale, scale));
+                        var encoder = new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = 84 };
+                        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(resized));
+                        using var data = new MemoryStream();
+                        encoder.Save(data);
+                        ipadCover = "data:image/jpeg;base64," + Convert.ToBase64String(data.ToArray());
+                        ipadCoverId = Guid.NewGuid().ToString("N");
+                        ipadTrack = artworkKey;
+                    }
+                    var level = AudioLevel.Read();
+                    return Results.Json(new {
+                        title = Track.Text, artist = Artist.Text, playing = Play.Content.Equals("\uE769"),
+                        coverId = ipadCoverId, cover = context.Request.Query["art"] == ipadCoverId ? null : ipadCover,
+                        times = Times.Text, volume = level?.Percent, muted = level?.Muted
+                    });
+                }
                 if(Cover.Source is System.Windows.Media.Imaging.BitmapSource image && usbArtworkKey!=artworkKey){
                     var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
                     using var data=new MemoryStream();encoder.Save(data);usbArtwork="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());usbArtworkKey=artworkKey;

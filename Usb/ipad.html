@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-title" content="Pulpit 4">
 <title>Pulpit 4</title>
 <style>
 *{box-sizing:border-box}
@@ -35,6 +37,25 @@ strong{font-size:4vw;display:block;color:#89edcf}
 #message{color:#ffac9f;margin:10px}
 #message:empty{display:none}
 #quota{white-space:pre-line}
+main,section,nav{display:block}
+button,input[type=tel]{-webkit-appearance:none}
+button{-webkit-tap-highlight-color:transparent}
+#apps button{margin:5px .5%}
+#title,#artist,#quota,#people{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (orientation:landscape) and (max-height:768px){
+ main{padding:14px 22px}
+ section{padding:18px 0}
+ #cover{width:30%;max-height:280px}
+ #track{padding:12px}
+ #quota{margin:10px 0}
+ #clock{padding:48px 0 32px}
+ #weather{font-size:30px}
+}
+@media (orientation:portrait){
+ #cover{width:46%;display:block;margin:auto}
+ #track{width:100%}
+ #controls button,.quarter{font-size:16px;padding:12px 4px}
+}
 </style>
 </head>
 <body>
@@ -42,7 +63,7 @@ strong{font-size:4vw;display:block;color:#89edcf}
 <small> PULPIT 4　/　IPAD </small>
 <h1>Połącz z PC</h1>
 <p>Wpisz kod z okna Pulpit 4 w Windows.</p>
-<input id="pin" aria-label="Kod parowania" type="tel" maxlength="8" autocomplete="off" placeholder="00000000" required>
+<input id="pin" aria-label="Kod parowania" type="tel" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="00000000" required>
 <button>Połącz</button>
 </form>
 <div role="status" id="message"></div>
@@ -76,21 +97,31 @@ strong{font-size:4vw;display:block;color:#89edcf}
  'use strict';
  function el(id){return document.getElementById(id);}
  function write(id,value){el(id).textContent=value||'';}
- var key='',tab='music',drag=false;
+ var key='',tab='music',drag=false,coverId='',pending={},generation=0;
+ var oldSafari=/iPad.*OS 9_/.test(navigator.userAgent);
  try{key=sessionStorage.usbKey||'';}catch(ignore){}
  function login(){
+  generation++;
   key='';
   try{sessionStorage.removeItem('usbKey');}catch(ignore){}
   el('panel').hidden=true;
   el('pair').hidden=false;
  }
  function request(path,post,done){
-  var xhr=new XMLHttpRequest(),pair=path==='/pair';
+  var xhr=new XMLHttpRequest(),pair=path==='/pair',start=generation;
+  var slot=path.split('?')[0];
+  if(pending[slot] && (!post||pair))return;
+  pending[slot]=xhr;
+  function finish(){
+   if(pending[slot]===xhr)delete pending[slot];
+   return start===generation;
+  }
   xhr.open(post?'POST':'GET',path,true);
   xhr.timeout=12000;
   if(pair)xhr.setRequestHeader('X-Pulpit-Code',el('pin').value);
   else xhr.setRequestHeader('Authorization','Bearer '+key);
   xhr.onload=function(){
+   if(!finish())return;
    if(xhr.status===401){
     login();
     write('message',pair?'Sprawdź kod lub wygeneruj nowy na PC.':'Wpisz nowy kod z PC.');
@@ -98,13 +129,13 @@ strong{font-size:4vw;display:block;color:#89edcf}
     done(pair?xhr.responseText:(xhr.responseText?JSON.parse(xhr.responseText):null));
    }else write('message',xhr.status===409&&xhr.responseText||'Polecenie niedostępne.');
   };
-  xhr.ontimeout=xhr.onerror=function(){write('message','Sprawdź Wi-Fi i okno panelu na PC.');};
+  xhr.ontimeout=xhr.onerror=function(){if(finish())write('message','Sprawdź Wi-Fi i okno panelu na PC.');};
   xhr.send();
  }
  function openPanel(){
   try{
    sessionStorage.usbKey=key;
-   if(window.fetch&&window.AbortController&&window.PointerEvent&&window.CSS&&
+   if(!oldSafari&&window.fetch&&window.AbortController&&window.PointerEvent&&window.CSS&&
       CSS.supports('selector(:has(*))')&&CSS.supports('color','color-mix(in srgb, red, blue)')&&
       document.createElement('dialog').showModal){
     location.replace('/panel');
@@ -161,12 +192,16 @@ strong{font-size:4vw;display:block;color:#89edcf}
  function refresh(){
   if(!key||document.hidden)return;
   var current=tab;
-  if(tab!=='discord')request('/api/state/'+tab,false,function(s){
+  var state='/api/state/'+tab;
+  if(tab==='music')state+='?compact=1&art='+encodeURIComponent(coverId);
+  if(tab!=='discord')request(state,false,function(s){
    if(current!==tab||!key)return;
    if(tab==='music'){
     write('title',s.title||'Spotify');write('artist',s.artist);write('progress',s.times);
     write('play',s.playing?'Ⅱ':'▶');write('mute',s.muted?'Włącz dźwięk':'Wycisz');
-    el('cover').src=s.cover||'/icons/spotify.svg';
+    if(s.cover)el('cover').src=s.cover;
+    else if(!s.coverId&&coverId)el('cover').src='/icons/spotify.svg';
+    coverId=s.coverId||'';
     if(!drag)el('volume').value=s.volume||0;
    }else if(tab==='clock')write('weather','Nisko　'+s.outside+'　'+s.feels);
    else{
@@ -200,6 +235,8 @@ strong{font-size:4vw;display:block;color:#89edcf}
   var d=new Date();
   write('time',('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2));
  }
+ document.addEventListener('visibilitychange',refresh);
+ window.addEventListener('pageshow',function(){clock();refresh();});
  clock();setInterval(clock,1000);setInterval(refresh,3000);
  if(key)request('/api/ready',false,openPanel);
 }());
