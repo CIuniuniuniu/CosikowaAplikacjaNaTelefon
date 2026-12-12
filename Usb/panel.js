@@ -12,6 +12,11 @@ async function api(path,method='GET'){
  const timeout=setTimeout(()=>controller.abort(),12000);
  try{
  const r=await fetch('/api/'+path,{method,headers:{Authorization:'Bearer '+key},signal:controller.signal});
+ if(r.status===401 && location.pathname==='/panel'){
+  sessionStorage.removeItem('usbKey');
+  location.replace('/');
+  throw Error('Połącz iPada ponownie.');
+ }
  if(!r.ok)throw Error(r.status===401?'Połącz ponownie kabel i uruchom START-USB.':(r.status===409 && (r.headers.get('content-type')||'').includes('text/plain')?await r.text():'PC odrzucił polecenie ('+r.status+').'));
  if((r.headers.get('content-type')||'').includes('json'))return await r.json();
  }finally{clearTimeout(timeout);}

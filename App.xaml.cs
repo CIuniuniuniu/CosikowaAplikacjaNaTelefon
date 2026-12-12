@@ -18,6 +18,12 @@ public partial class App : System.Windows.Application
                 return;
             }
             var window=new Main();
+            if (e.Args.Contains("--ipad"))
+            {
+                MainWindow = new IpadWindow(window);
+                MainWindow.Show();
+                return;
+            }
             MainWindow=window;
             if(!e.Args.Contains("--usb")){
                 window.Show();

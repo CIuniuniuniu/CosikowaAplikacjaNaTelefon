@@ -30,3 +30,14 @@ Klucz klienta trafia wyłącznie do wymiany kodu w Discordzie. Po potwierdzeniu 
 Po pierwszej rozmowie telefon zapamiętuje lokalnie ID i nazwę ostatniego kanału. Aby wybrać inny, wklej link do kanału lub jego ID. Zielony status oznacza połączenie z aplikacją Discord. Czerwona słuchawka rozłącza rozmowę. Panel pobiera dostępne awatary z CDN Discorda, a przy braku zdjęcia pokazuje inicjał.
 
 W **Ustawienia → Personalizacja → Zegar** przełącznik „Sterowanie Discordem podczas rozmowy” włącza lub wyłącza przyciemnione przyciski mikrofonu, słuchawek i rozłączania. Domyślnie pojawiają się tylko podczas rozmowy, niezależnie od muzyki. Telefon zapamiętuje wybór.
+
+### iPad przez sieć domową
+
+Pobierz [START-IPAD.exe](https://raw.githubusercontent.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/pobierz-windows/START-IPAD.exe) na komputer z Windows x64. iPad i PC muszą być w tej samej podsieci IPv4. Używaj zaufanej sieci domowej, bo panel przesyła dane przez HTTP bez szyfrowania.
+
+1. Uruchom EXE, wybierz połączenie komputera z routerem i kliknij **Uruchom panel**.
+2. Jeśli pojawi się pytanie zapory Windows, zezwól na dostęp w sieci prywatnej.
+3. Na iPadzie otwórz Safari, wpisz wyświetlony adres wraz z portem 43872 i przepisz osiem cyfr z PC.
+4. Pozostaw okno panelu otwarte. Nowy kod odłącza poprzednią kartę, a zamknięcie okna na komputerze kończy udostępnianie.
+
+Starsze Safari automatycznie dostaje uproszczone widoki muzyki, statystyk i skrótów, zegara oraz rozmowy Discord. Pełna personalizacja wymaga nowszego Safari.

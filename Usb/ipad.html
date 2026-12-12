@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pulpit 4</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070a0e;color:#eef6f5;font:18px -apple-system,Helvetica,sans-serif;text-align:center}
+[hidden]{display:none!important}
+main,form{margin:auto;padding:3vw;max-width:1160px}
+form{margin-top:12vh;max-width:460px}
+h1{font-size:36px;margin:12px 0}
+p,small{color:#a7b9bf}
+input,button{font:inherit;border:1px solid #34434c;border-radius:15px;padding:17px;background:#1a222d;color:inherit;margin:5px 0;vertical-align:middle}
+button{cursor:pointer;min-height:60px}
+button:active{opacity:.65}
+button.active,form button,#play{background:#9df6ba;color:#071913;border-color:transparent;font-weight:bold}
+form input,form button{width:100%;text-align:center}
+form input{font-size:30px;letter-spacing:5px}
+nav button,.quarter{width:23%}
+section{padding:3vw 0}
+#cover{width:32%;max-height:42vh;object-fit:contain;vertical-align:middle;border-radius:18px}
+#track{display:inline-block;width:64%;vertical-align:middle;padding:2vw;overflow-wrap:break-word}
+#track button,#apps button,#controls button{width:31%}
+#apps img{display:block;margin:0 auto 10px;width:34px;height:34px}
+#apps button{background:linear-gradient(135deg,#24263a,#151722);font-size:16px}
+#metrics div{display:inline-block;margin:1%;width:22%;background:#102422;padding:18px 0;border-radius:18px}
+strong{font-size:4vw;display:block;color:#89edcf}
+#time{font-size:19vw;letter-spacing:-.06em;line-height:1.2}
+#clock{color:#57e74b;font-size:4vw}
+#volume{width:42%;padding:0}
+#controls button.on,#leave{background:#502538;color:#ffaab3}
+#message{color:#ffac9f;margin:10px}
+#message:empty{display:none}
+#quota{white-space:pre-line}
+</style>
+</head>
+<body>
+<form id="pair">
+<small> PULPIT 4　/　IPAD </small>
+<h1>Połącz z PC</h1>
+<p>Wpisz kod z okna Pulpit 4 w Windows.</p>
+<input id="pin" aria-label="Kod parowania" type="tel" maxlength="8" autocomplete="off" placeholder="00000000" required>
+<button>Połącz</button>
+</form>
+<div role="status" id="message"></div>
+<main id="panel" hidden>
+<nav><button data-tab="music">Muzyka</button> <button data-tab="daily">Na co dzień</button> <button data-tab="clock">Zegar</button> <button data-tab="discord">Discord</button></nav>
+<section id="music">
+<img id="cover" src="/icons/spotify.svg" alt="">
+<div id="track"><h1 id="title">Spotify</h1><p id="artist"></p>
+<button data-action="media" data-value="prev" aria-label="Poprzedni">❮</button>
+<button data-action="media" data-value="play" id="play" aria-label="Odtwarzaj lub wstrzymaj">▶</button>
+<button data-action="media" data-value="next" aria-label="Następny">❯</button>
+<p id="progress"></p></div>
+<p><input id="volume" aria-label="Głośność" type="range" min="0" max="100">
+<button data-action="mute" class="quarter" id="mute">Wycisz</button>
+<button data-action="lock" class="quarter">Zablokuj PC</button></p>
+</section>
+<section id="daily" hidden><div id="metrics"></div><div id="apps"></div><p id="quota"></p></section>
+<section id="clock" hidden><div id="time"></div><div id="weather"></div></section>
+<section id="discord" hidden>
+<h1 id="room">Discord</h1><p id="people"></p>
+<button data-action="pair-discord" id="connect" hidden>Połącz Discord na PC</button>
+</section>
+<div id="controls" hidden>
+<button data-action="discord" data-value="mute" id="mic">Mikrofon</button>
+<button data-action="discord" data-value="deaf" id="deaf">Słuchawki</button>
+<button data-action="discord" data-value="leave" id="leave">Rozłącz</button>
+</div>
+</main>
+<script>
+(function(){
+ 'use strict';
+ function el(id){return document.getElementById(id);}
+ function write(id,value){el(id).textContent=value||'';}
+ var key='',tab='music',drag=false;
+ try{key=sessionStorage.usbKey||'';}catch(ignore){}
+ function login(){
+  key='';
+  try{sessionStorage.removeItem('usbKey');}catch(ignore){}
+  el('panel').hidden=true;
+  el('pair').hidden=false;
+ }
+ function request(path,post,done){
+  var xhr=new XMLHttpRequest(),pair=path==='/pair';
+  xhr.open(post?'POST':'GET',path,true);
+  xhr.timeout=12000;
+  if(pair)xhr.setRequestHeader('X-Pulpit-Code',el('pin').value);
+  else xhr.setRequestHeader('Authorization','Bearer '+key);
+  xhr.onload=function(){
+   if(xhr.status===401){
+    login();
+    write('message',pair?'Sprawdź kod lub wygeneruj nowy na PC.':'Wpisz nowy kod z PC.');
+   }else if(xhr.status>=200&&xhr.status<300){
+    done(pair?xhr.responseText:(xhr.responseText?JSON.parse(xhr.responseText):null));
+   }else write('message',xhr.status===409&&xhr.responseText||'Polecenie niedostępne.');
+  };
+  xhr.ontimeout=xhr.onerror=function(){write('message','Sprawdź Wi-Fi i okno panelu na PC.');};
+  xhr.send();
+ }
+ function openPanel(){
+  try{
+   sessionStorage.usbKey=key;
+   if(window.fetch&&window.AbortController&&window.PointerEvent&&window.CSS&&
+      CSS.supports('selector(:has(*))')&&CSS.supports('color','color-mix(in srgb, red, blue)')&&
+      document.createElement('dialog').showModal){
+    location.replace('/panel');
+    return;
+   }
+  }catch(ignore){}
+  el('pair').hidden=true;
+  el('panel').hidden=false;
+  select('music');
+ }
+ el('pair').onsubmit=function(event){
+  event.preventDefault();
+  if(!/^[0-9]{8}$/.test(el('pin').value)){write('message','Wpisz osiem cyfr.');return;}
+  request('/pair',true,function(token){
+   key=token;el('pin').value='';openPanel();
+  });
+ };
+ function action(name,value){
+  write('message','');
+  request('/api/action/'+name+'?value='+encodeURIComponent(value||''),true,function(){
+   if(name==='pair-discord')write('message','Dokończ parowanie na komputerze.');
+   refresh();
+  });
+ }
+ function select(next){
+  tab=next;
+  write('message','');
+  el('controls').hidden=true;
+  var buttons=document.querySelectorAll('[data-tab]');
+  for(var i=0;i<buttons.length;i++){
+   var name=buttons[i].getAttribute('data-tab');
+   buttons[i].className=name===tab?'active':'';
+   el(name).hidden=name!==tab;
+  }
+  refresh();
+ }
+ var icons=['brave','discord','spotify','leagueoflegends','folder','openai'];
+ ['Brave','Discord','Spotify','League of Legends','Eksplorator','ChatGPT'].forEach(function(name,i){
+  var button=document.createElement('button'),img=document.createElement('img');
+  img.src='/icons/'+icons[i]+'.svg';
+  button.appendChild(img);button.appendChild(document.createTextNode(name));
+  button.onclick=function(){action('launch',name);};
+  el('apps').appendChild(button);
+ });
+ Array.prototype.forEach.call(document.querySelectorAll('[data-tab],[data-action]'),function(button){
+  button.onclick=function(){
+   var next=button.getAttribute('data-tab');
+   if(next)select(next);
+   else action(button.getAttribute('data-action'),button.getAttribute('data-value'));
+  };
+ });
+ el('volume').oninput=function(){drag=true;};
+ el('volume').onchange=function(){drag=false;action('volume',this.value);};
+ function refresh(){
+  if(!key||document.hidden)return;
+  var current=tab;
+  if(tab!=='discord')request('/api/state/'+tab,false,function(s){
+   if(current!==tab||!key)return;
+   if(tab==='music'){
+    write('title',s.title||'Spotify');write('artist',s.artist);write('progress',s.times);
+    write('play',s.playing?'Ⅱ':'▶');write('mute',s.muted?'Włącz dźwięk':'Wycisz');
+    el('cover').src=s.cover||'/icons/spotify.svg';
+    if(!drag)el('volume').value=s.volume||0;
+   }else if(tab==='clock')write('weather','Nisko　'+s.outside+'　'+s.feels);
+   else{
+    el('metrics').innerHTML='';
+    ['CPU','GPU','RAM','Dysk'].forEach(function(name,i){
+     var box=document.createElement('div'),num=document.createElement('strong');
+     box.textContent=name;num.textContent=s.metrics[i]==null?'—':Math.round(s.metrics[i])+'%';
+     box.appendChild(num);el('metrics').appendChild(box);
+    });
+    write('quota',s.quota);
+   }
+  });
+  if(tab!=='music')request('/api/discord',false,function(s){
+   if(current!==tab||!key)return;
+   var v=s.voice;
+   el('controls').hidden=!v;
+   el('controls').style.opacity=tab==='clock'?'.55':'1';
+   el('connect').hidden=!!v||s.status==='idle';
+   write('room',v&&v.channel||'Discord');
+   write('people',v?v.members.map(function(p){return p.name;}).join(' · '):
+    s.status==='idle'?'Poza rozmową':'Sprawdź Discord na komputerze.');
+   if(v){
+    el('mic').className=v.mute||v.deaf?'on':'';
+    el('deaf').className=v.deaf?'on':'';
+    write('mic',v.mute?'Włącz mikrofon':'Wycisz mikrofon');
+    write('deaf',v.deaf?'Włącz słuchawki':'Wycisz słuchawki');
+   }
+  });
+ }
+ function clock(){
+  var d=new Date();
+  write('time',('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2));
+ }
+ clock();setInterval(clock,1000);setInterval(refresh,3000);
+ if(key)request('/api/ready',false,openPanel);
+}());
+</script>
+</body></html>

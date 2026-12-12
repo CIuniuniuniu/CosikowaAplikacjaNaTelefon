@@ -28,22 +28,41 @@ public partial class Main
         }catch(InvalidOperationException){return false;}
         finally{foreach(var p in processes)p.Dispose();}
     }
-    internal async Task StartUsb(string token){
+    internal async Task StartUsb(string token, IpadAccess? ipad = null){
         var builder=WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(k=>k.Listen(IPAddress.Loopback,UsbPort));
+        var address = ipad?.Address ?? IPAddress.Loopback;
+        int port = ipad == null ? UsbPort : IpadAccess.Port;
+        builder.WebHost.ConfigureKestrel(k => k.Listen(address, port));
         var app=builder.Build();
         app.Use(async (ctx,next)=>{
-            if(ctx.Request.Host.Host!="127.0.0.1" || ctx.Request.Host.Port!=UsbPort){ctx.Response.StatusCode=403;return;}
+            if(ctx.Request.Host.Host != address.ToString() || ctx.Request.Host.Port != port ||
+               (ipad != null && !ipad.IsLocal(ctx.Connection.RemoteIpAddress))){ctx.Response.StatusCode=403;return;}
             ctx.Response.Headers.CacheControl="no-store";
             ctx.Response.Headers["X-Frame-Options"]="DENY";
             ctx.Response.Headers["Referrer-Policy"]="no-referrer";
-            if(ctx.Request.Path.StartsWithSegments("/api") &&
-               ctx.Request.Headers["Authorization"].ToString()!="Bearer "+token){ctx.Response.StatusCode=401;return;}
+            if (ctx.Request.Path.StartsWithSegments("/api"))
+            {
+                string header = ctx.Request.Headers["Authorization"].ToString();
+                if (ipad != null ? !ipad.Accepts(header) : header != "Bearer " + token)
+                {
+                    ctx.Response.StatusCode = 401;
+                    return;
+                }
+            }
             await next(ctx);
         });
         var root=AppContext.BaseDirectory;
-        app.MapGet("/",()=>Results.File(Path.Combine(root,"Usb","index.html"),"text/html; charset=utf-8"));
+        IResult Page(string name) => Results.File(Path.Combine(root,"Usb",name),"text/html; charset=utf-8");
+        app.MapGet("/", () => Page(ipad == null ? "index.html" : "ipad.html"));
+        if (ipad != null)
+        {
+            app.MapPost("/pair", (HttpContext context) => {
+                var key = ipad.Pair(context.Request.Headers["X-Pulpit-Code"].ToString());
+                return key == null ? Results.Unauthorized() : Results.Text(key);
+            });
+            app.MapGet("/panel", () => Page("index.html"));
+        }
         foreach(var file in new[]{"panel.js","personal.js","panel.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }

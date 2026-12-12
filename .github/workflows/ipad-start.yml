@@ -1,0 +1,57 @@
+name: iPad Windows startup
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pobierz-windows
+          sparse-checkout: START-IPAD.exe
+          sparse-checkout-cone-mode: false
+      - name: Test Windows launcher and iPad pairing
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+          $installer = Start-Process .\START-IPAD.exe -PassThru
+          if (!$installer.WaitForExit(60000) -or $installer.ExitCode) { throw 'Installer error' }
+          for ($i=0; $i -lt 30; $i++) {
+            Start-Sleep 1
+            $hostApp = Get-Process Pulpit4 -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+            if ($hostApp) { break }
+          }
+          if (!$hostApp) { throw 'Missing iPad window' }
+          $window = [Windows.Automation.AutomationElement]::FromHandle($hostApp.MainWindowHandle)
+          function Get-PanelControls {
+            $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+          }
+          $start = Get-PanelControls | Where-Object { $_.Current.Name -eq 'Uruchom panel' } | Select-Object -First 1
+          $start.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          for ($i=0; $i -lt 20; $i++) {
+            Start-Sleep 1
+            $labels = Get-PanelControls | ForEach-Object { $_.Current.Name }
+            $address = $labels -match '^http://[0-9.]+:43872$' | Select-Object -First 1
+            $pin = $labels -match '^[0-9]{8}$' | Select-Object -First 1
+            if ($address -and $pin) { break }
+          }
+          if (!$pin -or !$address) { throw 'Missing pairing code or address' }
+          $client = New-Object System.Net.WebClient
+          $client.Proxy = $null
+          if ($client.DownloadString("$address/") -notmatch 'id="pin"') { throw 'Missing login' }
+          try {
+            $client.DownloadString("$address/api/ready")
+            throw 'Unexpected anonymous access'
+          } catch [System.Net.WebException] {
+            if ($_.Exception.Response.StatusCode -ne 401) { throw }
+          }
+          $client.Headers['X-Pulpit-Code'] = $pin
+          $token = $client.UploadString("$address/pair","POST","")
+          if ($token.Length -ne 64) { throw 'Pairing failed' }
+          $client.Headers.Clear()
+          $client.Headers['Authorization'] = "Bearer $token"
+          $null = $client.DownloadString("$address/api/ready")
+          $null = $hostApp.CloseMainWindow()
+          if (!$hostApp.WaitForExit(10000)) { throw 'Panel did not close' }
