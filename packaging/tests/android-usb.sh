@@ -1,5 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+# Android can report a null accessibility root during a cold launch.
+read_window() {
+  local attempt path tree
+  for attempt in {1..5}; do
+    path="/sdcard/panel-${BASHPID}-$attempt.xml"
+    if adb shell uiautomator dump "$path" >/dev/null &&
+       tree=$(adb shell cat "$path") && [[ "$tree" == *"<hierarchy"* ]]; then
+      printf '%s\n' "$tree"
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
 unzip -p release/Pulpit4-USB-Windows-x64.zip Pulpit4.apk > "$RUNNER_TEMP/panel.apk"
 unzip -p legacy/Pulpit4-USB-Windows-x64.zip Pulpit4.apk > "$RUNNER_TEMP/legacy.apk"
 adb install --no-streaming -r "$RUNNER_TEMP/legacy.apk"
@@ -14,8 +30,7 @@ trap 'kill "$server"' EXIT
 sleep 1
 adb shell am start -S -W -n pl.pulpit4.panel/.Panel --es session "$token"
 for i in {1..15}; do
-  adb shell uiautomator dump /sdcard/window.xml >/dev/null
-  tree=$(adb shell cat /sdcard/window.xml)
+  tree=$(read_window)
   if [[ -f display-confirmed && "$tree" == *Ustawienia* ]]; then break; fi
   sleep 1
 done
@@ -32,14 +47,12 @@ adb reverse tcp:43871 tcp:43871
 token=$(printf 'a%.0s' {1..64})
 adb shell am start -W -n pl.pulpit4.panel/.Panel --es session "$token"
 sleep 2
-adb shell uiautomator dump /sdcard/window.xml >/dev/null
-adb shell cat /sdcard/window.xml | grep -Eq 'Łączenie|Oczekiwanie'
+read_window | grep -Eq 'Łączenie|Oczekiwanie'
 python3 ../packaging/tests/usb-display.py > "$RUNNER_TEMP/panel-http.log" 2>&1 &
 server=$!
 trap 'kill "$server"' EXIT
 for i in {1..20}; do
-  adb shell uiautomator dump /sdcard/window.xml >/dev/null
-  tree=$(adb shell cat /sdcard/window.xml)
+  tree=$(read_window)
   if [[ -f display-confirmed && "$tree" == *Ustawienia* && "$tree" != *"Oczekiwanie na komputer"* ]]; then
     echo 'PASS: activity recovered after initial connection failure and displayed settings'
     exit 0
