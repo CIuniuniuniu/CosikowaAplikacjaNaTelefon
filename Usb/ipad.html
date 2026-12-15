@@ -56,8 +56,12 @@ button{-webkit-tap-highlight-color:transparent}
  #track{width:100%}
  #controls button,.quarter{font-size:16px;padding:12px 4px}
 }
+#play.pausedIcon:before{
+ content:"";display:inline-block;width:6px;height:18px;border:solid currentColor;
+ border-width:0 5px;vertical-align:middle
+}
 </style>
-</head>
+<link rel="stylesheet" href="/player.css"></head>
 <body>
 <form id="pair">
 <small> PULPIT 4　/　IPAD </small>
@@ -75,7 +79,7 @@ button{-webkit-tap-highlight-color:transparent}
 <button data-action="media" data-value="prev" aria-label="Poprzedni">❮</button>
 <button data-action="media" data-value="play" id="play" aria-label="Odtwarzaj lub wstrzymaj">▶</button>
 <button data-action="media" data-value="next" aria-label="Następny">❯</button>
-<p id="progress"></p></div>
+<div hidden class="seekRow"><input type="range" min="0" max="10000" value="0" id="seek" aria-label="Pozycja utworu"><span id="progress"></span></div></div>
 <p><input id="volume" aria-label="Głośność" type="range" min="0" max="100">
 <button data-action="mute" class="quarter" id="mute">Wycisz</button>
 <button data-action="lock" class="quarter">Zablokuj PC</button></p>
@@ -92,6 +96,7 @@ button{-webkit-tap-highlight-color:transparent}
 <button data-action="discord" data-value="leave" id="leave">Rozłącz</button>
 </div>
 </main>
+<script src="/player.js"></script>
 <script>
 (function(){
  'use strict';
@@ -160,6 +165,7 @@ button{-webkit-tap-highlight-color:transparent}
    refresh();
   });
  }
+ var updatePlayer=spotifyPlayer(el('music'),el('cover'),el('progress'),action);
  function select(next){
   tab=next;
   write('message','');
@@ -197,8 +203,10 @@ button{-webkit-tap-highlight-color:transparent}
   if(tab!=='discord')request(state,false,function(s){
    if(current!==tab||!key)return;
    if(tab==='music'){
-    write('title',s.title||'Spotify');write('artist',s.artist);write('progress',s.times);
-    write('play',s.playing?'Ⅱ':'▶');write('mute',s.muted?'Włącz dźwięk':'Wycisz');
+    write('title',s.title||'Spotify');write('artist',s.artist);updatePlayer(s,!!s.coverId);
+    el('play').className=s.playing?'pausedIcon':'';
+    write('play',s.playing?'':'▶');
+    write('mute',s.muted?'Włącz dźwięk':'Wycisz');
     if(s.cover)el('cover').src=s.cover;
     else if(!s.coverId&&coverId)el('cover').src='/icons/spotify.svg';
     coverId=s.coverId||'';

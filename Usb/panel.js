@@ -123,6 +123,7 @@ async function updateMini(){
   for(const button of bar.querySelectorAll('button'))button.disabled=!song[button.dataset.skip];
  }catch{if(request===miniRequest)bar.hidden=true;}finally{if(request===miniRequest)miniBusy=false;}
 }
+const updatePlayer=spotifyPlayer($('.music'),$('.art'),$('#times'),act);
 let polling=false;
 async function refresh(){
  if(mode==='discord'||polling)return;polling=true;const requested=mode;
@@ -137,7 +138,7 @@ async function refresh(){
  art.hidden=!s.cover;$('.disc').hidden=!!s.cover;
  [s.prev,s.play,s.next].forEach((ok,i)=>transport[i].disabled=!ok);
  transport[1].textContent=s.playing?'❚❚':'▶';transport[1].setAttribute('aria-label',s.playing?'Pauza':'Wznów');
- $('.progress').hidden=s.progress==null;$('.line').style.setProperty('--progress',Math.max(0,Math.min(100,s.progress||0))+'%');$('#times').textContent=s.times;
+ updatePlayer(s,!!s.cover);
  if(!drag&&!sending){level=s.volume||0;volume(s.volume);}$('#mute').setAttribute('aria-label',s.muted?'Włącz dźwięk':'Wycisz');$('#mute').title=$('#mute').getAttribute('aria-label');$('.side').classList.toggle('muted',!!s.muted);
  }else if(mode==='daily'){s.metrics.forEach((v,i)=>gauges[i](v));$('.quota').textContent=s.quota;}
  else{$('#degrees').textContent=s.outside;$('#feels').textContent=s.feels;}

@@ -64,7 +64,7 @@ public partial class Main
             });
             app.MapGet("/panel", () => Page("index.html"));
         }
-        foreach(var file in new[]{"panel.js","personal.js","panel.css"}){
+        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }
         foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})
@@ -111,6 +111,8 @@ public partial class Main
                     return Results.Json(new {
                         title = Track.Text, artist = Artist.Text, playing = Play.Content.Equals("\uE769"),
                         coverId = ipadCoverId, cover = context.Request.Query["art"] == ipadCoverId ? null : ipadCover,
+                        trackId, canSeek, trackSeconds,
+                        progress = Timeline.Visibility == Visibility.Visible ? (double?)Progress.Value : null,
                         times = Times.Text, volume = level?.Percent, muted = level?.Muted
                     });
                 }
@@ -121,7 +123,7 @@ public partial class Main
                 if(mode=="mini")return Results.Json(new{open=session!=null || SpotifyProcessRunning(),title=session==null?"Spotify":Track.Text,artist=session==null?"":Artist.Text,album=session==null?"":currentAlbum,play=session!=null && Play.IsEnabled,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
                 var audio=AudioLevel.Read();
                 return Results.Json(new{title=Track.Text,artist=Artist.Text,playing=Play.Content.Equals("\uE769"),play=Play.IsEnabled,prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork,
-                    progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});
+                    trackId, canSeek, trackSeconds, progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});
             }).Task.Unwrap();
         });
         app.MapGet("/api/mail",async ()=>{
@@ -152,6 +154,9 @@ public partial class Main
                 case "pair-discord": DiscordPairing.Show();break;
                 case "mute":Hardware.Volume(173);break;
                 case "lock":return Hardware.LockWorkStation()?Results.Ok():Results.StatusCode(409);
+                case "seek":
+                    return await SeekSpotify(value) ? Results.Ok()
+                        : Results.Text("Spotify nie pozwala teraz przewinąć utworu.", statusCode:409);
                 case "media" when session!=null:
                     bool ok=value switch{"play"=>await ToggleMedia(session),"next"=>await session.TrySkipNextAsync(),"prev"=>await session.TrySkipPreviousAsync(),_=>false};
                     return ok?Results.Ok():Results.StatusCode(409);

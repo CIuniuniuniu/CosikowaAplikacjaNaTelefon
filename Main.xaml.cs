@@ -29,6 +29,9 @@ public partial class Main:Window
     bool busy;
     string currentAlbum="";
     string? artworkKey;
+    Guid trackId;
+    bool canSeek;
+    double trackSeconds;
     void ArrangeDesk(){
         bool wide=ActualWidth>=590;
         Desk.ColumnDefinitions[0].Width=new GridLength(wide?1.12:1,GridUnitType.Star);
@@ -38,6 +41,7 @@ public partial class Main:Window
     }
     async Task Artwork(string key,IRandomAccessStreamReference? thumbnail){
         if(key==artworkKey && Cover.Source!=null)return;
+        if (key != artworkKey) trackId = Guid.NewGuid();
         artworkKey=key;Cover.Source=null;
         if(thumbnail==null)return;
         try{
@@ -110,7 +114,10 @@ public partial class Main:Window
                 Play.Content=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing?"\uE769":"\uE768";
                 System.Windows.Automation.AutomationProperties.SetName(Play,Play.Content.Equals("\uE769")?"Pauza":"Wznów");
                 try{
+                    canSeek = false;
                     var timeline=session.GetTimelineProperties();
+                    trackSeconds = (timeline.EndTime - timeline.StartTime).TotalSeconds;
+                    canSeek = trackSeconds > 0 && info.Controls.IsPlaybackPositionEnabled;
                     double rate=info.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing?(info.PlaybackRate??1):0;
                     var progress=Playback.Timeline(timeline.StartTime,timeline.EndTime,timeline.Position,timeline.LastUpdatedTime,DateTimeOffset.UtcNow,rate);
                     Timeline.Visibility=progress.HasValue?Visibility.Visible:Visibility.Collapsed;
@@ -176,7 +183,44 @@ public partial class Main:Window
         }
         var launch=new ProcessStartInfo(exe){UseShellExecute=false};
         launch.ArgumentList.Add("--launch-product=league_of_legends");launch.ArgumentList.Add("--launch-patchline=live");
-        Process.Start(launch);
+        using var riot = Process.Start(launch);
+        if (riot == null) return;
+
+        const string launcher = @"C:\Program Files (x86)\Overwolf\OverwolfLauncher.exe";
+        try
+        {
+            var addon = new ProcessStartInfo(launcher) { UseShellExecute = false };
+            addon.ArgumentList.Add("-launchapp");
+            addon.ArgumentList.Add("pibhbkkgefgheeglaeemkkfjlhidhcedalapdggh");
+            using var overwolf = Process.Start(addon);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            Status.Text = "Riot uruchomiony. Sprawdź instalację Overwolf w Program Files (x86).";
+        }
+    }
+
+    async Task<bool> SeekSpotify(string? value)
+    {
+        var parts = value?.Split('.');
+        var player = session;
+        if (player == null || parts?.Length != 2 || !Guid.TryParse(parts[0], out var expected)
+            || expected != trackId || !int.TryParse(parts[1], out int position) || position is < 0 or > 10000)
+            return false;
+        try
+        {
+            var song = await player.TryGetMediaPropertiesAsync();
+            if (expected != trackId || artworkKey != song.Title + "\n" + song.Artist + "\n" + song.AlbumTitle
+                || !player.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled) return false;
+            var timeline = player.GetTimelineProperties();
+            var length = timeline.EndTime - timeline.StartTime;
+            if (length <= TimeSpan.Zero) return false;
+            var target = timeline.StartTime.Ticks + (long)(length.Ticks * (position / 10000.0));
+            if (timeline.MaxSeekTime > timeline.MinSeekTime)
+                target = Math.Clamp(target, timeline.MinSeekTime.Ticks, timeline.MaxSeekTime.Ticks);
+            return await player.TryChangePlaybackPositionAsync(target);
+        }
+        catch (Exception) { return false; }
     }
     void Full(bool on){WindowState=WindowState.Normal;WindowStyle=on?WindowStyle.None:WindowStyle.SingleBorderWindow;WindowState=on?WindowState.Maximized:WindowState.Normal;}
     void Fullscreen(object sender,RoutedEventArgs e)=>Full(WindowStyle!=WindowStyle.None);
