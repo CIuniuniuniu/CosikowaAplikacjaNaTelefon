@@ -82,7 +82,7 @@ button{-webkit-tap-highlight-color:transparent}
 <label><input type="checkbox" data-show="volume"> Regulacja głośności</label>
 <label><input type="checkbox" data-show="mute"> Wyciszenie</label>
 <label><input type="checkbox" data-show="musicLock"> Blokada PC</label>
-<h3>Na co dzień</h3>
+<h3>Na co dzień</h3><button id="editLayout">Edytuj układ kafelków</button>
 <label><input type="checkbox" id="spotifyBars"> Wizualizator Spotify</label>
 <label><input type="checkbox" data-show="dailyLock"> Blokada PC</label>
 </div>
@@ -220,7 +220,19 @@ button{-webkit-tap-highlight-color:transparent}
   };
  });
  fitTools();
+ var dcSlot=document.createElement('div');
+ dcSlot.id='dcSlot';
+ dailyBoard(el('daily'),{music:el('quick'),stats:el('metrics'),apps:el('apps'),quota:el('quota'),voice:dcSlot},
+  [['music','stats','apps','quota','voice'],[],[],[]],el('editLayout'),function(){select('daily');});
+ function gesture(type){
+  var area=el(tab==='daily'?'quick':'music');
+  var button=area.querySelector('[data-value="'+type+'"]');
+  if(button&&!button.disabled)button.click();
+ }
+ musicGestures(el('music'),gesture);
+ musicGestures(el('quick'),gesture);
  function select(next){
+  (next==='daily'?dcSlot:el('panel')).appendChild(el('controls'));
   preferences(false);
   el('chooseTab').value=next;
   playbackMotion(false);
@@ -241,6 +253,7 @@ button{-webkit-tap-highlight-color:transparent}
  var icons=['brave','discord','spotify','leagueoflegends','folder','openai'];
  ['Brave','Discord','Spotify','League of Legends','Eksplorator','ChatGPT'].forEach(function(name,i){
   var button=document.createElement('button'),img=document.createElement('img');
+  if(i===1)button.className='discordLaunch';
   img.src='/icons/'+icons[i]+'.svg';
   button.appendChild(img);button.appendChild(document.createTextNode(name));
   button.onclick=function(){action('launch',name);};

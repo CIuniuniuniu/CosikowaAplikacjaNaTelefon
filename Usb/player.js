@@ -120,7 +120,7 @@ function spotifyPlayer(container, artwork, times, send) {
             var elements=document.querySelectorAll('#panel nav .active,#quick .spotifyBars,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
             for(var i=0;i<elements.length;i++)elements[i].style.color=accent;
             // Safari 9 cannot resolve the --orbit custom property.
-            var tiles=document.querySelectorAll('#quick,#apps button,#metrics div');
+            var tiles=document.querySelectorAll('#quick,#apps button,#metrics div,#apps .discordLaunch img');
             for(var j=0;j<tiles.length;j++)tiles[j].style.backgroundColor=accent;
             document.getElementById('play').style.color = accent;
         }
@@ -272,4 +272,212 @@ function spotifyBars(row, info, controls, checkbox, token) {
     new MutationObserver(sync).observe(info,{childList:true,subtree:true,characterData:true});
     new MutationObserver(sync).observe(row,{attributes:true,attributeFilter:['hidden']});
     sync();
+}
+
+// Ignore sliders, the sound drawer and native buttons. The left edge is reserved
+// for revealing settings when the user has hidden the gear.
+function musicGestures(surface, send) {
+    var start=null, moved=false;
+    function control(node){
+        for(;node&&node!==surface;node=node.parentNode){
+            if(node.tagName==='BUTTON'){
+                if(node.hasAttribute('data-skip')||node.getAttribute('data-action')==='media'||
+                   (node.parentNode.classList.contains('buttons')&&node.parentNode.parentNode.classList.contains('music')))return 'transport';
+                return 'skip';
+            }
+            if(/^(INPUT|SELECT|ASIDE)$/.test(node.tagName)||node.getAttribute('role')==='slider')return 'skip';
+        }
+        return 'surface';
+    }
+    function cancel(){start=null;}
+    surface.addEventListener('touchstart',function(e){
+        cancel();
+        var role=control(e.target);
+        if(e.touches.length!==1||role==='skip')return;
+        var t=e.touches[0];
+        if(t.clientX<=50 && document.body.classList.contains('clean-hud'))return;
+        start={x:t.clientX,y:t.clientY,at:Date.now(),tap:role==='surface'};
+        moved=false;
+    },false);
+    surface.addEventListener('touchmove',function(e){
+        if(!start)return;
+        if(e.touches.length!==1){cancel();return;}
+        var x=Math.abs(e.touches[0].clientX-start.x),y=Math.abs(e.touches[0].clientY-start.y);
+        if(y>14&&y>x){cancel();return;}
+        if(x>10||y>10)moved=true;
+        if(x>14&&x>y&&e.cancelable)e.preventDefault();
+    },false);
+    surface.addEventListener('touchcancel',cancel,false);
+    surface.addEventListener('touchend',function(e){
+        if(!start)return;
+        var t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,elapsed=Date.now()-start.at,startTap=start.tap;
+        cancel();
+        var action=Math.abs(dx)>=48 && Math.abs(dx)>Math.abs(dy)*1.5 ? (dx<0?'next':'prev') :
+            (startTap&&!moved&&Math.abs(dx)<11&&Math.abs(dy)<11&&elapsed<450?'play':'');
+        if(action){
+            if(e.cancelable)e.preventDefault();
+            send(action);
+        }
+    },false);
+}
+
+// Layout is stored separately so hidden tiles and inactive calls keep their slot.
+function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
+    var names={music:'Muzyka',voice:'Discord',stats:'Komputer na żywo',apps:'Aplikacje',quota:'Limity Codex'};
+    var ids=Object.keys(names),key='pulpit4.board.v1',saved,lanes=[];
+    function copy(layout){return layout.map(function(a){return a.slice();});}
+    function valid(a){
+        if(!Array.isArray(a)||a.length!==4||!a.every(Array.isArray))return false;
+        var all=[].concat.apply([],a);
+        return all.length===ids.length&&ids.every(function(id){return all.indexOf(id)!==-1;});
+    }
+    try{saved=JSON.parse(localStorage.getItem(key));}catch(ignore){}
+    if(!valid(saved))saved=copy(defaults);
+    var board=document.createElement('daily-board');
+    var middle=document.createElement('daily-columns');
+    for(var i=0;i<4;i++){
+        var lane=document.createElement('daily-lane');
+        lanes.push(lane);
+        if(i===1)board.appendChild(middle);
+        (i===1||i===2?middle:board).appendChild(lane);
+    }
+    function render(){
+        saved.forEach(function(items,i){
+            items.forEach(function(id){
+                tiles[id].setAttribute('data-tile',id);
+                lanes[i].appendChild(tiles[id]);
+            });
+        });
+        var resize=document.createEvent('Event');resize.initEvent('resize',false,false);window.dispatchEvent(resize);
+    }
+    render();
+    while(root.firstChild)root.removeChild(root.firstChild);
+    root.appendChild(board);
+    root.classList.add('arranged');
+    // Keep an empty hardware tile from holding an entire column open.
+    if(tiles.stats.querySelector('.meters')){
+        function updateEmpty(){
+            tiles.stats.classList.toggle('noGauges',!tiles.stats.querySelector('.ring:not([hidden])'));
+        }
+        new MutationObserver(updateEmpty).observe(tiles.stats,{subtree:true,attributes:true,attributeFilter:['hidden']});
+        updateEmpty();
+    }
+
+    function edit(){
+        beforeOpen();
+        var draft=copy(saved),dialog=document.createElement('div'),chosen='',drag=null,ghost=null,target=null;
+        dialog.className='layoutEditor';
+        dialog.setAttribute('role','dialog');
+        dialog.setAttribute('aria-modal','true');
+        dialog.setAttribute('aria-label','Układ kafelków');
+        dialog.innerHTML='<div class="layoutTools"><b>Układ kafelków</b><button data-do="reset">Domyślny</button><button data-do="cancel">Anuluj</button><button data-do="save">Zapisz</button></div>'+
+          '<div class="layoutHint">Przeciągnij kafelek lub dotknij go i wybierz miejsce.</div>'+
+          '<div class="zones"><div data-zone="0"></div><div class="middleZones"><div data-zone="1"></div><div data-zone="2"></div></div><div data-zone="3"></div></div>';
+        document.body.appendChild(dialog);
+        function draw(){
+            draft.forEach(function(items,n){
+                var zone=dialog.querySelector('[data-zone="'+n+'"]');
+                zone.textContent='';
+                if(!items.length)zone.textContent=['Góra','Lewa kolumna','Prawa kolumna','Dół'][n];
+                items.forEach(function(id){
+                    var b=document.createElement('button');
+                    b.setAttribute('data-id',id);b.textContent=names[id];
+                    b.setAttribute('aria-pressed',String(id===chosen));
+                    zone.appendChild(b);
+                });
+            });
+        }
+        function point(x,y){
+            var node=document.elementFromPoint(x,y),tile=null;
+            while(node&&node!==dialog){
+                if(node.hasAttribute('data-id'))tile=node;
+                if(node.hasAttribute('data-zone'))return {zone:node,tile:tile};
+                node=node.parentNode;
+            }
+        }
+        function place(dest,after){
+            if(!dest||!chosen)return;
+            var id=dest.tile&&dest.tile.getAttribute('data-id');
+            if(id!==chosen){
+                draft=draft.map(function(items){return items.filter(function(item){return item!==chosen;});});
+                var items=draft[Number(dest.zone.getAttribute('data-zone'))];
+                var index=id?items.indexOf(id)+(after?1:0):items.length;
+                items.splice(index,0,chosen);
+            }
+            chosen='';draw();
+        }
+        function cleanup(){
+            if(ghost)ghost.remove();
+            if(target)target.classList.remove('landing');
+            ghost=target=drag=null;
+        }
+        function begin(e){
+            if(e.touches&&e.touches.length!==1){cleanup();return;}
+            var id=e.target.getAttribute('data-id');
+            if(!id)return;
+            var t=e.touches?e.touches[0]:e;
+            drag={x:t.clientX,y:t.clientY,id:id,node:e.target};
+        }
+        function move(e){
+            if(!drag)return;
+            var t=e.touches?e.touches[0]:e;
+            if(!ghost){
+                if(Math.abs(t.clientX-drag.x)+Math.abs(t.clientY-drag.y)<9)return;
+                chosen=drag.id;
+                ghost=document.createElement('div');ghost.className='tileGhost';
+                ghost.textContent=names[chosen];dialog.appendChild(ghost);
+            }
+            if(e.cancelable)e.preventDefault();
+            ghost.style.left=t.clientX+'px';ghost.style.top=t.clientY+'px';
+            var dest=point(t.clientX,t.clientY);
+            if(target)target.classList.remove('landing');
+            target=dest&&dest.zone;
+            if(target)target.classList.add('landing');
+        }
+        var ignoreClick=0;
+        function end(e){
+            if(!ghost){cleanup();return;}
+            if(e.cancelable)e.preventDefault();
+            ignoreClick=Date.now()+400;
+            var t=e.changedTouches?e.changedTouches[0]:e,dest=point(t.clientX,t.clientY);
+            if(dest){
+                var r=dest.tile&&dest.tile.getBoundingClientRect();
+                place(dest,r&&t.clientY>r.top+r.height/2);
+            }
+            cleanup();
+        }
+        function close(){
+            cleanup();dialog.remove();
+            document.removeEventListener('mousemove',move);
+            document.removeEventListener('mouseup',end);
+            document.removeEventListener('keydown',escape);
+        }
+        function escape(e){if(e.key==='Escape')close();}
+        dialog.onclick=function(e){
+            var cmd=e.target.getAttribute('data-do');
+            if(cmd==='cancel'){close();return;}
+            if(cmd==='reset'){draft=copy(defaults);chosen='';draw();return;}
+            if(cmd==='save'){
+                try{localStorage.setItem(key,JSON.stringify(draft));}
+                catch(ignore){dialog.querySelector('.layoutHint').textContent='Brak miejsca na zapis ustawień.';return;}
+                saved=draft;render();close();return;
+            }
+            if(Date.now()<ignoreClick)return;
+            var dest=point(e.clientX,e.clientY);
+            if(!dest)return;
+            if(chosen)place(dest,false);
+            else if(dest.tile){chosen=dest.tile.getAttribute('data-id');draw();}
+        };
+        dialog.addEventListener('touchstart',begin,false);
+        dialog.addEventListener('touchmove',move,false);
+        dialog.addEventListener('touchend',end,false);
+        dialog.addEventListener('touchcancel',cleanup,false);
+        dialog.addEventListener('contextmenu',function(e){e.preventDefault();});
+        dialog.onmousedown=begin;
+        document.addEventListener('mousemove',move);
+        document.addEventListener('mouseup',end);
+        document.addEventListener('keydown',escape);
+        draw();
+    }
+    openButton.onclick=edit;
 }

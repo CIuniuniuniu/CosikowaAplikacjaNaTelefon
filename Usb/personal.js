@@ -35,7 +35,7 @@ setting(musicOptions,'Szerokość paska postępu','progressWidth',[['100','Cała
 setting(musicOptions,'Wysokość przycisków','musicKeys',[['48','Standardowa'],['62','Duża'],['74','Bardzo duża']],'48',v=>css('--music-key',v+'px'));
 setting(dailyOptions,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
 setting(dailyOptions,'Kolumny skrótów','columns',[['1','Jedna'],['2','Dwie'],['3','Trzy']],'2',v=>css('--columns',v));
-setting(dailyOptions,'Położenie aplikacji','appSide',[['right','Po prawej'],['left','Po lewej']],'right',v=>attr('appSide',v));
+
 for(const [id,parent] of [['dailyMusic',dailyOptions],['clockMusic',clockOptions],['clockSkip',clockOptions],['clockDiscord',clockOptions]]){
  const row=$('#'+id).closest('label');parent.append(row);row.hidden=false;
 }
@@ -179,3 +179,45 @@ function afterPaint(){
 }
 document.addEventListener('visibilitychange',afterPaint);
 afterPaint();
+
+const editLayout=make('button','Edytuj układ kafelków');
+editLayout.id='editLayout';
+dailyOptions.prepend(editLayout);
+const statsTile=meters.closest('section'),appsTile=$('.grid').closest('section');
+const defaultBoard=[['music'],['stats','quota'],['voice','apps'],[]];
+if(design.appSide==='left')defaultBoard.splice(1,2,defaultBoard[2],defaultBoard[1]);
+dailyBoard($('#daily'),{
+ music:$('#daily .mini'),stats:statsTile,quota:$('.quota').closest('section'),
+ apps:appsTile,voice:$('#voiceTile')
+},defaultBoard,editLayout,()=>{$('#personal').close();select('daily');});
+addButton($('#settingsDlg'),'Edytuj układ kafelków',()=>{
+ $('#settingsDlg').close();editLayout.click();
+});
+
+// Size against the actual free rectangle after Spotify, Codex and Discord lay out.
+function fitMeters(){
+ const n=meters.querySelectorAll('.ring:not([hidden])').length;
+ const w=meters.clientWidth,h=meters.clientHeight;
+ if(!w||!h||!n)return;
+ const charts=design.meterStyle==='charts',gap=6;
+ let cols=1,best=0;
+ for(let c=1;c<=n;c++){
+  const size=Math.min((w-gap*(c-1))/c,(h-gap*(Math.ceil(n/c)-1))/Math.ceil(n/c));
+  if(size>best){best=size;cols=c;}
+ }
+ if(charts)cols=n===4&&h>94?2:n;
+ const rows=Math.ceil(n/cols);
+ const diameter=Math.floor(best*(Number(design.ringSize)||100)/100);
+ meters.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+ meters.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+ meters.style.setProperty('--diameter',diameter+'px');
+ meters.style.setProperty('--readout',Math.max(14,Math.min(42,Math.round((charts?h/rows:diameter)*.25)))+'px');
+}
+const scaleRow=make('label','Rozmiar pierścieni'),scale=make('input'),percent=make('span');
+scaleRow.className='setting';scale.type='range';scale.min=65;scale.max=100;scale.step=5;scale.value=design.ringSize||100;
+scale.id='ringSize';
+scale.oninput=()=>{design.ringSize=Number(scale.value);percent.textContent=scale.value+'%';fitMeters();};
+scale.onchange=saveDesign;scaleRow.append(scale,percent);dailyOptions.insertBefore(scaleRow,editLayout.nextSibling);scale.oninput();
+new ResizeObserver(fitMeters).observe(meters);
+new MutationObserver(fitMeters).observe(meters,{attributes:true,attributeFilter:['hidden'],subtree:true});
+new MutationObserver(fitMeters).observe(document.documentElement,{attributes:true,attributeFilter:['data-meter-style']});

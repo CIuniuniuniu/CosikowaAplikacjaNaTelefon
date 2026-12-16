@@ -263,3 +263,79 @@ header #dailyLock{margin-left:auto;color:var(--orbit)}
 }
 .spotifyBars i:nth-child(-n+2),.spotifyBars i:nth-last-child(-n+2){opacity:.42}
 @media(prefers-reduced-motion:reduce){.spotifyBars i{transition:none}}
+
+/* Adjustable daily dashboard */
+#musicMode,#daily .mini,#panel #music,#panel #quick{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#musicMode .art,#quickArt,#panel #cover,#daily .mini img{-webkit-user-drag:none}
+body[data-view=daily] #daily.arranged{display:block;height:100%}
+daily-board,daily-columns,daily-lane{display:flex;min-width:0;gap:7px}
+daily-board,daily-lane{flex-direction:column}
+daily-board{min-height:100%}
+daily-columns,daily-columns daily-lane{flex:1}
+daily-lane:empty{display:none}
+body[data-view] #daily.arranged daily-lane:not(:has(>[data-tile]:not([hidden],#voiceTile,.noGauges))):not(:has(>#voiceTile:not([hidden]) .voiceActions:not([hidden]))){display:none}
+body[data-view] #daily.arranged daily-columns:not(:has([data-tile]:not([hidden],#voiceTile,.noGauges))):not(:has(#voiceTile:not([hidden]) .voiceActions:not([hidden]))){display:none}
+body[data-view] #daily.arranged [data-tile=apps],body[data-view] #daily.arranged [data-tile=stats]{display:flex;flex-direction:column;flex:1;min-width:0}
+body[data-view] #daily.arranged [data-tile=stats].noGauges{display:none}
+body[data-view] #daily.arranged [data-tile=stats]{min-height:124px}
+body[data-view] #daily.arranged daily-board>daily-lane>[data-tile=stats]{flex:auto;height:clamp(112px,28vh,240px)}
+body[data-view] #daily.arranged .meters{min-height:70px;gap:6px;flex:1;align-items:center;justify-items:center;contain:size}
+body[data-view] #daily.arranged .meters .ring{max-width:none;min-width:0;min-height:0}
+html:not([data-meter-style=charts]) body[data-view] #daily.arranged .meters .ring{width:var(--diameter,60px);height:var(--diameter,60px);box-shadow:0 6px 22px #0005,inset 0 0 10px #ffffff08}
+body[data-view] #daily.arranged .meters .ring strong{font-size:var(--readout,18px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+body[data-view] #daily.arranged .meters .ring small{font-size:clamp(10px,calc(var(--readout,18px)*.46),18px)}
+[data-meter-style=charts] body[data-view] #daily.arranged .meters .ring{height:100%;justify-content:center;overflow:hidden;padding:4px 8px}
+[data-meter-style=charts] body[data-view] #daily.arranged .meters svg{flex:1;min-height:0}
+body[data-view] #daily.arranged .grid button{min-width:0;overflow-wrap:anywhere}
+body[data-view] #daily.arranged #voiceTile{padding:6px 10px;border-radius:16px;background-color:var(--orbit);background-image:linear-gradient(103deg,rgba(8,7,12,.78),rgba(12,11,19,.97) 85%);border:1px solid var(--edge);transition:background-color .55s}
+body[data-view] #daily.arranged #voiceTile:has(.voiceActions[hidden]){display:none}
+body[data-view] #daily.arranged #voiceTile .voiceActions{padding:0}
+body[data-view] #daily.arranged daily-board>daily-lane #smallFaces{flex:0 1 auto;margin-right:6vw}
+body[data-view] #daily.arranged daily-board>daily-lane #voiceTile button{width:12vw}
+body[data-view] #daily.arranged #voiceTile .voiceActions>img,#daily .discordLaunch img{background:var(--orbit);object-position:100px 100px;-webkit-mask:url(/icons/discord.svg) center/contain no-repeat;mask:url(/icons/discord.svg) center/contain no-repeat}
+body[data-view] #daily.arranged #voiceTile .voiceActions>img{height:23px}
+body[data-view] #daily.arranged #voiceTile button[aria-pressed=false]{background:var(--wash);border-color:var(--edge);color:var(--orbit)}
+body[data-view] #daily.arranged .quota{white-space:normal;overflow-wrap:anywhere}
+body[data-view] #daily.arranged daily-columns .mini{grid-template-columns:auto minmax(0,1fr) 42%;padding:7px;gap:6px}
+body[data-view] #daily.arranged daily-columns .mini .mini-buttons{grid-column:auto;gap:0}
+body[data-view] #daily.arranged daily-columns .mini .mini-title{font-size:15px}
+body[data-view] #daily.arranged daily-columns .mini .byline{font-size:12px}
+body[data-view] #daily.arranged daily-columns .mini img{width:34px;height:34px}
+@media(max-height:420px) and (orientation:landscape){
+ body[data-view] #daily.arranged daily-board,body[data-view] #daily.arranged daily-lane{gap:6px}
+ body[data-view] #daily.arranged #voiceTile{padding:3px 8px}
+ body[data-view] #daily.arranged .grid button{padding:1px 3px;min-height:38px;gap:5px}
+ body[data-view] #daily.arranged .grid button img{max-width:36px;max-height:36px}
+ body[data-view] #daily.arranged [data-tile=apps]{padding-block:6px}
+ body[data-view] #daily.arranged [data-tile=stats]{min-height:100px}
+ body[data-view] #daily.arranged .meters{min-height:58px}
+}
+@media(max-width:570px){
+ daily-columns{flex-direction:column}
+ body[data-view] #daily.arranged [data-tile=stats]{min-height:200px}
+}
+#panel daily-board,#panel daily-lane{display:block}
+#panel daily-columns daily-lane{width:50%;flex:1}
+#panel daily-columns daily-lane:empty{display:none}
+#panel daily-columns #metrics div,#panel daily-columns #apps button{width:47%;font-size:14px;padding-left:1%;padding-right:1%}
+#panel daily-columns #quickInfo{width:32%}
+#panel daily-columns #controls button{font-size:14px;padding:8px 2px}
+#panel #daily #controls{padding:4px;border-radius:16px;background:#ffffff08}
+#panel #apps .discordLaunch img{object-position:100px 100px;background:#b69afa;-webkit-mask:url(/icons/discord.svg) center/contain no-repeat}
+#editLayout,#settingsDlg>button:last-child{width:100%;min-height:44px;background:#29233b;color:#e3dafb;border:1px solid #554672;padding:9px;margin:6px 0;border-radius:12px}
+#ringSize{width:min(35vw,230px)}
+.layoutEditor{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;z-index:2000;display:flex;flex-direction:column;background:#08080f;color:#faf8ff;padding:12px 4vw;font:15px system-ui,-apple-system,sans-serif;overflow:auto;user-select:none;-webkit-user-select:none}
+.layoutTools,.middleZones,.zones,.zones [data-zone]{display:flex;gap:8px;align-items:center}
+.layoutTools b{font-size:18px;margin-right:auto}
+.layoutEditor button{font:inherit;background:#211e2c;border:1px solid #403a52;color:#f8f6ff;padding:7px 14px;min-height:42px;border-radius:12px;cursor:pointer;margin:0}
+.layoutEditor [data-do=save]{background:#beabff;background:var(--orbit,#beabff);color:#110f1e;font-weight:700}
+.layoutHint{color:#aba7bd;text-align:center;margin:8px auto}
+.zones,.zones [data-zone]{flex-direction:column;align-items:stretch;justify-content:center}
+.zones{flex:1;touch-action:none}
+.middleZones{align-items:stretch;flex:2}
+.zones [data-zone]{border:1px dashed #504463;background:#11101b;flex:1;min-height:48px;color:#aca3be;border-radius:16px;text-align:center;padding:5px;min-width:0}
+.zones button{position:relative;cursor:grab;flex:1;min-height:40px;background:linear-gradient(110deg,#352946,#211c30);font-weight:600}
+.zones button:before{content:'⠿';position:absolute;left:14px;opacity:.65}
+.zones [aria-pressed=true],.zones .landing{border-color:#d1b1ff;background:#4a366a}
+.tileGhost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #c8a9ff;border-radius:13px;background:#35274a;padding:14px 24px;color:white;box-shadow:0 8px 24px #000a}
+@media(max-width:540px){.layoutTools b{display:none}.layoutEditor button{padding:6px 9px}.zones button:before{display:none}}

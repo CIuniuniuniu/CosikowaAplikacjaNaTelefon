@@ -101,6 +101,7 @@ all('.grid button').forEach((b,i)=>{
  b.disabled=false;b.textContent='';const img=new Image();img.alt='';img.src='/icons/'+['brave','discord','spotify','leagueoflegends','folder','openai'][i]+'.svg';b.append(img,apps[i]);
  let held=false,timer;
  b.onclick=()=>{if(!held)act('launch',apps[i]);held=false;};
+ if(i===1)b.classList.add('discordLaunch');
  if(i===0){b.id='brave';b.onpointerdown=()=>{held=false;timer=setTimeout(()=>{held=true;menu();},550);};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(timer);b.oncontextmenu=e=>{e.preventDefault();clearTimeout(timer);held=true;menu();};}
 });
 const miniPrefs=['dailyMusic','clockMusic','clockSkip'];
@@ -278,3 +279,11 @@ $('#dcJoin').onsubmit=e=>{
 };
 document.addEventListener('visibilitychange',syncVoice);
 syncVoice();setInterval(syncVoice,2200);
+
+function gestureAction(type){
+ const buttons=mode==='music'?transport:all('#daily .mini-buttons button');
+ const b=buttons[{prev:0,play:1,next:2}[type]];
+ if(b&&!b.disabled)b.click();
+}
+musicGestures($('#musicMode'),gestureAction);
+musicGestures($('#daily .mini'),gestureAction);

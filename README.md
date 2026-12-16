@@ -47,3 +47,11 @@ Starsze Safari automatycznie dostaje uproszczone widoki muzyki, statystyk i skr�
 Wybierz **Ustawienia → Personalizacja → Na co dzień → Wizualizator Spotify** i włącz pasek muzyki. W uproszczonej wersji iPada przełącznik znajduje się bezpośrednio w ustawieniach w sekcji „Na co dzień”. Opcja jest domyślnie wyłączona i zapisywana lokalnie.
 
 Słupki pokazują historię poziomu dźwięku sesji aplikacji Spotify.exe bieżącego użytkownika Windows. Panel odczytuje tylko poziomy szczytowe sesji przez Windows Core Audio (NAudio). Nie używa mikrofonu ani pomiaru całego wyjścia. Spotify w przeglądarce i odtwarzanie na innym urządzeniu przez Spotify Connect nie generują słupków. Podczas ciszy, po pauzie lub przy braku miejsca słupki znikają.
+
+### Edycja widoku „Na co dzień”
+
+Otwórz **Ustawienia → Edytuj układ kafelków**. Przeciągnij kafelek do jednej z dwóch kolumn albo na całą szerokość nad lub pod nimi. Możesz też stuknąć kafelek i wskazać miejsce. **Zapisz** zachowuje układ na tym urządzeniu. **Domyślny** przywraca układ początkowy po zapisaniu. W edytorze widać też kafelki ukryte. Po jego zamknięciu Discord pojawia się tylko podczas rozmowy.
+
+Na telefonie **Personalizacja → Na co dzień → Rozmiar pierścieni** zmienia ich średnicę względem dostępnego miejsca. Panel dobiera liczbę rzędów automatycznie.
+
+Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo do następnego utworu, w prawo do poprzedniego, a dotknięciem wstrzymaj lub wznów odtwarzanie. Suwak i panel dźwięku zachowują własne sterowanie.
