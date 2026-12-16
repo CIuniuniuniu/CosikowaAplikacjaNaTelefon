@@ -204,6 +204,7 @@ button{-webkit-tap-highlight-color:transparent}
  el('chooseTab').onchange=function(){select(this.value);};
  function fitTools(){
   el('musicTools').hidden=el('volume').hidden&&el('mute').hidden&&el('musicLock').hidden;
+  el('music').setAttribute('data-focus',el('musicTools').hidden&&el('viewTiles').hidden?'yes':'no');
  }
  Array.prototype.forEach.call(document.querySelectorAll('[data-show]'),function(input){
   var id=input.getAttribute('data-show'),storageKey='p4.visible.'+id;

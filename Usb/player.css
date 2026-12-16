@@ -234,3 +234,11 @@ header #dailyLock{margin-left:auto;color:var(--orbit)}
 #prefs input{vertical-align:middle;width:21px;height:21px;margin:0 8px 0 0;padding:0;accent-color:#b69afa}
 #prefs #donePrefs{float:right;padding:8px 14px;min-height:42px;margin:0;background:#c9b5ff;color:#160f22;border:0}
 #panel #musicTools[hidden]{display:none}
+@media(orientation:landscape) and (min-height:530px){
+ #panel #music[data-focus=yes]{padding:0 2%;height:calc(100vh - 116px);white-space:nowrap}
+ #panel #music[data-focus=yes]:before{display:inline-block;content:'';vertical-align:middle;height:100%}
+ #panel #music[data-focus=yes] #cover{width:44%;max-height:68vh;box-shadow:0 16px 38px rgba(0,0,0,.4)}
+ #panel #music[data-focus=yes] #track{width:54%;white-space:normal}
+ #panel #music[data-focus=yes] #title{font-size:5vw}
+ #panel #music[data-focus=yes] .orbitWave{height:20%;bottom:0}
+}
