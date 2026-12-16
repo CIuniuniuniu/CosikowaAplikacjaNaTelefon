@@ -41,13 +41,16 @@ function select(next){
   playbackMotion(false);
   if(next==='music'||next==='daily')dailyAccent(next==='music'&&!$('.art').hidden?$('.music').style.getPropertyValue('--album'):'');
  }
- mode=next;localStorage.usbMode=mode;
+ mode=next;localStorage.usbMode=mode;$('#compactViews').value=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
  document.body.dataset.view=mode;setTimeout(syncVoice,0);updateMini();refresh();
 }
 for(const [k,[,title]] of Object.entries(views)){
+ $('#compactViews').add(new Option(title,k));
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>{select(k);$('#settingsDlg').close()};$('#modeButtons').append(b);
 }
+$('#compactViews').onchange=function(){select(this.value);$('#settingsDlg').close();};
+$('#dailyLock').onclick=()=>act('lock');
 $('#settings').onclick=()=>$('#settingsDlg').showModal();
 all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let drawerMotion;

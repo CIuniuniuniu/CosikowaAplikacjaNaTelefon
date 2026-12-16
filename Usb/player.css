@@ -212,3 +212,25 @@ body[data-view=music] #sound,body[data-view=music] #settings,body[data-view=dail
 #panel #metrics strong{transition:color .6s}
 #panel #daily .level{border-radius:0 2px 2px 0}
 #daily .mini-note{background:#242036;color:#c5afff}
+
+/* The daily lock stays independent of the Spotify and Discord rows. */
+#dailyLock,#customize{background:transparent;color:#c7badf;padding:10px;min-height:44px;width:44px;border:0;margin:0}
+#dailyLock svg,#customize svg{display:block;width:24px;height:24px}
+#dailyLock{display:none}
+body[data-view=daily] #dailyLock:not([hidden]),#panel[data-tab-open=daily] #dailyLock:not([hidden]){display:block}
+header #dailyLock{margin-left:auto;color:var(--orbit)}
+[data-strip-side=right] body[data-view=daily] #clockStrip{right:64px}
+#compactViews,#prefs select{width:100%;padding:10px 12px;border-radius:12px;background:#1f1b30;border:1px solid #49425e;color:#eee9ff;font:inherit;min-height:44px}
+#modeButtons[hidden],#compactViews[hidden]{display:none}
+#panel{position:relative}
+#panel #customize,#panel #dailyLock{position:absolute;top:12px;z-index:3}
+#panel #customize{left:16px}
+#panel #dailyLock{right:16px}
+#panel #clockStrip{max-width:calc(100% - 100px)}
+#panel[data-tab-open=clock] nav{margin-left:48px}
+#prefs{position:absolute;top:62px;left:16px;width:330px;max-width:90%;z-index:5;text-align:left;background:#151320;border:1px solid #39334b;box-shadow:0 12px 38px #000;border-radius:20px;padding:18px;max-height:76vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#prefs h3{margin:12px 0;color:#cbb6ff;font-size:17px}
+#prefs label{display:block;min-height:44px;line-height:44px}
+#prefs input{vertical-align:middle;width:21px;height:21px;margin:0 8px 0 0;padding:0;accent-color:#b69afa}
+#prefs #donePrefs{float:right;padding:8px 14px;min-height:42px;margin:0;background:#c9b5ff;color:#160f22;border:0}
+#panel #musicTools[hidden]{display:none}

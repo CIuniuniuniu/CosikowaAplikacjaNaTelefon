@@ -103,6 +103,15 @@ async function loadApps(){
 renderTiles();loadApps();
 setInterval(()=>{if(!catalogReady||$('#personal').open)loadApps();},2500);
 
+toggleTile(dailyOptions,'Blokada komputera','dailyLock',$('#dailyLock'));
+const hideViews=$('#hideViews');
+hideViews.checked=design.hideViews===true;
+function applyViews(){
+ $('#modeButtons').hidden=hideViews.checked;
+ $('#compactViews').hidden=!hideViews.checked;
+}
+hideViews.onchange=()=>{design.hideViews=hideViews.checked;applyViews();saveDesign();};
+applyViews();
 const hideGear=$('#hideGear'),gear=$('#settings');
 hideGear.checked=design.hideGear===true;
 function applyGear(){gear.hidden=hideGear.checked;document.body.classList.toggle('clean-hud',hideGear.checked);}

@@ -72,8 +72,21 @@ button{-webkit-tap-highlight-color:transparent}
 </form>
 <div role="status" id="message"></div>
 <main id="panel" hidden>
+<button id="customize" aria-label="Ustawienia" aria-controls="prefs" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button><button id="dailyLock" data-action="lock" title="Zablokuj PC" aria-label="Zablokuj PC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></button>
+<div id="prefs" hidden>
+<button id="donePrefs">Gotowe</button>
+<h3>Widok</h3>
+<select id="chooseTab" aria-label="Wybierz widok"><option value="music">Muzyka</option><option value="daily">Na co dzień</option><option value="clock">Zegar</option><option value="discord">Discord</option></select>
+<label><input type="checkbox" data-show="viewTiles"> Kafelki widoków</label>
+<h3>Muzyka</h3>
+<label><input type="checkbox" data-show="volume"> Regulacja głośności</label>
+<label><input type="checkbox" data-show="mute"> Wyciszenie</label>
+<label><input type="checkbox" data-show="musicLock"> Blokada PC</label>
+<h3>Na co dzień</h3>
+<label><input type="checkbox" data-show="dailyLock"> Blokada PC</label>
+</div>
 <button id="clockStrip" aria-label="Zmień styl zegara"><time id="topTime"></time><span id="stripWeather"></span></button>
-<nav><button data-tab="music">Muzyka</button> <button data-tab="daily">Na co dzień</button> <button data-tab="clock">Zegar</button> <button data-tab="discord">Discord</button></nav>
+<nav id="viewTiles"><button data-tab="music">Muzyka</button> <button data-tab="daily">Na co dzień</button> <button data-tab="clock">Zegar</button> <button data-tab="discord">Discord</button></nav>
 <section id="music">
 <img id="cover" src="/icons/spotify.svg" alt="">
 <div id="track"><h1 id="title">Spotify</h1><p id="artist"></p>
@@ -81,9 +94,9 @@ button{-webkit-tap-highlight-color:transparent}
 <button data-action="media" data-value="play" id="play" aria-label="Odtwarzaj lub wstrzymaj">▶</button>
 <button data-action="media" data-value="next" aria-label="Następny">❯</button>
 <div hidden class="seekRow"><input type="range" min="0" max="10000" value="0" id="seek" aria-label="Pozycja utworu"><span id="progress"></span></div></div>
-<p><input id="volume" aria-label="Głośność" type="range" min="0" max="100">
+<p id="musicTools"><input id="volume" aria-label="Głośność" type="range" min="0" max="100">
 <button data-action="mute" class="quarter" id="mute">Wycisz</button>
-<button data-action="lock" class="quarter">Zablokuj PC</button></p>
+<button id="musicLock" data-action="lock" class="quarter">Zablokuj PC</button></p>
 </section>
 <section id="daily" hidden><div id="quick" hidden>
 <img id="quickArt" alt=""><span id="quickInfo"><b id="quickTitle"></b><small id="quickArtist"></small></span>
@@ -182,7 +195,31 @@ button{-webkit-tap-highlight-color:transparent}
  }
  var updatePlayer=spotifyPlayer(el('music'),el('cover'),el('progress'),action);
  addWave(el('quick'));
+ function preferences(open){
+  el('prefs').hidden=!open;
+  el('customize').setAttribute('aria-expanded',String(open));
+ }
+ el('customize').onclick=function(){preferences(el('prefs').hidden);};
+ el('donePrefs').onclick=function(){preferences(false);};
+ el('chooseTab').onchange=function(){select(this.value);};
+ function fitTools(){
+  el('musicTools').hidden=el('volume').hidden&&el('mute').hidden&&el('musicLock').hidden;
+ }
+ Array.prototype.forEach.call(document.querySelectorAll('[data-show]'),function(input){
+  var id=input.getAttribute('data-show'),storageKey='p4.visible.'+id;
+  input.checked=true;
+  try{input.checked=localStorage.getItem(storageKey)!=='false';}catch(ignore){}
+  el(id).hidden=!input.checked;
+  input.onchange=function(){
+   el(id).hidden=!input.checked;
+   fitTools();
+   try{localStorage.setItem(storageKey,String(input.checked));}catch(ignore){}
+  };
+ });
+ fitTools();
  function select(next){
+  preferences(false);
+  el('chooseTab').value=next;
   playbackMotion(false);
   tab=next;
   el('panel').setAttribute('data-tab-open',tab);
