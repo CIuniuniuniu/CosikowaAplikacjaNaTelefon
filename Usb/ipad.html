@@ -253,8 +253,8 @@ button{-webkit-tap-highlight-color:transparent}
  var icons=['brave','discord','spotify','leagueoflegends','folder','openai'];
  ['Brave','Discord','Spotify','League of Legends','Eksplorator','ChatGPT'].forEach(function(name,i){
   var button=document.createElement('button'),img=document.createElement('img');
-  if(i===1)button.className='discordLaunch';
   img.src='/icons/'+icons[i]+'.svg';
+  if(icons[i]!=='openai')albumShortcut(button,img);
   button.appendChild(img);button.appendChild(document.createTextNode(name));
   button.onclick=function(){action('launch',name);};
   el('apps').appendChild(button);

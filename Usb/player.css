@@ -292,7 +292,7 @@ body[data-view] #daily.arranged #voiceTile:has(.voiceActions[hidden]){display:no
 body[data-view] #daily.arranged #voiceTile .voiceActions{padding:0}
 body[data-view] #daily.arranged daily-board>daily-lane #smallFaces{flex:0 1 auto;margin-right:6vw}
 body[data-view] #daily.arranged daily-board>daily-lane #voiceTile button{width:12vw}
-body[data-view] #daily.arranged #voiceTile .voiceActions>img,#daily .discordLaunch img{background:var(--orbit);object-position:100px 100px;-webkit-mask:url(/icons/discord.svg) center/contain no-repeat;mask:url(/icons/discord.svg) center/contain no-repeat}
+body[data-view] #daily.arranged #voiceTile .voiceActions>img{background:var(--orbit);object-position:100px 100px;-webkit-mask:url(/icons/discord.svg) center/contain no-repeat;mask:url(/icons/discord.svg) center/contain no-repeat}
 body[data-view] #daily.arranged #voiceTile .voiceActions>img{height:23px}
 body[data-view] #daily.arranged #voiceTile button[aria-pressed=false]{background:var(--wash);border-color:var(--edge);color:var(--orbit)}
 body[data-view] #daily.arranged .quota{white-space:normal;overflow-wrap:anywhere}
@@ -321,7 +321,12 @@ body[data-view] #daily.arranged daily-columns .mini img{width:34px;height:34px}
 #panel daily-columns #quickInfo{width:32%}
 #panel daily-columns #controls button{font-size:14px;padding:8px 2px}
 #panel #daily #controls{padding:4px;border-radius:16px;background:#ffffff08}
-#panel #apps .discordLaunch img{object-position:100px 100px;background:#b69afa;-webkit-mask:url(/icons/discord.svg) center/contain no-repeat}
+#daily .albumShortcut{color:#b69afa;color:var(--orbit,#b69afa);transition:color .55s ease,background-color .55s ease,transform .15s}
+#daily .albumShortcut img{
+ background:currentColor;
+ -webkit-mask-position:center;-webkit-mask-repeat:no-repeat;-webkit-mask-size:contain;
+ mask-position:center;mask-repeat:no-repeat;mask-size:contain
+}
 #editLayout,#settingsDlg>button:last-child{width:100%;min-height:44px;background:#29233b;color:#e3dafb;border:1px solid #554672;padding:9px;margin:6px 0;border-radius:12px}
 #ringSize{width:min(35vw,230px)}
 .layoutEditor{position:fixed;inset:0;top:0;left:0;bottom:0;right:0;z-index:2000;display:flex;flex-direction:column;background:#08080f;color:#faf8ff;padding:12px 4vw;font:15px system-ui,-apple-system,sans-serif;overflow:auto;user-select:none;-webkit-user-select:none}

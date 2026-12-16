@@ -1,3 +1,14 @@
+// Only built-in shortcuts opt in. Keep their shape even in legacy WebKit.
+function albumShortcut(button, image) {
+    var style=image.style;
+    if (!('webkitMaskImage' in style || 'maskImage' in style)) return;
+    var mask='url("'+image.src+'")';
+    style.webkitMaskImage=mask;
+    style.maskImage=mask;
+    image.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    button.classList.add('albumShortcut');
+}
+
 // Quantize by hue so both shaded and bright pixels contribute to the same accent.
 function coverAccent(image) {
     var canvas = document.createElement('canvas');
@@ -120,8 +131,10 @@ function spotifyPlayer(container, artwork, times, send) {
             var elements=document.querySelectorAll('#panel nav .active,#quick .spotifyBars,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
             for(var i=0;i<elements.length;i++)elements[i].style.color=accent;
             // Safari 9 cannot resolve the --orbit custom property.
-            var tiles=document.querySelectorAll('#quick,#apps button,#metrics div,#apps .discordLaunch img');
+            var tiles=document.querySelectorAll('#quick,#apps button,#metrics div,#apps .albumShortcut img');
             for(var j=0;j<tiles.length;j++)tiles[j].style.backgroundColor=accent;
+            var labels=document.querySelectorAll('#apps .albumShortcut');
+            for(var k=0;k<labels.length;k++)labels[k].style.color=accent;
             document.getElementById('play').style.color = accent;
         }
     }
