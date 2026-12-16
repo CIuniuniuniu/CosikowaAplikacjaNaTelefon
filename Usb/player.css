@@ -153,21 +153,29 @@ body[data-playing=yes] #clockStrip[data-style=wave] i{animation:ripple 1.65s eas
 [data-music-layout=studio] .music .buttons button:active,#daily button:active{transform:scale(.94)}
 body[data-view=music] #sound,body[data-view=music] #settings,body[data-view=daily] #settings{color:var(--orbit)}
 #daily{--edge:color-mix(in srgb,var(--orbit) 21%,#101118);--wash:color-mix(in srgb,var(--orbit) 10%,#090910);gap:9px}
-#daily section,#daily .mini{border:1px solid var(--edge);border-radius:17px;background:linear-gradient(125deg,var(--wash),#0a0a11 84%)}
+/* Shared dark overlay keeps the artwork tint readable, including on Safari 9. */
+#daily section,#daily .mini,#daily .grid button,
+#panel #quick,#panel #apps button,#panel #metrics div{
+ background-color:#b69afa;
+ background-color:var(--orbit,#b69afa);
+ background-image:linear-gradient(103deg,rgba(8,7,12,.78),rgba(12,11,19,.97) 85%);
+ transition:background-color .55s ease,transform .15s
+}
+#daily section,#daily .mini{border:1px solid var(--edge);border-radius:17px}
 #daily section{padding:12px 14px;margin:0;min-width:0}
 #daily>div:not(.mini){gap:9px;min-width:0}
 #daily h3{color:#e8e7f2;font-size:14px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
 #daily h3:before{content:'';width:5px;height:12px;border-radius:4px;background:var(--orbit);box-shadow:0 0 10px var(--orbit)}
 #daily .quota{margin:0;color:#d4d1e2;line-height:1.35;font-variant-numeric:tabular-nums}
 #daily .mini,#quick{position:relative;overflow:hidden;isolation:isolate;z-index:0}
-#daily .mini{background:linear-gradient(103deg,color-mix(in srgb,var(--orbit) 22%,#08070c),#0c0b13 79%);padding:7px 14px}
+#daily .mini{padding:7px 14px}
 #daily .mini .orbitWave,#quick .orbitWave{height:92%;opacity:.48;bottom:-18%}
 #daily .mini img{height:46px;width:46px;border-radius:11px}
 #daily .mini .byline{color:#cbc5db}
 #daily .mini-buttons{justify-self:end;width:min(100%,240px);align-items:center}
 #daily .mini-buttons button{background:transparent;box-shadow:none;border:0;font-size:18px}
 #daily .mini-buttons [data-skip=play]{border-radius:50%;width:46px;height:46px;min-height:46px;justify-self:center}
-#daily .grid button{background:linear-gradient(145deg,#ffffff09,#ffffff03);border:1px solid #ffffff12;box-shadow:none;border-radius:12px;transition:transform .15s}
+#daily .grid button{border:1px solid var(--edge);box-shadow:none;border-radius:12px}
 #daily .grid button:active{border-color:var(--orbit);background:var(--wash)}
 #daily .meters .ring{--ink:color-mix(in srgb,var(--orbit) 60%,var(--tone));background:conic-gradient(var(--ink) var(--pct),#ffffff12 0)}
 #daily .meters .ring span{background:#101019}
@@ -184,14 +192,14 @@ body[data-view=music] #sound,body[data-view=music] #settings,body[data-view=dail
 }
 /* Legacy Safari uses literal fallbacks and inline artwork colours. */
 #panel #daily{display:block;padding:12px 0}
-#panel #quick{border-radius:18px;background:linear-gradient(115deg,#231e30,#0c0b12);padding:6px;margin:0 1% 7px;text-align:left}
+#panel #quick{border-radius:18px;padding:6px;margin:0 1% 7px;text-align:left}
 #quickArt{width:50px;height:50px;vertical-align:middle;border-radius:11px;margin:0 2%}
 #quickInfo{display:inline-block;width:49%;vertical-align:middle}
 #quickInfo>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #quickInfo small{margin-top:5px;color:#c5bfd5}
 #quick button{background:transparent;border:0;width:11%;min-height:48px;padding:4px;margin:0}
 #quick #quickPlay{border:2px solid currentColor;border-radius:50%;width:48px}
-#panel #apps button,#panel #metrics div{background:linear-gradient(135deg,#201d2d,#100f18);border:1px solid #302c40}
+#panel #apps button,#panel #metrics div{border:1px solid #302c40}
 #panel #metrics div{padding:12px 0 0;overflow:hidden;color:#ccc6df;font-size:15px}
 #metrics .level{display:block;margin-top:9px;height:4px;background:currentColor}
 #panel #quota{color:#cec9df;font-size:16px}
@@ -206,7 +214,6 @@ body[data-view=music] #sound,body[data-view=music] #settings,body[data-view=dail
  #daily .grid button{font-size:13px}
 }
 #settings svg{display:block;width:24px;height:24px}
-#panel #quick{transition:background-color .6s}
 #panel #quick button:disabled{opacity:.42}
 #panel #quick #quickPlay{font-size:17px}
 #panel #metrics strong{transition:color .6s}

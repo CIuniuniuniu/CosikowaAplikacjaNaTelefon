@@ -119,6 +119,9 @@ function spotifyPlayer(container, artwork, times, send) {
             strip.style.color = accent;
             var elements=document.querySelectorAll('#panel nav .active,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
             for(var i=0;i<elements.length;i++)elements[i].style.color=accent;
+            // Safari 9 cannot resolve the --orbit custom property.
+            var tiles=document.querySelectorAll('#quick,#apps button,#metrics div');
+            for(var j=0;j<tiles.length;j++)tiles[j].style.backgroundColor=accent;
             document.getElementById('play').style.color = accent;
         }
     }

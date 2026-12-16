@@ -296,6 +296,7 @@ button{-webkit-tap-highlight-color:transparent}
      var level=document.createElement('i');
      level.className='level';level.style.width=(s.metrics[i]||0)+'%';
      level.style.color=num.style.color=el('play').style.color||'#b69afa';
+     box.style.backgroundColor=num.style.color;
      box.appendChild(num);box.appendChild(level);el('metrics').appendChild(box);
     });
     write('quota',s.quota);
