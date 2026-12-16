@@ -130,3 +130,85 @@ body[data-view=discord]:has(#clockStrip:not([hidden])) #discordMode{padding-top:
  [data-music-layout=studio] .music .service{font-size:13px;color:var(--album)}
  [data-music-layout=studio] .albumGlow{opacity:.64}
 }
+
+/* Fala • the same light follows the track across both surfaces. */
+body{--orbit:#b69afa}
+.orbitWave{position:absolute;pointer-events:none;left:-9%;width:118%;bottom:-5%;height:28%;z-index:-1;
+ fill:none;stroke:currentColor;stroke-width:1;color:#b69afa;color:var(--orbit,#b69afa);opacity:.68}
+body[data-playing=yes] .orbitWave{animation:tide 12s ease-in-out infinite alternate}
+body[data-playing=yes] #clockStrip[data-style=wave] i{animation:ripple 1.65s ease-in-out infinite alternate}
+#clockStrip[data-style=wave] i:nth-child(even){animation-delay:-.9s}
+#clockStrip[data-style=wave] i:nth-child(3n){animation-delay:-1.35s}
+@keyframes tide{from{transform:translateX(-5%)}to{transform:translateX(6%)}}
+@keyframes ripple{from{transform:scaleY(.5)}to{transform:scaleY(1.15)}}
+@media(prefers-reduced-motion:reduce){
+ body[data-playing=yes] .orbitWave,body[data-playing=yes] #clockStrip[data-style=wave] i{animation:none}
+}
+.music .orbitWave{display:none}
+[data-music-layout=studio] .music .orbitWave{display:block}
+[data-music-layout=studio] .music{border:1px solid color-mix(in srgb,var(--orbit) 24%,#09090e)}
+[data-music-layout=studio] .music .art{box-shadow:0 10px 38px color-mix(in srgb,var(--orbit) 17%,#0007)}
+[data-music-layout=studio] .music .buttons .play,#daily .mini-buttons [data-skip=play]{
+ color:#0e0a17;background:var(--orbit);border:0;box-shadow:0 0 24px color-mix(in srgb,var(--orbit) 26%,transparent)}
+[data-music-layout=studio] .music .buttons button:active,#daily button:active{transform:scale(.94)}
+body[data-view=music] #sound,body[data-view=music] #settings,body[data-view=daily] #settings{color:var(--orbit)}
+#daily{--edge:color-mix(in srgb,var(--orbit) 21%,#101118);--wash:color-mix(in srgb,var(--orbit) 10%,#090910);gap:9px}
+#daily section,#daily .mini{border:1px solid var(--edge);border-radius:17px;background:linear-gradient(125deg,var(--wash),#0a0a11 84%)}
+#daily section{padding:12px 14px;margin:0;min-width:0}
+#daily>div:not(.mini){gap:9px;min-width:0}
+#daily h3{color:#e8e7f2;font-size:14px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+#daily h3:before{content:'';width:5px;height:12px;border-radius:4px;background:var(--orbit);box-shadow:0 0 10px var(--orbit)}
+#daily .quota{margin:0;color:#d4d1e2;line-height:1.35;font-variant-numeric:tabular-nums}
+#daily .mini,#quick{position:relative;overflow:hidden;isolation:isolate;z-index:0}
+#daily .mini{background:linear-gradient(103deg,color-mix(in srgb,var(--orbit) 22%,#08070c),#0c0b13 79%);padding:7px 14px}
+#daily .mini .orbitWave,#quick .orbitWave{height:92%;opacity:.48;bottom:-18%}
+#daily .mini img{height:46px;width:46px;border-radius:11px}
+#daily .mini .byline{color:#cbc5db}
+#daily .mini-buttons{justify-self:end;width:min(100%,240px);align-items:center}
+#daily .mini-buttons button{background:transparent;box-shadow:none;border:0;font-size:18px}
+#daily .mini-buttons [data-skip=play]{border-radius:50%;width:46px;height:46px;min-height:46px;justify-self:center}
+#daily .grid button{background:linear-gradient(145deg,#ffffff09,#ffffff03);border:1px solid #ffffff12;box-shadow:none;border-radius:12px;transition:transform .15s}
+#daily .grid button:active{border-color:var(--orbit);background:var(--wash)}
+#daily .meters .ring{--ink:color-mix(in srgb,var(--orbit) 60%,var(--tone));background:conic-gradient(var(--ink) var(--pct),#ffffff12 0)}
+#daily .meters .ring span{background:#101019}
+#daily .meters .ring small{color:var(--ink)}
+[data-meter-style=charts] #daily .meters .ring,[data-meter-style=charts] #daily .meters .ring span{background:#0d0c14}
+[data-meter-style=charts] #daily .meters svg{stroke:var(--ink)}
+@media(max-height:420px) and (orientation:landscape){
+ #daily section{padding:8px 10px}#daily h3{margin:0 0 5px;font-size:13px}
+ #daily .grid button{padding:4px;min-height:40px}
+ #daily .meters strong{font-size:clamp(14px,2.4vw,20px)}
+ #daily .quota{font-size:12px}
+ #daily .meters .ring{max-width:70px}
+ [data-meter-style=charts] #daily .meters .ring{max-width:100%}
+}
+/* Legacy Safari uses literal fallbacks and inline artwork colours. */
+#panel #daily{display:block;padding:12px 0}
+#panel #quick{border-radius:18px;background:linear-gradient(115deg,#231e30,#0c0b12);padding:6px;margin:0 1% 7px;text-align:left}
+#quickArt{width:50px;height:50px;vertical-align:middle;border-radius:11px;margin:0 2%}
+#quickInfo{display:inline-block;width:49%;vertical-align:middle}
+#quickInfo>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quickInfo small{margin-top:5px;color:#c5bfd5}
+#quick button{background:transparent;border:0;width:11%;min-height:48px;padding:4px;margin:0}
+#quick #quickPlay{border:2px solid currentColor;border-radius:50%;width:48px}
+#panel #apps button,#panel #metrics div{background:linear-gradient(135deg,#201d2d,#100f18);border:1px solid #302c40}
+#panel #metrics div{padding:12px 0 0;overflow:hidden;color:#ccc6df;font-size:15px}
+#metrics .level{display:block;margin-top:9px;height:4px;background:currentColor}
+#panel #quota{color:#cec9df;font-size:16px}
+#panel #music{background:#090810}
+#panel nav .active{background:#1d1928}
+#panel #cover{box-shadow:0 8px 30px #000}
+@media(orientation:portrait){#quickInfo{width:40%}}
+@media(max-height:420px) and (orientation:landscape){
+ #daily #voiceTile .voiceActions{padding:0 0 5px}
+ #daily .grid{gap:4px}
+ #daily .mini{padding-block:5px}
+ #daily .grid button{font-size:13px}
+}
+#settings svg{display:block;width:24px;height:24px}
+#panel #quick{transition:background-color .6s}
+#panel #quick button:disabled{opacity:.42}
+#panel #quick #quickPlay{font-size:17px}
+#panel #metrics strong{transition:color .6s}
+#panel #daily .level{border-radius:0 2px 2px 0}
+#daily .mini-note{background:#242036;color:#c5afff}

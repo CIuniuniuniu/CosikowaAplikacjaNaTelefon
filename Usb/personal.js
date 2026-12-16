@@ -144,7 +144,7 @@ async function drawStrip(){
  $('#stripWeather').textContent=fields[choice]||'';
 }
 setting(clockOptions,'Widoczność paska','stripVisible',[['off','Wyłączony'],['on','Włączony']],'on',v=>{strip.hidden=v==='off';drawStrip()});
-setting(clockOptions,'Wygląd zegara','stripStyle',[['lines','Linie'],['capsule','Kapsuła'],['wave','Fala'],['digital','Cyfrowy'],['bare','Minimalny'],['led','Segmentowy'],['glass','Szkło'],['deco','Art déco'],['serif','Szeryfowy'],['race','Sportowy']],'lines',v=>styleClock(strip,v));
+setting(clockOptions,'Wygląd zegara','stripStyle',[['lines','Linie'],['capsule','Kapsuła'],['wave','Fala'],['digital','Cyfrowy'],['bare','Minimalny'],['led','Segmentowy'],['glass','Szkło'],['deco','Art déco'],['serif','Szeryfowy'],['race','Sportowy']],'wave',v=>styleClock(strip,v));
 setting(clockOptions,'Kolor zegara','stripColor',[['auto','Z okładki Spotify'],['fixed','Jak w zegarze'],['white','Biały'],['mint','Miętowy'],['amber','Bursztynowy']],'auto',v=>attr('stripColor',v));
 setting(clockOptions,'Położenie paska','stripSide',[['center','Środek'],['left','Lewa'],['right','Prawa']],'center',v=>attr('stripSide',v));
 setting(clockOptions,'Rozmiar paska','stripSize',[['12','Mały'],['15','Średni'],['18','Duży'],['22','Bardzo duży']],'18',v=>css('--strip-size',v+'px'));

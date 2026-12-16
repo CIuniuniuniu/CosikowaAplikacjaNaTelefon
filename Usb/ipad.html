@@ -85,7 +85,12 @@ button{-webkit-tap-highlight-color:transparent}
 <button data-action="mute" class="quarter" id="mute">Wycisz</button>
 <button data-action="lock" class="quarter">Zablokuj PC</button></p>
 </section>
-<section id="daily" hidden><div id="metrics"></div><div id="apps"></div><p id="quota"></p></section>
+<section id="daily" hidden><div id="quick" hidden>
+<img id="quickArt" alt=""><span id="quickInfo"><b id="quickTitle"></b><small id="quickArtist"></small></span>
+<button data-action="media" data-value="prev" aria-label="Poprzedni">❮</button>
+<button data-action="media" data-value="play" id="quickPlay" aria-label="Odtwarzaj lub wstrzymaj">▶</button>
+<button data-action="media" data-value="next" aria-label="Następny">❯</button>
+</div><div id="metrics"></div><div id="apps"></div><p id="quota"></p></section>
 <section id="clock" hidden><div id="time"></div><div id="weather"></div></section>
 <section id="discord" hidden>
 <h1 id="room">Discord</h1><p id="people"></p>
@@ -105,8 +110,8 @@ button{-webkit-tap-highlight-color:transparent}
  function write(id,value){el(id).textContent=value||'';}
  var key='',tab='music',drag=false,coverId='',pending={},generation=0;
  var styles=['lines','capsule','wave','digital','bare','led','glass','deco','serif','race'];
- var styleIndex=0,weatherDue=0;
- try{styleIndex=Math.max(0,styles.indexOf(localStorage.ipadClockStyle));}catch(ignore){}
+ var styleIndex=2,weatherDue=0;
+ try{if(localStorage.ipadClockStyle)styleIndex=Math.max(0,styles.indexOf(localStorage.ipadClockStyle));}catch(ignore){}
  styleClock(el('clockStrip'),styles[styleIndex]);
  el('clockStrip').onclick=function(){
   styleIndex=(styleIndex+1)%styles.length;
@@ -176,7 +181,9 @@ button{-webkit-tap-highlight-color:transparent}
   });
  }
  var updatePlayer=spotifyPlayer(el('music'),el('cover'),el('progress'),action);
+ addWave(el('quick'));
  function select(next){
+  playbackMotion(false);
   tab=next;
   el('panel').setAttribute('data-tab-open',tab);
   el('clockStrip').hidden=tab==='clock';
@@ -186,6 +193,7 @@ button{-webkit-tap-highlight-color:transparent}
   for(var i=0;i<buttons.length;i++){
    var name=buttons[i].getAttribute('data-tab');
    buttons[i].className=name===tab?'active':'';
+   buttons[i].style.color=name===tab?el('play').style.color:'';
    el(name).hidden=name!==tab;
   }
   refresh();
@@ -215,11 +223,20 @@ button{-webkit-tap-highlight-color:transparent}
    request('/api/state/clock',false,function(s){write('stripWeather',s.temperature);});
   }
   var state='/api/state/'+tab;
-  if(tab==='music')state+='?compact=1&art='+encodeURIComponent(coverId);
-  if(tab!=='music')el('clockStrip').style.color='#72eda2';
-  if(tab!=='discord')request(state,false,function(s){
-   if(current!==tab||!key)return;
-   if(tab==='music'){
+  if(tab==='daily'||tab==='music'){
+   request('/api/state/music?compact=1&art='+encodeURIComponent(coverId),false,function(s){
+    if(current!==tab||!key)return;
+    el('quick').hidden=!(s.open||s.coverId||s.playing);
+    write('quickTitle',s.title||'Spotify');write('quickArtist',s.artist);
+    write('quickPlay',s.playing?'❚❚':'▶');
+    var keys=el('quick').querySelectorAll('button');
+    for(var n=0;n<keys.length;n++)keys[n].disabled=s[keys[n].getAttribute('data-value')]===false;
+    el('quickArt').hidden=!s.coverId;
+    if(s.cover)el('quickArt').src=s.cover;
+    updateTrack(s);
+   });
+  }else el('clockStrip').style.color='#b69afa';
+  function updateTrack(s){
     write('title',s.title||'Spotify');write('artist',s.artist);updatePlayer(s,!!s.coverId);
     el('play').className=s.playing?'pausedIcon':'';
     write('play',s.playing?'':'▶');
@@ -229,13 +246,19 @@ button{-webkit-tap-highlight-color:transparent}
     else if(!s.coverId&&coverId)el('cover').src='/icons/spotify.svg';
     coverId=s.coverId||'';
     if(!drag)el('volume').value=s.volume||0;
-   }else if(tab==='clock')write('weather','Nisko　'+s.outside+'　'+s.feels);
+  }
+  if(tab==='daily'||tab==='clock')request(state,false,function(s){
+   if(current!==tab||!key)return;
+   if(tab==='clock')write('weather','Nisko　'+s.outside+'　'+s.feels);
    else{
     el('metrics').innerHTML='';
     ['CPU','GPU','RAM','Dysk'].forEach(function(name,i){
      var box=document.createElement('div'),num=document.createElement('strong');
      box.textContent=name;num.textContent=s.metrics[i]==null?'—':Math.round(s.metrics[i])+'%';
-     box.appendChild(num);el('metrics').appendChild(box);
+     var level=document.createElement('i');
+     level.className='level';level.style.width=(s.metrics[i]||0)+'%';
+     level.style.color=num.style.color=el('play').style.color||'#b69afa';
+     box.appendChild(num);box.appendChild(level);el('metrics').appendChild(box);
     });
     write('quota',s.quota);
    }

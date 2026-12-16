@@ -73,6 +73,25 @@ function styleClock(strip, style) {
     }
 }
 
+// A quiet decorative wave. It follows playback, without recording audio.
+function addWave(parent) {
+    var ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('class','orbitWave');
+    svg.setAttribute('viewBox','0 0 800 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-hidden','true');
+    for(var i=0;i<9;i++){
+        var path=document.createElementNS(ns,'path');
+        path.setAttribute('d','M-10 '+(60+i*3)+' C170 '+(-60+i*13)+' 240 '+(155-i*6)+' 430 '+(52+i*3)+' S650 '+(10+i*12)+' 820 '+(60-i*5));
+        path.setAttribute('opacity',String(.32-i*.029));
+        svg.appendChild(path);
+    }
+    parent.appendChild(svg);
+}
+function playbackMotion(playing){
+    document.body.setAttribute('data-playing',playing?'yes':'no');
+}
+
 // Shared by the Android WebView and Safari 9.
 function spotifyPlayer(container, artwork, times, send) {
     'use strict';
@@ -80,20 +99,26 @@ function spotifyPlayer(container, artwork, times, send) {
     var glow = document.createElement('span');
     glow.className = 'albumGlow';
     container.insertBefore(glow, container.firstChild);
+    addWave(container);
     var track = '', duration = 0, dragging = false, holdUntil = 0;
-    var accent = '#8ce9a8';
+    var accent = '#b69afa';
 
     function paint() {
         var end = slider.value / 100 + '%';
         slider.style.backgroundImage = 'linear-gradient(to right,' + accent + ' ' + end + ',#47505b ' + end + ')';
     }
     function setAccent(color) {
-        accent = color || '#8ce9a8';
+        accent = color || '#b69afa';
         container.style.setProperty('--album',accent);
         var strip = document.getElementById('clockStrip');
-        strip.style.setProperty('--art-color',color);
+        if(document.body.getAttribute('data-view')==='music'||container.id==='music') {
+            strip.style.setProperty('--art-color',accent);
+            document.body.style.setProperty('--orbit',accent);
+        }
         if (container.id==='music') {
-            strip.style.color = color || '#72eda2';
+            strip.style.color = accent;
+            var elements=document.querySelectorAll('#panel nav .active,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
+            for(var i=0;i<elements.length;i++)elements[i].style.color=accent;
             document.getElementById('play').style.color = accent;
         }
     }
@@ -143,6 +168,7 @@ function spotifyPlayer(container, artwork, times, send) {
     };
     slider.ontouchcancel = slider.onpointercancel = slider.onblur = function(){dragging=false;};
     return function(state, hasCover) {
+        playbackMotion(state.playing);
         if (!hasCover) setAccent('');
         glow.hidden = !hasCover;
         glow.style.animationPlayState = state.playing ? 'running' : 'paused';

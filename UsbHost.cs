@@ -110,6 +110,8 @@ public partial class Main
                     var level = AudioLevel.Read();
                     return Results.Json(new {
                         title = Track.Text, artist = Artist.Text, playing = Play.Content.Equals("\uE769"),
+                        open = session != null || SpotifyProcessRunning(),
+                        play = session != null && Play.IsEnabled, prev = Prev.IsEnabled, next = Next.IsEnabled,
                         coverId = ipadCoverId, cover = context.Request.Query["art"] == ipadCoverId ? null : ipadCover,
                         trackId, canSeek, trackSeconds,
                         progress = Timeline.Visibility == Visibility.Visible ? (double?)Progress.Value : null,

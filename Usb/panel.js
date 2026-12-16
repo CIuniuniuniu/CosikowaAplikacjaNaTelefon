@@ -28,11 +28,18 @@ async function act(type,value=''){
 }
 const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],discord:['discordMode','Discord']};
 let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
+function dailyAccent(color){
+ const accent=color||'#b69afa';
+ document.body.style.setProperty('--orbit',accent);
+ $('#clockStrip').style.setProperty('--art-color',accent);
+}
+addWave($('#daily .mini'));
 function select(next){
  if(mode!==next){
   $('#clockVoice').hidden=true;
   $('#clockStrip').style.removeProperty('--art-color');
-  if(next==='music'&&!$('.art').hidden)$('#clockStrip').style.setProperty('--art-color',$('.music').style.getPropertyValue('--album'));
+  playbackMotion(false);
+  if(next==='music'||next==='daily')dailyAccent(next==='music'&&!$('.art').hidden?$('.music').style.getPropertyValue('--album'):'');
  }
  mode=next;localStorage.usbMode=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
@@ -108,7 +115,7 @@ async function updateMini(){
  const bar=mode==='daily'?$('#daily .mini'):$('#clockMode .mini');
  for(const item of all('.mini'))if(!wanted || item!==bar)item.hidden=true;
  if(!wanted){
-  if(mode==='daily')$('#clockStrip').style.removeProperty('--art-color');
+  if(mode==='daily'){dailyAccent('');playbackMotion(false);}
   miniBusy=false;return;
  }
  bar.querySelector('.mini-buttons').hidden=mode==='clock' && !$('#clockSkip').checked;
@@ -118,12 +125,14 @@ async function updateMini(){
   bar.hidden=mode==='daily'?!song.open:!song.playing;
   if(mode==='daily'){
    const cached=bar.style.getPropertyValue('--album');
-   $('#clockStrip').style.setProperty('--art-color',song.cover&&song.open?cached:'');
+   dailyAccent(song.cover&&song.open?cached:'');
+   playbackMotion(song.open&&song.playing);
   }
   if(bar.hidden)return;
   const image=bar.querySelector('img');image.hidden=!song.cover;
   bar.querySelector('.mini-note').hidden=!!song.cover;
-  if(song.cover && image.getAttribute('src')!==song.cover)image.src=song.cover;
+  if(!song.cover)image.removeAttribute('src');
+  else if(image.getAttribute('src')!==song.cover)image.src=song.cover;
   if(mode==='daily'){
    bar.querySelector('.byline').textContent=[song.artist,song.album].filter(Boolean).join(' · ');
    const toggle=bar.querySelector('[data-skip="play"]');
@@ -162,10 +171,10 @@ async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wak
 document.addEventListener('visibilitychange',keepAwake);keepAwake();
 
 $('#daily .mini img').onload=function(){
- if(this.hidden || mode!=='daily')return;
+ if(this.hidden)return;
  const color=coverAccent(this);
  this.closest('.mini').style.setProperty('--album',color);
- $('#clockStrip').style.setProperty('--art-color',color);
+ if(mode==='daily'&&!this.closest('.mini').hidden)dailyAccent(color);
 };
 $('#pairDiscord').onclick=async()=>{
  if(await act('pair-discord'))$('#pairDiscord').textContent='Dokończ w oknie na komputerze';
