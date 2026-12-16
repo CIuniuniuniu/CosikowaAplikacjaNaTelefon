@@ -9,6 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup><PackageReference Include="System.Management" Version="8.0.0"/></ItemGroup>
+  <ItemGroup><PackageReference Include="NAudio.Wasapi" Version="2.2.1"/></ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     <Content Include="WindowsUSB/*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>

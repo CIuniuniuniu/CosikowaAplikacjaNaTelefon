@@ -41,3 +41,9 @@ Pobierz [START-IPAD.exe](https://raw.githubusercontent.com/CIuniuniuniu/Cosikowa
 4. Pozostaw okno panelu otwarte. Nowy kod odłącza poprzednią kartę, a zamknięcie okna na komputerze kończy udostępnianie.
 
 Starsze Safari automatycznie dostaje uproszczone widoki muzyki, statystyk i skrótów, zegara oraz rozmowy Discord. Pełna personalizacja wymaga nowszego Safari.
+
+### Wizualizator Spotify
+
+Wybierz **Ustawienia → Personalizacja → Na co dzień → Wizualizator Spotify** i włącz pasek muzyki. W uproszczonej wersji iPada przełącznik znajduje się bezpośrednio w ustawieniach w sekcji „Na co dzień”. Opcja jest domyślnie wyłączona i zapisywana lokalnie.
+
+Słupki pokazują historię poziomu dźwięku sesji aplikacji Spotify.exe bieżącego użytkownika Windows. Panel odczytuje tylko poziomy szczytowe sesji przez Windows Core Audio (NAudio). Nie używa mikrofonu ani pomiaru całego wyjścia. Spotify w przeglądarce i odtwarzanie na innym urządzeniu przez Spotify Connect nie generują słupków. Podczas ciszy, po pauzie lub przy braku miejsca słupki znikają.

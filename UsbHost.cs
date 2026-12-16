@@ -54,6 +54,8 @@ public partial class Main
             await next(ctx);
         });
         var root=AppContext.BaseDirectory;
+        var spotifyMeter = new SpotifyMeter();
+        app.MapGet("/api/spotify-levels", () => Results.Json(spotifyMeter.Read(app.Lifetime.ApplicationStopping)));
         IResult Page(string name) => Results.File(Path.Combine(root,"Usb",name),"text/html; charset=utf-8");
         app.MapGet("/", () => Page(ipad == null ? "index.html" : "ipad.html"));
         if (ipad != null)

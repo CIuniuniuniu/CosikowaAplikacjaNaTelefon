@@ -39,6 +39,13 @@ setting(dailyOptions,'Położenie aplikacji','appSide',[['right','Po prawej'],['
 for(const [id,parent] of [['dailyMusic',dailyOptions],['clockMusic',clockOptions],['clockSkip',clockOptions],['clockDiscord',clockOptions]]){
  const row=$('#'+id).closest('label');parent.append(row);row.hidden=false;
 }
+const visualizer=make('label'),barsSwitch=make('input');
+visualizer.className='pref';
+barsSwitch.type='checkbox';barsSwitch.id='spotifyBars';
+visualizer.append(barsSwitch,document.createTextNode('Wizualizator Spotify'));
+$('#dailyMusic').closest('label').after(visualizer);
+spotifyBars($('#daily .mini'),$('#daily .song-info'),$('#daily .mini-buttons'),barsSwitch,()=>key);
+
 function toggleTile(parent,title,key,target){
  const row=make('label');row.className='pref';const input=make('input');input.type='checkbox';input.checked=design[key]!==false;
  function apply(){target.hidden=!input.checked;}

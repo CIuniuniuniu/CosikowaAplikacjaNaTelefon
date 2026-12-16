@@ -117,7 +117,7 @@ function spotifyPlayer(container, artwork, times, send) {
         }
         if (container.id==='music') {
             strip.style.color = accent;
-            var elements=document.querySelectorAll('#panel nav .active,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
+            var elements=document.querySelectorAll('#panel nav .active,#quick .spotifyBars,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
             for(var i=0;i<elements.length;i++)elements[i].style.color=accent;
             // Safari 9 cannot resolve the --orbit custom property.
             var tiles=document.querySelectorAll('#quick,#apps button,#metrics div');
@@ -188,4 +188,88 @@ function spotifyPlayer(container, artwork, times, send) {
         times.textContent = state.times || '';
         paint();
     };
+}
+
+// Both WebView and legacy Safari use the same timeline of Spotify session peaks.
+function spotifyBars(row, info, controls, checkbox, token) {
+    var bars=document.createElement('span'), running=false, pending=null, timer=0, count=0;
+    bars.className='spotifyBars';
+    bars.setAttribute('aria-hidden','true');
+    bars.hidden=true;
+    row.appendChild(bars);
+    try { checkbox.checked=localStorage.getItem('p4.spotifyBars')==='on'; } catch(ignore){}
+    function layout(){
+        if (!row.offsetWidth) return false;
+        var rect=row.getBoundingClientRect(), end=controls.getBoundingClientRect();
+        if (end.top<info.getBoundingClientRect().bottom && end.left>info.getBoundingClientRect().left) {
+            var right=info.getBoundingClientRect().left, range=document.createRange();
+            for(var i=0;i<info.children.length;i++){
+                var text=info.children[i];
+                range.selectNodeContents(text);
+                right=Math.max(right,Math.min(text.getBoundingClientRect().right,range.getBoundingClientRect().right));
+            }
+            var width=Math.floor(end.left-right-36);
+            if(width<62)return false;
+            bars.style.width=width+'px';
+            bars.style.left=Math.ceil(right-rect.left+18)+'px';
+            bars.style.top=Math.round(end.top+end.height/2-rect.top-1)+'px';
+            var n=Math.min(48,Math.floor(width/5));
+            if(n!==count){
+                count=n;
+                bars.textContent='';
+                for(var j=0;j<count;j++)bars.appendChild(document.createElement('i'));
+            }
+            return true;
+        }
+        return false;
+    }
+    function draw(values){
+        var max=0;
+        for(var i=0;i<count;i++){
+            var level=values[values.length-count+i]||0;
+            max=Math.max(max,level);
+            var style=bars.children[i].style;
+            style.webkitTransform=style.transform='scaleY('+Math.max(.07,level/100)+')';
+        }
+        bars.hidden=max===0;
+    }
+    function tick(){
+        if(!running||pending)return;
+        var xhr=pending=new XMLHttpRequest();
+        xhr.open('GET','/api/spotify-levels',true);
+        xhr.setRequestHeader('Authorization','Bearer '+token());
+        xhr.timeout=1500;
+        xhr.onloadend=function(){
+            if(pending!==xhr)return;
+            pending=null;
+            var data=null;
+            if(xhr.status===200)try{data=JSON.parse(xhr.responseText);}catch(ignore){}
+            if(Array.isArray(data))draw(data);else bars.hidden=true;
+            timer=setTimeout(tick,data?95:1700);
+        };
+        xhr.send();
+    }
+    function sync(){
+        var show=checkbox.checked && !document.hidden && document.body.getAttribute('data-playing')==='yes' && layout();
+        if(row.id==='quick')bars.style.color=document.getElementById('play').style.color;
+        if(show===running)return;
+        running=show;
+        if(show)tick();
+        else{
+            clearTimeout(timer);
+            var old=pending;pending=null;
+            if(old)old.abort();
+            bars.hidden=true;
+        }
+    }
+    checkbox.onchange=function(){
+        try{localStorage.setItem('p4.spotifyBars',checkbox.checked?'on':'off');}catch(ignore){}
+        sync();
+    };
+    document.addEventListener('visibilitychange',sync);
+    window.addEventListener('resize',sync);
+    new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-playing']});
+    new MutationObserver(sync).observe(info,{childList:true,subtree:true,characterData:true});
+    new MutationObserver(sync).observe(row,{attributes:true,attributeFilter:['hidden']});
+    sync();
 }

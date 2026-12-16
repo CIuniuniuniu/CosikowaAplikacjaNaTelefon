@@ -83,6 +83,7 @@ button{-webkit-tap-highlight-color:transparent}
 <label><input type="checkbox" data-show="mute"> Wyciszenie</label>
 <label><input type="checkbox" data-show="musicLock"> Blokada PC</label>
 <h3>Na co dzień</h3>
+<label><input type="checkbox" id="spotifyBars"> Wizualizator Spotify</label>
 <label><input type="checkbox" data-show="dailyLock"> Blokada PC</label>
 </div>
 <button id="clockStrip" aria-label="Zmień styl zegara"><time id="topTime"></time><span id="stripWeather"></span></button>
@@ -195,6 +196,7 @@ button{-webkit-tap-highlight-color:transparent}
  }
  var updatePlayer=spotifyPlayer(el('music'),el('cover'),el('progress'),action);
  addWave(el('quick'));
+ spotifyBars(el('quick'),el('quickInfo'),el('quick').querySelector('button'),el('spotifyBars'),function(){return key;});
  function preferences(open){
   el('prefs').hidden=!open;
   el('customize').setAttribute('aria-expanded',String(open));

@@ -249,3 +249,17 @@ header #dailyLock{margin-left:auto;color:var(--orbit)}
  #panel #music[data-focus=yes] #title{font-size:5vw}
  #panel #music[data-focus=yes] .orbitWave{height:20%;bottom:0}
 }
+
+.spotifyBars{
+ position:absolute;display:-webkit-flex;display:flex;align-items:center;-webkit-align-items:center;
+ justify-content:space-around;-webkit-justify-content:space-around;
+ height:38px;margin-top:-19px;pointer-events:none;color:#b69afa;color:var(--orbit,#b69afa)
+}
+.spotifyBars[hidden]{display:none}
+.spotifyBars i{
+ display:block;width:3px;height:100%;border-radius:6px;background:currentColor;
+ box-shadow:0 0 7px currentColor;opacity:.82;
+ -webkit-transition:-webkit-transform .12s linear;transition:transform .12s linear
+}
+.spotifyBars i:nth-child(-n+2),.spotifyBars i:nth-last-child(-n+2){opacity:.42}
+@media(prefers-reduced-motion:reduce){.spotifyBars i{transition:none}}
