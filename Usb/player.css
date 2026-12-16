@@ -31,3 +31,102 @@
 #times,#progress{white-space:nowrap;font-variant-numeric:tabular-nums}
 #track .seekRow{margin-top:12px}
 #progress{display:block;color:#e0e6ea;font-size:16px}
+
+/* The upper clock uses the selected clock font and the current artwork accent. */
+#clockStrip{
+    color:var(--art-color,var(--clock-color,#72eda2));
+    background:transparent;border:0;box-shadow:none;
+    top:5px;line-height:1.15;padding:6px 15px;
+    align-items:center;gap:.55em;letter-spacing:.015em;
+    text-shadow:0 0 16px currentColor;transition:color .65s ease;
+}
+#clockStrip time{font-weight:600;letter-spacing:.015em}
+#clockStrip #stripWeather{color:#dce1ea;font:500 .78em system-ui,sans-serif;text-shadow:none}
+#clockStrip .pulse{display:none}
+#clockStrip[data-style=lines] .pulse{
+    display:inline-block;flex:none;width:7vw;height:1px;
+    background:linear-gradient(to right,transparent,currentColor);
+}
+#clockStrip .pulse:last-child{transform:rotate(180deg)}
+#clockStrip[data-style=capsule]{
+    border-radius:100px;border:1px solid currentColor;
+    padding:5px 20px;background:#090c10;
+    box-shadow:inset 0 0 14px rgba(255,255,255,.07);
+}
+#clockStrip[data-style=wave] time{font:italic 1.15em Georgia,serif}
+#clockStrip[data-style=wave] .pulse{display:inline-block;white-space:nowrap;line-height:1}
+.pulse i{display:inline-block;width:2px;height:.24em;margin:0 1px;vertical-align:middle;border-radius:4px;background:currentColor}
+.pulse i:nth-child(2),.pulse i:nth-child(6){height:.48em}
+.pulse i:nth-child(3){height:.75em}
+.pulse i:nth-child(4){height:.42em}
+.pulse i:nth-child(5){height:1em}
+#clockStrip[data-style=digital] time{font:600 1em Menlo,Consolas,monospace;letter-spacing:.06em;position:relative}
+#clockStrip[data-style=digital] time:after{content:"";position:absolute;left:15%;right:15%;bottom:-4px;height:2px;background:currentColor;box-shadow:0 0 9px currentColor}
+#clockStrip[data-style=bare]{text-shadow:none}
+[data-strip-color=fixed] #clockStrip{color:var(--clock-color)}
+[data-strip-color=white] #clockStrip{color:#fafafa}
+[data-strip-color=mint] #clockStrip{color:#80ffd2}
+[data-strip-color=amber] #clockStrip{color:#ffc270}
+body[data-view=discord]:has(#clockStrip:not([hidden])) #discordMode{padding-top:38px}
+#panel #clockStrip{
+    display:block;margin:0 auto 6px;min-height:44px;
+    font:26px Helvetica,sans-serif;color:#72eda2;
+}
+#panel #clockStrip>*{vertical-align:middle;margin:0 7px}
+#panel #stripWeather:empty{display:none}
+#panel #clockStrip[data-style=capsule]{padding:4px 16px}
+#panel nav button{border:0;background:transparent;color:#9ca8b6;min-height:44px;padding:10px 4px;margin:0}
+#panel nav .active{color:#fff;background:#1a222d;border-radius:14px}
+#panel #play{background:#0b0f14;border:2px solid currentColor;border-radius:50%;width:66px;height:66px;min-height:0}
+#track button:not(#play){background:transparent;border:0;font-size:26px}
+#track #title{font-size:4vw;letter-spacing:-.04em}
+#music #cover{border-radius:16px;box-shadow:0 12px 26px rgba(0,0,0,.32)}
+#music #artist{margin:8px 0 22px}
+#music p:last-child{margin-bottom:0}
+#music .quarter{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+#music #volume{margin-right:14px}
+#clockStrip[data-style=led] time{font:700 1em monospace;letter-spacing:0}
+.ledDigit{position:relative;display:inline-block;width:.58em;height:1em;margin:0 .06em;vertical-align:-.1em;-webkit-transform:skewX(-8deg);transform:skewX(-8deg)}
+.ledDigit i{position:absolute;background:currentColor;border-radius:.06em;box-shadow:0 0 .32em currentColor}
+.ledDigit .a,.ledDigit .d,.ledDigit .g{height:.1em;left:.07em;right:.07em}
+.ledDigit .a{top:0}.ledDigit .d{bottom:0}.ledDigit .g{top:.45em}
+.ledDigit .b,.ledDigit .c,.ledDigit .e,.ledDigit .f{width:.1em;height:.39em}
+.ledDigit .b,.ledDigit .f{top:.06em}.ledDigit .c,.ledDigit .e{bottom:.06em}
+.ledDigit .b,.ledDigit .c{right:0}.ledDigit .e,.ledDigit .f{left:0}
+#clockStrip[data-style=glass]{background:linear-gradient(165deg,rgba(255,255,255,.18),rgba(255,255,255,.035) 50%,rgba(255,255,255,.09));border-radius:50px;border:1px solid rgba(255,255,255,.24);padding:4px 1em;box-shadow:inset 0 1px 5px rgba(255,255,255,.2)}
+#clockStrip[data-style=glass] #stripWeather{border-left:1px solid currentColor;padding-left:.7em}
+#clockStrip[data-style=serif] time,#clockStrip[data-style=deco] time{font:1.15em Georgia,serif;letter-spacing:.065em}
+#clockStrip[data-style=serif] time{font-style:italic}
+#clockStrip[data-style=serif] .pulse,#clockStrip[data-style=deco] .pulse{display:inline-block;width:4vw;height:1px;background:currentColor}
+#clockStrip:not([data-style=wave]) .pulse i{display:none}
+#clockStrip[data-style=deco] .pulse{height:.33em;background:none;border:solid currentColor;border-width:1px 1px 0 0;box-shadow:4px -3px 0 -2px currentColor}
+#clockStrip[data-style=deco] .pulse:last-child{transform:scaleX(-1)}
+#clockStrip[data-style=race] time{font:italic 900 1.15em 'Arial Black',Helvetica,sans-serif;letter-spacing:-.03em;transform:skewX(-8deg)}
+#clockStrip[data-style=race] .pulse{display:inline-block;width:5px;height:.8em;background:currentColor;box-shadow:-8px 0 currentColor,-16px 0 currentColor;transform:skewX(-30deg)}
+#clockStrip[data-style=race] .pulse:last-child{transform:skewX(-30deg) scaleX(-1)}
+@media (min-width:571px){
+ [data-music-layout=studio] .music{
+    grid-template-columns:minmax(0,39%) minmax(0,1fr);
+    gap:0 6%;padding:clamp(12px,3vw,44px);
+    background:#050609;border-color:transparent;border-radius:22px
+ }
+ [data-music-layout=studio] .music .row{display:contents}
+ [data-music-layout=studio] .music .row>div:last-child{grid-column:2;grid-row:1;align-self:end;min-width:0}
+ [data-music-layout=studio] .music .art,[data-music-layout=studio] .music .disc{
+    grid-column:1;grid-row:1/4;align-self:center;justify-self:center;
+    width:min(100%,66dvh);max-height:66dvh;object-fit:contain;border-radius:6%;box-shadow:0 14px 28px #0006
+ }
+ [data-music-layout=studio] .music .progress{grid-column:2;grid-row:2;align-self:center}
+ [data-music-layout=studio] .music .buttons{grid-column:2;grid-row:3;align-self:start;align-items:center}
+ [data-music-layout=studio] .music .buttons button{background:transparent;box-shadow:none;border:0;font-size:23px}
+ [data-music-layout=studio] .music .buttons .play{
+    justify-self:center;color:var(--album);width:max(var(--music-key,48px),min(17vh,84px));aspect-ratio:1;
+    border-radius:50%;border:2px solid currentColor;box-shadow:0 0 22px color-mix(in srgb,currentColor 28%,transparent);
+    padding:0;background:#080b10
+ }
+ [data-music-layout=studio] .music h2,[data-music-layout=studio] .music p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ [data-music-layout=studio] .music h2{font-size:clamp(24px,min(5vw,11vh),72px)}
+ [data-music-layout=studio] .music p{font-size:clamp(16px,2.2vw,28px)}
+ [data-music-layout=studio] .music .service{font-size:13px;color:var(--album)}
+ [data-music-layout=studio] .albumGlow{opacity:.64}
+}

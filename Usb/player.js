@@ -1,3 +1,78 @@
+// Quantize by hue so both shaded and bright pixels contribute to the same accent.
+function coverAccent(image) {
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 36;
+    var context = canvas.getContext('2d');
+    var pixels;
+    try {
+        context.drawImage(image, 0, 0, 36, 36);
+        pixels = context.getImageData(0, 0, 36, 36).data;
+    } catch (ignore) { return ''; }
+    var buckets = [], best = null;
+    for (var i = 0; i < pixels.length; i += 4) {
+        var r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+        var hi = Math.max(r,g,b), lo = Math.min(r,g,b), spread = hi-lo;
+        if (pixels[i+3] < 128 || hi < 27 || spread < 16) continue;
+        var hue = hi===r ? (g-b)/spread : hi===g ? 2+(b-r)/spread : 4+(r-g)/spread;
+        var index = (Math.round(hue*4)+24)%24;
+        var bucket = buckets[index] || (buckets[index] = [0,0,0,0]);
+        var weight = Math.sqrt(spread) * spread / hi;
+        bucket[0] += r * weight;
+        bucket[1] += g * weight;
+        bucket[2] += b * weight;
+        bucket[3] += weight;
+        if (!best || bucket[3] > best[3]) best = bucket;
+    }
+    if (!best || best[3] < 65) return 'rgb(225,231,236)';
+    var rgb = best.slice(0,3);
+    var peak = Math.max.apply(null,rgb);
+    rgb = rgb.map(function(v){return 244*v/peak;});
+    // Raise the brightness of deep blues and reds on black without shifting hue.
+    var light = .2126*rgb[0] + .7152*rgb[1] + .0722*rgb[2];
+    var lift = Math.max(.09,(155-light)/(255-light));
+    return 'rgb('+rgb.map(function(v){return Math.round(v+(255-v)*lift);}).join(',')+')';
+}
+
+function clockDigits(strip, stamp) {
+    var time = strip.querySelector('time');
+    if (time.getAttribute('datetime')===stamp && time.getAttribute('data-face')===strip.getAttribute('data-style')) return;
+    time.setAttribute('datetime',stamp);
+    time.setAttribute('aria-label',stamp);
+    time.setAttribute('data-face',strip.getAttribute('data-style'));
+    time.textContent = stamp;
+    if (strip.getAttribute('data-style')!=='led') return;
+    var segments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+    time.textContent='';
+    for (var i=0;i<stamp.length;i++){
+        var c=stamp.charAt(i),digit=document.createElement('span');
+        if (c===':')digit.textContent=c;
+        else {
+            digit.className='ledDigit';
+            var lit=segments[Number(c)] || '';
+            for (var j=0;j<lit.length;j++){
+                var bar=document.createElement('i');
+                bar.className=lit.charAt(j);
+                digit.appendChild(bar);
+            }
+        }
+        time.appendChild(digit);
+    }
+}
+
+function styleClock(strip, style) {
+    strip.setAttribute('data-style',style);
+    var time=strip.querySelector('time');
+    clockDigits(strip,time.getAttribute('datetime')||time.textContent);
+    if (strip.querySelector('.pulse')) return;
+    for (var side=0;side<2;side++) {
+        var pulse=document.createElement('span');
+        pulse.className='pulse';
+        pulse.setAttribute('aria-hidden','true');
+        for (var i=0;i<7;i++)pulse.appendChild(document.createElement('i'));
+        strip.insertBefore(pulse,side===0?strip.firstChild:null);
+    }
+}
+
 // Shared by the Android WebView and Safari 9.
 function spotifyPlayer(container, artwork, times, send) {
     'use strict';
@@ -12,7 +87,18 @@ function spotifyPlayer(container, artwork, times, send) {
         var end = slider.value / 100 + '%';
         slider.style.backgroundImage = 'linear-gradient(to right,' + accent + ' ' + end + ',#47505b ' + end + ')';
     }
+    function setAccent(color) {
+        accent = color || '#8ce9a8';
+        container.style.setProperty('--album',accent);
+        var strip = document.getElementById('clockStrip');
+        strip.style.setProperty('--art-color',color);
+        if (container.id==='music') {
+            strip.style.color = color || '#72eda2';
+            document.getElementById('play').style.color = accent;
+        }
+    }
     function palette() {
+        if (artwork.hidden || artwork.getAttribute('src')==='/icons/spotify.svg') return;
         var canvas = document.createElement('canvas');
         canvas.width = canvas.height = 12;
         var ctx = canvas.getContext('2d');
@@ -35,11 +121,12 @@ function spotifyPlayer(container, artwork, times, send) {
             return rgb.map(function(v){return Math.round(v * scale + 30);}).join(',');
         }
         var a = tint(colors[0]), b = tint(colors[1]);
-        accent = 'rgb(' + a + ')';
+        setAccent(coverAccent(artwork));
         glow.style.backgroundImage = 'radial-gradient(ellipse at 30% 35%,rgba('+a+',.46),transparent 52%),radial-gradient(ellipse at 76% 75%,rgba('+b+',.38),transparent 48%)';
         paint();
     }
     artwork.addEventListener('load', palette);
+    artwork.addEventListener('error',function(){setAccent('');glow.hidden=true;});
     function clock(seconds) {
         var n = Math.floor(seconds);
         return Math.floor(n/60) + ':' + ('0' + n%60).slice(-2);
@@ -56,6 +143,7 @@ function spotifyPlayer(container, artwork, times, send) {
     };
     slider.ontouchcancel = slider.onpointercancel = slider.onblur = function(){dragging=false;};
     return function(state, hasCover) {
+        if (!hasCover) setAccent('');
         glow.hidden = !hasCover;
         glow.style.animationPlayState = state.playing ? 'running' : 'paused';
         if (state.trackId !== track) {

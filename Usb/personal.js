@@ -30,7 +30,7 @@ for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Z
 $('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();loadApps();};
 const attr=(key,value)=>document.documentElement.dataset[key]=value;
 const css=(key,value)=>document.documentElement.style.setProperty(key,value);
-setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'classic',v=>attr('musicLayout',v));
+setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['studio','Studio'],['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'studio',v=>attr('musicLayout',v));
 setting(musicOptions,'Szerokość paska postępu','progressWidth',[['100','Cała szerokość'],['75','Trzy czwarte'],['50','Połowa']],'100',v=>css('--progress-width',v+'%'));
 setting(musicOptions,'Wysokość przycisków','musicKeys',[['48','Standardowa'],['62','Duża'],['74','Bardzo duża']],'48',v=>css('--music-key',v+'px'));
 setting(dailyOptions,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
@@ -143,9 +143,11 @@ async function drawStrip(){
  const fields={none:'',outside:stripData.temperature,feels:stripData.feels,condition:stripData.condition,all:[stripData.condition,stripData.temperature,stripData.feels].filter(Boolean).join(' · ')};
  $('#stripWeather').textContent=fields[choice]||'';
 }
-setting(clockOptions,'Widoczność paska','stripVisible',[['off','Wyłączony'],['on','Włączony']],'off',v=>{strip.hidden=v==='off';drawStrip()});
+setting(clockOptions,'Widoczność paska','stripVisible',[['off','Wyłączony'],['on','Włączony']],'on',v=>{strip.hidden=v==='off';drawStrip()});
+setting(clockOptions,'Wygląd zegara','stripStyle',[['lines','Linie'],['capsule','Kapsuła'],['wave','Fala'],['digital','Cyfrowy'],['bare','Minimalny'],['led','Segmentowy'],['glass','Szkło'],['deco','Art déco'],['serif','Szeryfowy'],['race','Sportowy']],'lines',v=>styleClock(strip,v));
+setting(clockOptions,'Kolor zegara','stripColor',[['auto','Z okładki Spotify'],['fixed','Jak w zegarze'],['white','Biały'],['mint','Miętowy'],['amber','Bursztynowy']],'auto',v=>attr('stripColor',v));
 setting(clockOptions,'Położenie paska','stripSide',[['center','Środek'],['left','Lewa'],['right','Prawa']],'center',v=>attr('stripSide',v));
-setting(clockOptions,'Rozmiar paska','stripSize',[['12','Mały'],['15','Średni'],['18','Duży']],'15',v=>css('--strip-size',v+'px'));
+setting(clockOptions,'Rozmiar paska','stripSize',[['12','Mały'],['15','Średni'],['18','Duży'],['22','Bardzo duży']],'18',v=>css('--strip-size',v+'px'));
 setting(clockOptions,'Pogoda w pasku','stripWeather',[['none','Bez pogody'],['outside','Na zewnątrz'],['feels','Odczuwalna'],['condition','Warunki i opady'],['all','Wszystkie']],'outside',drawStrip);
 setInterval(drawStrip,2000);
 document.documentElement.dataset.panelReady='yes';

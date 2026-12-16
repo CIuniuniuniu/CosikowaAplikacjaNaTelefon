@@ -72,6 +72,7 @@ button{-webkit-tap-highlight-color:transparent}
 </form>
 <div role="status" id="message"></div>
 <main id="panel" hidden>
+<button id="clockStrip" aria-label="Zmień styl zegara"><time id="topTime"></time><span id="stripWeather"></span></button>
 <nav><button data-tab="music">Muzyka</button> <button data-tab="daily">Na co dzień</button> <button data-tab="clock">Zegar</button> <button data-tab="discord">Discord</button></nav>
 <section id="music">
 <img id="cover" src="/icons/spotify.svg" alt="">
@@ -103,6 +104,15 @@ button{-webkit-tap-highlight-color:transparent}
  function el(id){return document.getElementById(id);}
  function write(id,value){el(id).textContent=value||'';}
  var key='',tab='music',drag=false,coverId='',pending={},generation=0;
+ var styles=['lines','capsule','wave','digital','bare','led','glass','deco','serif','race'];
+ var styleIndex=0,weatherDue=0;
+ try{styleIndex=Math.max(0,styles.indexOf(localStorage.ipadClockStyle));}catch(ignore){}
+ styleClock(el('clockStrip'),styles[styleIndex]);
+ el('clockStrip').onclick=function(){
+  styleIndex=(styleIndex+1)%styles.length;
+  styleClock(this,styles[styleIndex]);
+  try{localStorage.ipadClockStyle=styles[styleIndex];}catch(ignore){}
+ };
  var oldSafari=/iPad.*OS 9_/.test(navigator.userAgent);
  try{key=sessionStorage.usbKey||'';}catch(ignore){}
  function login(){
@@ -168,6 +178,8 @@ button{-webkit-tap-highlight-color:transparent}
  var updatePlayer=spotifyPlayer(el('music'),el('cover'),el('progress'),action);
  function select(next){
   tab=next;
+  el('panel').setAttribute('data-tab-open',tab);
+  el('clockStrip').hidden=tab==='clock';
   write('message','');
   el('controls').hidden=true;
   var buttons=document.querySelectorAll('[data-tab]');
@@ -198,8 +210,13 @@ button{-webkit-tap-highlight-color:transparent}
  function refresh(){
   if(!key||document.hidden)return;
   var current=tab;
+  if(tab!=='clock'&&Date.now()>weatherDue){
+   weatherDue=Date.now()+60000;
+   request('/api/state/clock',false,function(s){write('stripWeather',s.temperature);});
+  }
   var state='/api/state/'+tab;
   if(tab==='music')state+='?compact=1&art='+encodeURIComponent(coverId);
+  if(tab!=='music')el('clockStrip').style.color='#72eda2';
   if(tab!=='discord')request(state,false,function(s){
    if(current!==tab||!key)return;
    if(tab==='music'){
@@ -208,6 +225,7 @@ button{-webkit-tap-highlight-color:transparent}
     write('play',s.playing?'':'▶');
     write('mute',s.muted?'Włącz dźwięk':'Wycisz');
     if(s.cover)el('cover').src=s.cover;
+    else if(s.coverId&&coverId===s.coverId)el('clockStrip').style.color=el('play').style.color;
     else if(!s.coverId&&coverId)el('cover').src='/icons/spotify.svg';
     coverId=s.coverId||'';
     if(!drag)el('volume').value=s.volume||0;
@@ -241,7 +259,9 @@ button{-webkit-tap-highlight-color:transparent}
  }
  function clock(){
   var d=new Date();
-  write('time',('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2));
+  var stamp=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+  write('time',stamp);
+  clockDigits(el('clockStrip'),stamp);
  }
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('pageshow',function(){clock();refresh();});

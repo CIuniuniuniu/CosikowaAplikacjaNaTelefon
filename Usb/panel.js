@@ -29,7 +29,11 @@ async function act(type,value=''){
 const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],discord:['discordMode','Discord']};
 let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
 function select(next){
- if(mode!==next)$('#clockVoice').hidden=true;
+ if(mode!==next){
+  $('#clockVoice').hidden=true;
+  $('#clockStrip').style.removeProperty('--art-color');
+  if(next==='music'&&!$('.art').hidden)$('#clockStrip').style.setProperty('--art-color',$('.music').style.getPropertyValue('--album'));
+ }
  mode=next;localStorage.usbMode=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
  document.body.dataset.view=mode;setTimeout(syncVoice,0);updateMini();refresh();
@@ -103,12 +107,19 @@ async function updateMini(){
  const wanted=mode==='daily' && $('#dailyMusic').checked || mode==='clock' && $('#clockMusic').checked;
  const bar=mode==='daily'?$('#daily .mini'):$('#clockMode .mini');
  for(const item of all('.mini'))if(!wanted || item!==bar)item.hidden=true;
- if(!wanted){miniBusy=false;return;}
+ if(!wanted){
+  if(mode==='daily')$('#clockStrip').style.removeProperty('--art-color');
+  miniBusy=false;return;
+ }
  bar.querySelector('.mini-buttons').hidden=mode==='clock' && !$('#clockSkip').checked;
  try{
   miniBusy=true;const song=await api('state/mini');
   if(request!==miniRequest)return;
   bar.hidden=mode==='daily'?!song.open:!song.playing;
+  if(mode==='daily'){
+   const cached=bar.style.getPropertyValue('--album');
+   $('#clockStrip').style.setProperty('--art-color',song.cover&&song.open?cached:'');
+  }
   if(bar.hidden)return;
   const image=bar.querySelector('img');image.hidden=!song.cover;
   bar.querySelector('.mini-note').hidden=!!song.cover;
@@ -134,7 +145,7 @@ async function refresh(){
  if(mode==='music'){
  $('.music h2').textContent=s.title;$('.music p').textContent=s.artist;const art=$('.art');
  if(s.cover && art.getAttribute('src')!==s.cover)art.src=s.cover;
- if(!s.cover)document.body.style.removeProperty('--album');
+ if(!s.cover)art.removeAttribute('src');
  art.hidden=!s.cover;$('.disc').hidden=!!s.cover;
  [s.prev,s.play,s.next].forEach((ok,i)=>transport[i].disabled=!ok);
  transport[1].textContent=s.playing?'❚❚':'▶';transport[1].setAttribute('aria-label',s.playing?'Pauza':'Wznów');
@@ -144,27 +155,18 @@ async function refresh(){
  else{$('#degrees').textContent=s.outside;$('#feels').textContent=s.feels;}
  }catch(e){online=false;notice.textContent='Połączenie USB · '+e.message;}finally{polling=false;}
 }
-function clock(){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('header time').textContent=$('#big').textContent=t;}
+function clock(){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});clockDigits($('#clockStrip'),t);$('#big').textContent=t;}
 clock();select(mode);setInterval(clock,1000);setInterval(()=>{refresh();if(!miniBusy)updateMini();},2000);
 let wake;
 async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wake=navigator.wakeLock && await navigator.wakeLock.request('screen');}catch{}}
 document.addEventListener('visibilitychange',keepAwake);keepAwake();
 
-function colorFromArt(){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
- const ctx=canvas.getContext('2d');ctx.drawImage(this,0,0,32,32);
- const pixels=ctx.getImageData(0,0,32,32).data,bins=new Map();
- for(let i=0;i<pixels.length;i+=4){
-  const rgb=[pixels[i],pixels[i+1],pixels[i+2]],max=Math.max(...rgb),min=Math.min(...rgb);
-  if(pixels[i+3]<128||max<35||max-min<20)continue;
-  const key=rgb.map(v=>v>>6).join('-'),b=bins.get(key)||[0,0,0,0];
-  b[0]++;rgb.forEach((v,j)=>b[j+1]+=v);bins.set(key,b);
- }
- const top=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];
- (this.closest('.mini')||document.body).style.setProperty('--album',top?'rgb('+top.slice(1).map(v=>Math.round(v/top[0])).join(',')+')':'#44d62c');
+$('#daily .mini img').onload=function(){
+ if(this.hidden || mode!=='daily')return;
+ const color=coverAccent(this);
+ this.closest('.mini').style.setProperty('--album',color);
+ $('#clockStrip').style.setProperty('--art-color',color);
 };
-
-$('.art').onload=colorFromArt;$('#daily .mini img').onload=colorFromArt;
 $('#pairDiscord').onclick=async()=>{
  if(await act('pair-discord'))$('#pairDiscord').textContent='Dokończ w oknie na komputerze';
 };
