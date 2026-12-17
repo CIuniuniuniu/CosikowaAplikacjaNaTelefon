@@ -59,3 +59,7 @@ Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo 
 ## Studio na telefonie i iPadzie
 
 [Monitoring, mikser, lokalny asystent AI i kreator własnych paneli](docs/Studio.md)
+
+## Wiadomości na telefonie
+
+[Messenger na Androidzie, prywatność i wyciszenie banerów w Brave](docs/Messenger.md)

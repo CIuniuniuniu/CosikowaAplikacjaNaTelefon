@@ -27,4 +27,4 @@ jobs:
           api-level: 30
           arch: x86_64
           disable-animations: true
-          script: bash packaging/tests/android-usb.sh
+          script: bash packaging/tests/android-usb.sh && bash packaging/tests/inbox-fixture.sh

@@ -547,3 +547,5 @@ body[data-view] #daily.arranged .mini.wideWave[data-align=right],#panel #quick.w
  .trackFill{transition:none}
  .trackValue{text-overflow:ellipsis}.trackText{display:inline}
 }
+#personal #messengerSetup{width:100%;text-align:left;background:var(--light);color:var(--orbit);margin:7px 0}
+#personal #messengerSetup:after{content:'›';float:right}

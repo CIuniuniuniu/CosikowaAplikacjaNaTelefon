@@ -1,0 +1,45 @@
+package pl.pulpit4.panel;
+
+import android.app.*;
+import android.graphics.*;
+import android.graphics.drawable.Icon;
+import android.os.*;
+import android.service.notification.StatusBarNotification;
+import android.view.*;
+import android.widget.*;
+
+// Isolated, unsigned-by-production fixture. Never requests notification access.
+public final class InboxFixture extends Activity {
+    void post(String pkg,Notification n){
+        MessengerListener.receive(this,new StatusBarNotification(pkg,pkg,1,null,10000,0,0,n,android.os.Process.myUserHandle(),System.currentTimeMillis()));
+    }
+    void check(boolean ok){if(!ok)throw new AssertionError("Inbox fixture failed");}
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        FrameLayout root=new FrameLayout(this);
+        setContentView(root);
+        getSharedPreferences("inbox",0).edit().putString("mode","off").apply();
+        Notification simple=new Notification.Builder(this,"test").setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle("Ola").setContentText("Będę za chwilę").build();
+        post(MessengerListener.APP,simple);check(MessengerListener.entries.isEmpty());
+        getSharedPreferences("inbox",0).edit().putString("mode","auto").apply();
+        post("other.app",simple);check(MessengerListener.entries.isEmpty());
+        post(MessengerListener.APP,simple);post(MessengerListener.APP,simple);
+        check(MessengerListener.entries.size()==1);
+        Bitmap face=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+        face.eraseColor(Color.rgb(38,142,163));
+        Person sender=new Person.Builder().setName("Kuba").setIcon(Icon.createWithBitmap(face)).build();
+        Notification.MessagingStyle chat=new Notification.MessagingStyle(new Person.Builder().setName("Ja").build())
+            .addMessage("Gramy dzisiaj?",System.currentTimeMillis()+1,sender);
+        Notification n=new Notification.Builder(this,"test").setSmallIcon(android.R.drawable.ic_dialog_email).setStyle(chat).build();
+        post(MessengerListener.APP,n);
+        check(MessengerListener.entries.size()==2);
+        check(MessengerListener.entries.get(0).picture!=null);
+        check(MessengerListener.entries.get(0).sender.equals("Kuba"));
+        Inbox inbox=new Inbox(this,null,root);
+        inbox.draw();
+        View card=root.getChildAt(0);
+        card.setLayoutParams(new FrameLayout.LayoutParams(-1,-1));
+        card.setVisibility(View.VISIBLE);
+    }
+}

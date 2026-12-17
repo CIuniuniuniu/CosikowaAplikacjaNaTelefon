@@ -125,15 +125,23 @@ try {
                 if ($stopSignal.WaitOne(1500)) { break }
                 continue
             }
-            # Both released WebViews load the same UI and accept the same session extra.
+            # Version 3 adds the optional, phone-only Messenger tile.
             $packages = & $adb -d shell pm list packages --user current pl.pulpit4.panel
             if ($LASTEXITCODE -ne 0) {
                 $packages = & $adb -d shell pm list packages pl.pulpit4.panel
                 if ($LASTEXITCODE -ne 0) { throw 'Android nie udostepnil listy aplikacji. Odblokuj telefon i ponow start.' }
             }
-            if (!(($packages -join " ") -match '(?:^|\s)package:pl\.pulpit4\.panel(?:\s|$)')) {
+            $present = ($packages -join " ") -match '(?:^|\s)package:pl\.pulpit4\.panel(?:\s|$)'
+            $update = $false
+            if ($present) {
+                $detail = (& $adb -d shell dumpsys package pl.pulpit4.panel) -join ' '
+                if ($LASTEXITCODE -eq 0 -and $detail -match '\bversionCode=(\d+)') {
+                    $update = [long]$Matches[1] -lt 3
+                }
+            }
+            if (!$present -or $update) {
                 $apk = Join-Path $PSScriptRoot 'Pulpit4.apk'
-                Write-PanelStatus 'Pierwsza instalacja na telefonie. Sprawdz, czy Android pyta o zgode.'
+                Write-PanelStatus 'Instalacja lub aktualizacja panelu. Sprawdz, czy Android pyta o zgode.'
                 $installResult = & {
                     $ErrorActionPreference = 'Continue'
                     $output = & $adb -d install --no-streaming -r $apk 2>&1
@@ -150,7 +158,9 @@ try {
                         'UPDATE_INCOMPATIBLE' { 'Zainstalowana aplikacja ma inny podpis.'; break }
                         default { 'Instalacja na Androidzie nie powiodla sie.' }
                     }
-                    throw "$hint ADB: $reason"
+                    if (!$present) { throw "$hint ADB: $reason" }
+                    Write-PanelStatus "$hint ADB: $reason. Uruchamiam dotychczasowa wersje."
+
                 }
             }
             $before = Get-PanelConfirmation

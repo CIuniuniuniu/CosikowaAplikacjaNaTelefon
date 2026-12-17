@@ -233,3 +233,17 @@ scale.onchange=saveDesign;scaleRow.append(scale,percent);meterPrefs.querySelecto
 new ResizeObserver(fitMeters).observe(meters);
 new MutationObserver(fitMeters).observe(meters,{attributes:true,attributeFilter:['hidden'],subtree:true});
 new MutationObserver(fitMeters).observe(document.documentElement,{attributes:true,attributeFilter:['data-meter-style']});
+
+// The native Android layer owns the entire inbox. Only geometry leaves this page.
+if(/\bPulpit4Native\/3\b/.test(navigator.userAgent)){
+ const configureInbox=make('button','Messenger · powiadomienia');
+ configureInbox.id='messengerSetup';
+ configureInbox.onclick=()=>{location.href='pulpit4://messenger';};
+ meterPrefs.append(configureInbox,make('small','Wiadomości zastępują włączone wskaźniki na 20 sekund lub na stałe. Dostęp ustawiasz w Androidzie.'));
+ window.p4InboxRect=()=>{
+  if(document.hidden||mode!=='daily'||statsTile.hidden||document.querySelector('dialog[open],.layoutEditor,#studio:not([hidden])'))return null;
+  const r=statsTile.getBoundingClientRect();
+  if(!r.width||!r.height||r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1)return null;
+  return [r.left/innerWidth,r.top/innerHeight,r.width/innerWidth,r.height/innerHeight];
+ };
+}
