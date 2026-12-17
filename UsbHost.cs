@@ -54,6 +54,7 @@ public partial class Main
             await next(ctx);
         });
         var root=AppContext.BaseDirectory;
+        Studio.Map(app);
         var spotifyMeter = new SpotifyMeter();
         app.MapGet("/api/spotify-levels", () => Results.Json(spotifyMeter.Read(app.Lifetime.ApplicationStopping)));
         IResult Page(string name) => Results.File(Path.Combine(root,"Usb",name),"text/html; charset=utf-8");
@@ -66,7 +67,7 @@ public partial class Main
             });
             app.MapGet("/panel", () => Page("index.html"));
         }
-        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css"}){
+        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css","studio.js","studio.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }
         foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})

@@ -1,0 +1,101 @@
+#studio{position:fixed;inset:0;top:0;bottom:0;left:0;right:0;z-index:10000;display:flex;flex-direction:column;box-sizing:border-box;background:radial-gradient(ellipse at 12% 0%,#201d34,transparent 58%),#090a11;text-align:left;color:#f4f3fc;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--st:#b7a0ff;color-scheme:dark;isolation:isolate}
+#studio[data-theme=ocean]{--st:#5de4cd;background:radial-gradient(ellipse at 15% 0%,#103334,transparent 68%),#080f15}
+#studio[data-theme=sun]{--st:#ffc27a;background:linear-gradient(130deg,#302013,#0f0c10)}
+#studio[data-theme=ice]{--st:#90caff;background:linear-gradient(130deg,#162d43,#090f19)}
+#studio[data-theme=rose]{--st:#ff93b9;background:linear-gradient(130deg,#33182a,#110c17)}
+#studio[hidden],#studio [hidden]{display:none!important}
+#studio *{box-sizing:border-box}
+#studio button,#studio select,#studio input,#studio textarea{font:inherit;font-size:14px;min-width:0;min-height:38px;height:auto;padding:7px 12px;color:#edebfa;background:#222331;border:1px solid #39394b;border-radius:11px;width:auto;margin:0;box-shadow:none}
+#studio button{cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#studio button:active{transform:scale(.96)}
+#studio button:disabled{opacity:.55}
+#studio button[aria-pressed=true],#studio button.stPrimary{background:#b7a0ff;background:var(--st);color:#110f1c;font-weight:650;border-color:transparent}
+#studio small{font-size:12px;color:#aeaec4}
+#studio p{font-size:14px;line-height:1.55;color:#d4d3e2;margin:8px 0}
+.stHeader,.stBar,.stRange,.stRow,.stEdit,.stName,.stOpt,.stNav,.stPrompts{display:flex;align-items:center}
+.stHeader{flex:none;padding:8px 14px;border-bottom:1px solid #ffffff14}
+.stNav{overflow:auto;min-width:0}
+#studio .stNav button{margin-right:5px;background:transparent;border-color:transparent;color:#cacadc}
+#studio .stNav button[aria-pressed=true]{color:#111120;background:#b7a0ff;background:var(--st)}
+#studio .stLive{margin-left:auto;white-space:nowrap;letter-spacing:1px;color:#71debf;font-variant-numeric:tabular-nums}
+.stLive:not(:empty):before{content:'●';font-size:10px;margin-right:6px}
+#studio .stClose{font-size:24px;line-height:1;width:40px;padding:5px;margin-left:12px}
+.stBody{padding:10px 14px;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.stError:not(:empty){padding:6px 16px;color:#ffbaa8}
+.stBar{justify-content:space-between;margin-bottom:8px}
+.stBar>b{font-size:19px;letter-spacing:-.4px}
+.stMetrics,.stWidgets,.stMix,.stAI{display:flex;flex-wrap:wrap;margin:-4px}
+.stMetric,.stChannel,.stAside,.stChat,.stShare{border:1px solid #ffffff18;background:linear-gradient(130deg,#ffffff09,transparent),#131420;border-radius:16px;min-width:0}
+.stMetric{padding:10px 13px;position:relative;overflow:hidden;height:clamp(112px,28vh,175px);height:min(28vh,175px);min-height:110px}
+.stMetrics>.stMetric{margin:4px;width:calc(20% - 8px)}
+.stName{color:#d8d8e6;font-size:14px;white-space:nowrap}
+.stName span{margin-right:7px;font-size:18px;line-height:22px}
+.stName b{overflow:hidden;text-overflow:ellipsis}
+.stNumber{display:inline-block;font-size:clamp(24px,6.6vh,42px);font-size:min(6.6vh,42px);line-height:1.2;letter-spacing:-1px;margin:6px 5px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+.stMetric canvas{position:absolute;bottom:0;left:0;width:100%;height:34%;pointer-events:none}
+.emptyMetric .stNumber{color:#7c7c97}
+.stRows{padding:8px 2px}
+.stRow{border-bottom:1px solid #ffffff14;min-height:36px;font-size:14px}
+.stRow small{width:37%;padding-right:7px}
+.stRow b{margin-left:auto;text-align:right;color:#bbc1ff}
+.stChannel{width:calc(50% - 8px);margin:4px;padding:10px 14px}
+.stChannel .stBar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stChannel .stBar>div{min-width:0;overflow-wrap:anywhere;padding-right:6px}
+#studio .stChannel button[aria-pressed=true]{background:#ff96ab}
+#studio .stRange input{width:100%;padding:0;accent-color:#b7a0ff;background:none;min-height:32px}
+.stRange b{min-width:52px;text-align:right}
+.stPeak{height:3px;background:#282938;border-radius:5px;overflow:hidden}
+.stPeak div{height:100%;background:#6ee4be;transition:width .25s}
+.stAI{height:calc(100% + 8px);min-height:276px}
+.stAside,.stChat{margin:4px;padding:14px;overflow:auto}
+.stAside{width:30%}
+.stAside>b{display:block;color:#bba6ff}
+.stAside>b:not(:first-child){margin-top:16px}
+#studio .stOpt{font-size:13px;margin-top:12px}
+#studio .stOpt input{margin-right:8px;width:20px;min-height:20px;accent-color:#b7a0ff;flex:none}
+.stChat{flex:1;display:flex;flex-direction:column}
+.stChat .stBar:last-child{margin:0}
+.stLog{flex:1;min-height:48px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.stQ,.stA{width:fit-content;max-width:92%;padding:8px 12px;border-radius:13px;margin:4px 0}
+.stQ{background:#40355e;margin-left:auto}
+.stA{background:#222532}
+.stPrompts{overflow:auto;flex:none;padding:6px 0}
+#studio .stPrompts button{margin-right:6px;font-size:12px;min-height:32px;color:#d0bdff}
+#studio .stChat textarea{flex:1;margin-right:6px;height:44px;resize:none}
+#studio .stChat select{max-width:65%}
+.stTools{justify-content:flex-start;flex-wrap:wrap}
+#studio .stTools>*{margin:0 6px 4px 0;max-width:30%}
+#studio .stTools .stPrimary{margin-left:auto}
+.stHint{display:block;margin-bottom:8px}
+.stWidget{padding:4px;min-width:0}
+.stWidget .stMetric{height:clamp(112px,32vh,200px);background:linear-gradient(125deg,#ffffff0f,#ffffff03),#0e111aaa}
+.stSize1{width:25%}.stSize2{width:50%}.stSize4{width:100%}
+.stText{margin-top:12px;overflow:auto;max-height:68%;overflow-wrap:anywhere}
+.stEdit{justify-content:space-between;margin-bottom:4px}
+#studio .stEdit>*{width:24%;padding:2px;text-align:center}
+#studio .stEdit .stGrip{font-size:22px;touch-action:none;cursor:grab}
+#studio .stRemove{color:#ffabb6}
+.stGhost{position:fixed;pointer-events:none;opacity:.8;transform:rotate(3deg);z-index:4}
+.stDrop{outline:2px solid #b7a0ff;border-radius:18px}
+.stShare{padding:12px;margin-bottom:12px}
+#studio .stShare textarea{display:block;width:100%;margin:8px 0}
+#prefs #studioOpen{display:block;width:100%;margin-top:9px;color:inherit}
+@media(max-width:730px){
+ .stBody,.stHeader{padding:6px 8px}
+ #studio .stNav button{font-size:13px;padding:6px 9px}
+ .stMetric{padding:7px}.stName{font-size:12px}
+ .stName span{margin-right:4px}
+ .stAside,.stChat{padding:8px}
+}
+@media(max-width:570px){
+ .stMetrics>.stMetric,.stSize1{width:calc(50% - 8px)}
+ .stSize2,.stChannel,.stAside,.stChat{width:100%}
+ .stAI{height:auto}.stChat{min-width:96%;height:380px}
+ .stLive{display:none}.stHeader{justify-content:space-between}
+ #studio .stNav button{font-size:12px;padding:4px 6px}
+ #studio .stTools>*{max-width:45%;padding:5px}
+}
+.stMetric{height:125px;height:clamp(110px,28vh,175px)}
+.stMetric .stNumber{font-size:30px;font-size:clamp(24px,6.6vh,42px)}
+.stMetric .stName{font-variant-emoji:text}
+@media(min-width:730px){.stMetric .stName{letter-spacing:.1px}}

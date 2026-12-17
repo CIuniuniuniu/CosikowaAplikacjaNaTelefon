@@ -55,3 +55,7 @@ Otwórz **Ustawienia → Edytuj układ kafelków**. Przeciągnij kafelek do jedn
 Na telefonie **Personalizacja → Na co dzień → Rozmiar pierścieni** zmienia ich średnicę względem dostępnego miejsca. Panel dobiera liczbę rzędów automatycznie.
 
 Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo do następnego utworu, w prawo do poprzedniego, a dotknięciem wstrzymaj lub wznów odtwarzanie. Suwak i panel dźwięku zachowują własne sterowanie.
+
+## Studio na telefonie i iPadzie
+
+[Monitoring, mikser, lokalny asystent AI i kreator własnych paneli](docs/Studio.md)

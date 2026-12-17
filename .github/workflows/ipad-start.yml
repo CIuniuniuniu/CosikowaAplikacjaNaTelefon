@@ -53,5 +53,17 @@ jobs:
           $client.Headers.Clear()
           $client.Headers['Authorization'] = "Bearer $token"
           $null = $client.DownloadString("$address/api/ready")
+          $sample = $client.DownloadString("$address/api/studio") | ConvertFrom-Json
+          if ($sample.metrics.Count -ne 4 -or $null -eq $sample.sensors) { throw 'Incorrect hardware snapshot' }
+          foreach ($endpoint in 'models','mixer') {
+            if (!$client.DownloadString("$address/api/$endpoint").StartsWith('[')) { throw "Bad $endpoint response" }
+          }
+          $client.Headers['Content-Type'] = 'application/json'
+          try {
+            $null = $client.UploadString("$address/api/mixer",'POST','{"id":"invalid","volume":120,"muted":false}')
+            throw 'Invalid volume accepted'
+          } catch [System.Net.WebException] {
+            if ($_.Exception.Response.StatusCode -ne 400) { throw }
+          }
           $null = $hostApp.CloseMainWindow()
           if (!$hostApp.WaitForExit(10000)) { throw 'Panel did not close' }

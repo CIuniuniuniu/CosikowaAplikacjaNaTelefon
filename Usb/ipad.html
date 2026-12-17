@@ -118,7 +118,7 @@ button{-webkit-tap-highlight-color:transparent}
 <button data-action="discord" data-value="leave" id="leave">Rozłącz</button>
 </div>
 </main>
-<script src="/player.js"></script>
+<link rel="stylesheet" href="/studio.css"><script src="/studio.js"></script><script src="/player.js"></script>
 <script>
 (function(){
  'use strict';
@@ -137,6 +137,7 @@ button{-webkit-tap-highlight-color:transparent}
  var oldSafari=/iPad.*OS 9_/.test(navigator.userAgent);
  try{key=sessionStorage.usbKey||'';}catch(ignore){}
  function login(){
+  if(el('studioExit'))el('studioExit').click();
   generation++;
   key='';
   try{sessionStorage.removeItem('usbKey');}catch(ignore){}
@@ -204,6 +205,7 @@ button{-webkit-tap-highlight-color:transparent}
   el('customize').setAttribute('aria-expanded',String(open));
  }
  el('customize').onclick=function(){preferences(el('prefs').hidden);};
+ mountStudio(el('prefs'),function(){return key;},function(){preferences(false);});
  el('donePrefs').onclick=function(){preferences(false);};
  el('chooseTab').onchange=function(){select(this.value);};
  function fitTools(){
