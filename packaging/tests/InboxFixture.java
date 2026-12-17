@@ -39,6 +39,20 @@ public final class InboxFixture extends Activity {
         Inbox inbox=new Inbox(this,null,root);
         inbox.draw();
         View card=root.getChildAt(0);
+        float scale=getResources().getDisplayMetrics().density;
+        card.measure(View.MeasureSpec.makeMeasureSpec((int)(scale*352),View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((int)(scale*108),View.MeasureSpec.EXACTLY));
+        card.layout(0,0,card.getMeasuredWidth(),card.getMeasuredHeight());
+        ScrollView scroll=(ScrollView)((LinearLayout)card).getChildAt(1);
+        scroll.scrollTo(0,12);
+        check(scroll.getScrollY()==12);
+        TextView name=(TextView)((LinearLayout)((LinearLayout)((LinearLayout)((LinearLayout)scroll.getChildAt(0))
+            .getChildAt(0)).getChildAt(1)).getChildAt(0)).getChildAt(0);
+        inbox.palette(0x2fbbf5);
+        check(name.getCurrentTextColor()==0xff2fbbf5 && scroll.getScrollY()==12);
+        inbox.palette(0xaa8df8);
+        check(name.getCurrentTextColor()==0xffaa8df8 && scroll.getScrollY()==12);
+        scroll.scrollTo(0,0);
         card.setLayoutParams(new FrameLayout.LayoutParams(-1,-1));
         card.setVisibility(View.VISIBLE);
     }

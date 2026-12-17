@@ -125,7 +125,7 @@ try {
                 if ($stopSignal.WaitOne(1500)) { break }
                 continue
             }
-            # Version 3 adds the optional, phone-only Messenger tile.
+            # Version 4 adds the album theme to the native Messenger tile.
             $packages = & $adb -d shell pm list packages --user current pl.pulpit4.panel
             if ($LASTEXITCODE -ne 0) {
                 $packages = & $adb -d shell pm list packages pl.pulpit4.panel
@@ -136,7 +136,7 @@ try {
             if ($present) {
                 $detail = (& $adb -d shell dumpsys package pl.pulpit4.panel) -join ' '
                 if ($LASTEXITCODE -eq 0 -and $detail -match '\bversionCode=(\d+)') {
-                    $update = [long]$Matches[1] -lt 3
+                    $update = [long]$Matches[1] -lt 4
                 }
             }
             if (!$present -or $update) {
