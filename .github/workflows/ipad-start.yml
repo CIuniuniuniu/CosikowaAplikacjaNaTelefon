@@ -55,6 +55,8 @@ jobs:
           $null = $client.DownloadString("$address/api/ready")
           $sample = $client.DownloadString("$address/api/studio") | ConvertFrom-Json
           if ($sample.metrics.Count -ne 4 -or $null -eq $sample.sensors) { throw 'Incorrect hardware snapshot' }
+          $usage = $client.DownloadString("$address/api/usage") | ConvertFrom-Json
+          if ($null -eq $usage.rows) { throw 'Incorrect model usage' }
           foreach ($endpoint in 'models','mixer') {
             if (!$client.DownloadString("$address/api/$endpoint").StartsWith('[')) { throw "Bad $endpoint response" }
           }

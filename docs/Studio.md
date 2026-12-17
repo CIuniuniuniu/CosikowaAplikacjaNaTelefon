@@ -15,6 +15,12 @@ Steruje poziomem i wyciszeniem aktywnych wyjść i wejść oraz sesji odtwarzani
 
 ## AI
 
+**Statystyki** pokazują dzisiaj, 7 lub 30 dni kalendarzowych. Dotknij modelu, aby zobaczyć liczbę tokenów wejściowych, tokeny z pamięci podręcznej, wyjście i rozumowanie. Nazwa „Nieznany model” oznacza brak nazwy w kontekście tury. Dotknij słupka dnia, aby zobaczyć sumę.
+
+Dane pochodzą z maksymalnie 512 ostatnio zmienianych plików JSONL w sessions i archived_sessions lokalnego katalogu Codex oraz z odpowiedzi Ollama otrzymanych w Studio na tym urządzeniu. Pulpit 4 wysyła do panelu agregaty bez treści rozmów Codex. Brak plików, wyłączony zapis historii lub przerwanie generacji mogą zaniżyć wynik. Nie obejmuje to innych komputerów, historii witryny ChatGPT ani całej organizacji API.
+
+W **AI → Stawki** wpisz ceny w USD za milion tokenów osobno dla każdego modelu. Koszt to suma cen zwykłego wejścia po odjęciu cache, wejścia z cache i całego wyjścia. Tokeny rozumowania są częścią wyjścia. Symbol ≥ sygnalizuje brak części stawek. Lokalna Ollama ma domyślnie zerowy koszt API. Wycena nie uwzględnia prądu, opłat narzędzi, rabatów ani progów długości kontekstu. Zmiana stawek przelicza cały wybrany okres. Stawki i agregaty Ollama są lokalne i nie wchodzą do kodu udostępniania.
+
 Limity Codex korzystają z lokalnego odczytu aplikacji, w tym odczytu archiwalnego, gdy bieżący jest niedostępny. Zasady rozliczeń ChatGPT i Codex mogą się różnić.
 
 Do rozmowy pobierz [Ollama](https://ollama.com/download/windows) na PC i zainstaluj lokalny model, na przykład `ollama pull qwen3:4b`. Po pobraniu modelu uruchom ponownie zakładkę AI. Panel kontaktuje się z usługą na 127.0.0.1 na porcie 11434. Wybieraj lokalne modele. Stosuj tę funkcję tylko w zaufanej sieci i na zaufanym urządzeniu. iPad korzysta z HTTP w sieci lokalnej.
@@ -23,7 +29,7 @@ Model dostaje pytanie i skróty ostatnich trzech wymian. Zaznaczenie **Dołącz 
 
 ## Moje panele
 
-1. Wybierz szablon Gra lub Praca albo dotknij **＋ Panel**. Możesz zapisać maksymalnie 12 paneli po 24 widżety w pamięci danego urządzenia.
+1. Wybierz szablon Gra, Praca lub AI albo dotknij **＋ Panel**. Możesz zapisać maksymalnie 12 paneli po 24 widżety w pamięci danego urządzenia.
 2. W trybie **Edytuj** zmień nazwę, motyw i zestaw widżetów. Przytrzymaj uchwyt ⠿ i przeciągnij na inny kafelek. Przycisk 1×, 2× lub 4× zmienia szerokość. Wpisz symbol lub emoji w pole ikony.
 3. **Udostępnij → Kopiuj kod** kopiuje konfigurację jednego panelu. Wyślij ją wybranym osobom dowolnym kanałem. Zawiera nazwę, motyw, rodzaje, rozmiary, kolejność i symbole widżetów. Nie wpisuj prywatnych danych w nazwach. Dołączone dane nie obejmują odczytów, historii AI, kluczy ani poleceń. Jeśli schowek jest niedostępny, zaznacz i skopiuj tekst ręcznie.
 4. Wklej kod w tym samym oknie i wybierz **Importuj**. Powstanie oddzielny panel. Nie ma automatycznej publikacji ani centralnego katalogu.

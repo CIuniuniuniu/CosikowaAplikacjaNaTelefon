@@ -41,7 +41,7 @@ function mountStudio(settings,token,closeSettings){
   function finish(error,value){if(id===epoch)done(error,value);}
   if(window.studioPreview)return window.studioPreview(route,data,finish);
   var x=new XMLHttpRequest();requests.push(x);
-  x.open(data?'POST':'GET','/api/'+route,true);x.timeout=route==='ask'?95000:14000;
+  x.open(data?'POST':'GET','/api/'+route,true);x.timeout=route==='ask'?95000:route==='usage'?60000:14000;
   x.setRequestHeader('Authorization','Bearer '+token());
   if(data)x.setRequestHeader('Content-Type','application/json');
   x.onloadend=function(){
@@ -87,7 +87,7 @@ function mountStudio(settings,token,closeSettings){
   ['cpu','CPU','%','◈'],['gpu','GPU','%','⬡'],['ram','RAM','%','▥'],['disk','Dysk','%','◉'],
   ['fps','Klatki','FPS','▷'],['cpuTemp','CPU','°C','♨︎'],['gpuTemp','GPU','°C','♨︎'],
   ['watts','CPU','W','ϟ'],['gpuW','GPU','W','ϟ'],['fan','Wentylator','RPM','✣'],
-  ['time','Zegar','','◷'],['quota','Codex','','✦'],['song','Spotify','','♫'],['audio','Mikser','','≋'],['ai','Asystent AI','','✧']
+  ['time','Zegar','','◷'],['quota','Codex','','✦'],['song','Spotify','','♫'],['audio','Mikser','','≋'],['ai','Dashboard AI','','✧'],['tokens','Tokeny dzisiaj','','∑'],['cost','Koszt dzisiaj','','$']
  ];
  function index(id){return catalog.map(function(a){return a[0];}).indexOf(id);}
  function read(d){
@@ -191,7 +191,117 @@ function mountStudio(settings,token,closeSettings){
   });
  }
  var messages=[],tokens=0,speed=0;
+ function key(model){return 'rate:'+model;}
+ function price(m,prices){
+  var rate=prices[key(m.name||m.model)];
+  if(!rate)return (m.name||m.model).indexOf('Ollama · ')===0?0:null;
+  return ((m.input-m.cached)*rate[0]+m.cached*rate[1]+m.output*rate[2])/1000000;
+ }
+ function usageLogs(data){
+  return data.rows.concat(stored('localUsage',[]).map(function(r){
+   var now=new Date(),date=new Date(r.date);
+   r.day=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()))/86400000);
+   return r;
+  }));
+ }
+ var chatting=false;
  function aiPage(){
+  var bar=add(body,'div','stBar stUsageBar'),left=add(bar,'div','stNav');
+  function switchPage(chat){chatting=chat;open('ai');}
+  button(left,'Statystyki',function(){switchPage(false);}).setAttribute('aria-pressed',String(!chatting));
+  button(left,'Asystent',function(){switchPage(true);}).setAttribute('aria-pressed',String(chatting));
+  if(chatting){chatPage();return;}
+  var period=Number(stored('period',7)),data=null,chosen='',prices=stored('prices',{}),editingRates=false;
+  var tools=add(bar,'div','stNav');
+  select(tools,[['1','Dzisiaj'],['7','7 dni'],['30','30 dni']],period,function(s){period=Number(s);save('period',period);renderUsage();});
+  var rateButton=button(tools,'Stawki',function(){editingRates=!editingRates;renderUsage();});
+  var surface=add(body,'div','stUsage','Wczytywanie lokalnych statystyk…');
+  var limit=add(body,'p','stLimit','Codex · odczyt limitów…');
+  function count(n){return n.toLocaleString('pl-PL');}
+  function money(n){return n.toFixed(n>0&&n<.01?5:2).replace('.',',')+' USD';}
+  function renderUsage(){
+   if(!data)return;
+   surface.textContent='';
+   rateButton.setAttribute('aria-pressed',String(editingRates));
+   var totals=Object.create(null),days=[],sum=0,allIn=0,allOut=0,cached=0,cost=0,missing=0;
+   for(var j=0;j<period;j++)days.push(0);
+   var logs=usageLogs(data);
+   logs.forEach(function(r){
+    if(r.day>=period||r.day<0)return;
+    var m=totals[r.model]||(totals[r.model]={name:r.model,input:0,output:0,cached:0,reasoning:0,calls:0,total:0});
+    ['input','output','cached','reasoning','calls'].forEach(function(k){m[k]+=r[k];});
+    m.total+=r.input+r.output;days[r.day]+=r.input+r.output;
+    sum+=r.input+r.output;allIn+=r.input;allOut+=r.output;cached+=r.cached;
+   });
+   var models=Object.keys(totals).map(function(k){return totals[k];}).sort(function(a,b){return b.total-a.total;});
+   if(!models.length){
+    add(surface,'p','stNoUsage','Brak zapisów w tym okresie. Wybierz dłuższy okres lub użyj Codex na tym komputerze. Rozmowy z Ollama w Studio także pojawią się tutaj.');
+    return;
+   }
+   models.forEach(function(m){
+    m.cost=price(m,prices);
+    if(m.cost==null)missing++;else cost+=m.cost;
+   });
+   var kpis=add(surface,'div','stKpis');
+   function kpi(label,value,detail){
+    var card=add(kpis,'div');add(card,'small','',label);add(card,'b','',value);add(card,'small','',detail);
+   }
+   kpi('Tokeny łącznie',count(sum),'Modele · '+models.length);
+   kpi('Wejście',count(allIn),'Cache · '+count(cached));
+   kpi('Wyjście',count(allOut),'Udział · '+Math.round(100*allOut/Math.max(1,sum))+'%');
+   kpi('Szacowany koszt',missing===models.length?'—':(missing?'≥ ':'')+money(cost),missing?'Brak stawek · '+missing:'Wycena API');
+   if(editingRates){
+    add(surface,'p','','USD za milion tokenów. Wpisz trzy stawki dla każdego modelu. Usuń wszystkie, aby wyzerować ustawienie.');
+    models.forEach(function(m){
+     var line=add(surface,'div','stRate'),rate=prices[key(m.name)]||[];
+     add(line,'b','',m.name);
+     var fields=['Wejście','Cache','Wyjście'].map(function(label,i){
+      var l=add(line,'label','',label),f=add(l,'input');f.inputMode='decimal';f.placeholder='—';f.maxLength=12;
+      if(rate[i]!=null)f.value=rate[i];return f;
+     });
+     button(line,'Zapisz',function(){
+      var raw=fields.map(function(f){return f.value.trim().replace(',','.');});
+      if(raw.every(function(s){return !s;}))delete prices[key(m.name)];
+      else if(raw.every(function(s){return /^\d+(\.\d+)?$/.test(s)&&Number(s)<=1000000;}))prices[key(m.name)]=raw.map(Number);
+      else{this.textContent='Popraw';return;}
+      save('prices',prices);renderUsage();
+     });
+    });
+   }else{
+    var cols=add(surface,'div','stAnalysis'),list=add(cols,'div','stModelList'),plot=add(cols,'div','stPlot');
+    add(list,'b','','Modele · udział w tokenach');
+    models.forEach(function(m,i){
+     var b=button(list,'',function(){chosen=chosen===m.name?'':m.name;renderUsage();},'stModel');
+     var row=add(b,'div','stBar');
+     add(row,'span','',m.name);add(row,'small','',count(m.total)+'  ·  '+(m.cost==null?'brak stawki':money(m.cost)));
+     var line=add(add(b,'div','stPeak'),'div');line.style.background=palette[i%5];line.style.width=(100*m.total/sum)+'%';
+     if(chosen===m.name)add(b,'small','stBreak','Wejście '+count(m.input)+' (cache '+count(m.cached)+') · wyjście '+count(m.output)+' (rozumowanie '+count(m.reasoning)+') · odczyty '+m.calls);
+    });
+    if(period>1){
+     add(plot,'b','','Tokeny dziennie');
+     var bars=add(plot,'div','stDailyBars'),high=Math.max.apply(null,days);
+     var legend=add(plot,'small','','Dzisiaj · '+count(days[0]));
+     days.reverse().forEach(function(v,i){
+      var label=(i===period-1?'Dzisiaj':(period-1-i)+' dni temu')+' · '+count(v);
+      var b=button(bars,'',function(){legend.textContent=label;});b.title=label;b.setAttribute('aria-label',label);
+      var fill=add(b,'span');fill.style.height=Math.max(2,100*v/high)+'%';fill.style.opacity=v?1:.22;
+     });
+    }else{
+     add(plot,'b','','Cache wejścia');add(plot,'div','stNumber',Math.round(cached*100/Math.max(1,allIn))+'%');
+     add(plot,'p','',count(allIn-cached)+' bez cache');
+    }
+   }
+   add(surface,'small','stFoot',(data.partial?'Dane częściowe · ':'')+'Codex na PC + Ollama w Studio · '+data.at+' · Wycena według stawek użytkownika, nie rachunek. Lokalna Ollama domyślnie 0 USD.');
+  }
+  var due=0;
+  poll('usage',30000,function(d){
+   data=d;if(!editingRates||!surface.querySelector('input'))renderUsage();
+   if(Date.now()>due){
+    due=Date.now()+60000;api('state/daily',null,function(e,s){limit.textContent='Limity Codex · '+(e||s.quota||'brak odczytu');});
+   }
+  });
+ }
+ function chatPage(){
   var layout=add(body,'div','stAI'),side=add(layout,'div','stAside'),chat=add(layout,'div','stChat');
   add(side,'b','','Codex · wykorzystanie');
   var usage=add(side,'p','',quota||'Odczyt…'),stats=add(side,'small'),usageDue=0;
@@ -216,11 +326,18 @@ function mountStudio(settings,token,closeSettings){
   function ask(){
    var q=field.value.trim();if(!model.value||!q||send.disabled)return;
    send.disabled=true;field.value='';
-   var msg={q:q,a:'Generowanie…'};
+   var usedModel=model.value,msg={q:q,a:'Generowanie…'};
    var context=messages.slice(-3).map(function(m){return 'Pytanie: '+m.q.slice(0,200)+'\nOdpowiedź: '+m.a.slice(0,400);}).join('\n');
    messages.push(msg);display();
    api('ask',{question:q,model:model.value,includeStats:sensor.checked,history:context},function(err,r){
     send.disabled=false;
+    if(r){
+     var records=stored('localUsage',[]).filter(function(a){return Date.now()-a.date<31*86400000;});
+     var name='Ollama · '+usedModel;
+     var rec=records.filter(function(a){return a.model===name&&new Date(a.date).toDateString()===new Date().toDateString();})[0];
+     if(!rec){rec={model:name,date:Date.now(),input:0,output:0,calls:0,cached:0,reasoning:0};records.push(rec);}
+     rec.input+=r.input||0;rec.output+=r.tokens||0;rec.calls++;save('localUsage',records);
+    }
     if(messages.indexOf(msg)===-1)return;
     msg.a=err||r.answer||'Brak odpowiedzi.';if(r){tokens+=r.tokens||0;speed=r.speed||0;}display();
    });
@@ -259,7 +376,7 @@ function mountStudio(settings,token,closeSettings){
  }
  var panels;
  try{panels=stored('panels',[]).map(valid);}catch(ignore){panels=[];}
- if(!panels.length)panels=[preset('Gra','ocean',['cpu','gpu','fps','ram','cpuTemp','gpuTemp','watts','fan']),preset('Praca','violet',['song','time','quota','ai'])];
+ if(!panels.length)panels=[preset('Gra','ocean',['cpu','gpu','fps','ram','cpuTemp','gpuTemp','watts','fan']),preset('Praca','violet',['song','time','quota','ai']),preset('AI','ice',['tokens','cost','quota','ai'])];
  var active=Math.min(panels.length-1,Math.max(0,Number(stored('active',0))||0)),editing=false;
  function customPage(){
   var panel=panels[active],widgets=panel.widgets;
@@ -365,11 +482,26 @@ function mountStudio(settings,token,closeSettings){
    }
   });
   function write(id,value){(texts[id]||[]).forEach(function(el){el.textContent=value;});}
-  var due=0;
+  var due=0,usageDue=0;
   poll('studio',2100,function(d){
    var v=read(d);updates.forEach(function(u){u(v);});
    write('time',new Date().toTimeString().slice(0,5));
    if(texts.song)api('state/mini',null,function(e,s){write('song',e||[s.title,s.artist].filter(Boolean).join(' · '));});
+   if((texts.tokens||texts.cost)&&Date.now()>usageDue){
+    usageDue=Date.now()+30000;
+    api('usage',null,function(e,d){
+     if(e){write('tokens',e);write('cost',e);return;}
+     var sum=0,cost=0,missing=false,prices=stored('prices',{});
+     usageLogs(d).forEach(function(r){
+      if(r.day!==0)return;
+      sum+=r.input+r.output;
+      var amount=price(r,prices);
+      if(amount==null)missing=true;else cost+=amount;
+     });
+     write('tokens',sum?sum.toLocaleString('pl-PL'):'—');
+     write('cost',!sum?'—':missing?'Uzupełnij stawki AI':'≈ '+cost.toFixed(3).replace('.',',')+' USD');
+    });
+   }
    if(texts.quota&&Date.now()>due){
     due=Date.now()+60000;
     api('state/daily',null,function(e,s){write('quota',e||s.quota);});

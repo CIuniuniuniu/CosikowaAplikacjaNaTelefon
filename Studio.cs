@@ -158,13 +158,15 @@ internal static class Studio
             var r=doc.RootElement;
             var tokens=r.TryGetProperty("eval_count",out var count)?count.GetInt32():0;
             var duration=r.TryGetProperty("eval_duration",out var durationNs)?durationNs.GetDouble():0;
-            return Results.Json(new{answer=r.GetProperty("response").GetString(),tokens,
+            return Results.Json(new{answer=r.GetProperty("response").GetString(),tokens,input=r.TryGetProperty("prompt_eval_count",out var promptCount)?promptCount.GetInt32():0,
                 speed=duration>0?Math.Round(tokens*1e9/duration,1):0});
         }catch(Exception){return Results.StatusCode(503);}
         finally{busy.Release();}
     }
 
     public static void Map(WebApplication app){
+        var usage=new ModelUsage();
+        app.MapGet("/api/usage",async ()=>Results.Json(await usage.Read()));
         app.MapGet("/api/studio",async ()=>Results.Json(await Snapshot()));
         app.MapGet("/api/mixer",()=>Results.Json(Mixer()));
         app.MapPost("/api/mixer",(Change change)=>{
