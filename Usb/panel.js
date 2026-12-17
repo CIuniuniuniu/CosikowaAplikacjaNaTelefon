@@ -51,7 +51,10 @@ for(const [k,[,title]] of Object.entries(views)){
 }
 $('#compactViews').onchange=function(){select(this.value);$('#settingsDlg').close();};
 $('#dailyLock').onclick=()=>act('lock');
-$('#settings').onclick=()=>$('#settingsDlg').showModal();
+$('#settings').onclick=()=>{
+ all('#modeButtons button').forEach((button,i)=>button.setAttribute('aria-pressed',String(Object.keys(views)[i]===mode)));
+ $('#settingsDlg').showModal();
+};
 all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let drawerMotion;
 $('#sound').onclick=()=>{

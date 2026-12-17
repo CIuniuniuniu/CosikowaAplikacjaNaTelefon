@@ -344,3 +344,88 @@ body[data-view] #daily.arranged daily-columns .mini img{width:34px;height:34px}
 .zones [aria-pressed=true],.zones .landing{border-color:#d1b1ff;background:#4a366a}
 .tileGhost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #c8a9ff;border-radius:13px;background:#35274a;padding:14px 24px;color:white;box-shadow:0 8px 24px #000a}
 @media(max-width:540px){.layoutTools b{display:none}.layoutEditor button{padding:6px 9px}.zones button:before{display:none}}
+
+/* The transport can disappear without changing the tap and swipe targets. */
+#daily .mini.noTransport .mini-buttons,#panel #quick.noTransport button{display:none}
+body[data-view] #daily.arranged .mini.noTransport{grid-template-columns:auto minmax(0,1fr)}
+#daily .mini.noTransport .song-info{max-width:60%}
+#panel #quick.noTransport #quickInfo{width:50%}
+#panel #quick.noTransport{min-height:62px}
+.spotifyBars i{border-radius:8px;box-shadow:0 0 5px currentColor}
+
+/* Settings follow the album, with an opaque surface behind the controls. */
+dialog{
+ --light:color-mix(in srgb,var(--orbit) 13%,#111019);
+ --stroke:color-mix(in srgb,var(--orbit) 24%,#191921);
+ width:min(660px,96vw);max-height:94dvh;border:1px solid var(--stroke);
+ border-radius:22px;background:linear-gradient(145deg,var(--light),#0e0e16 52%);
+ color:#f8f6ff;padding:0 20px 16px;box-shadow:0 24px 70px #000b;
+ color-scheme:dark;overscroll-behavior:contain;scrollbar-color:var(--stroke) transparent
+}
+dialog::backdrop{background:#030309bd;backdrop-filter:blur(7px)}
+dialog .dialogtop{position:sticky;top:0;z-index:4;padding:12px 0;margin:0;background:linear-gradient(110deg,var(--light),#11111b);border-bottom:1px solid #ffffff0e}
+dialog .dialogtop h2{font-size:21px;letter-spacing:-.03em}
+dialog h3{margin:12px 0 8px;font-size:14px;color:var(--orbit)}
+dialog button,dialog #editLayout,dialog .setting select,dialog #compactViews{
+ background:#ffffff08;border:1px solid var(--stroke);border-radius:12px;color:#f1eefb;
+ min-height:42px;padding:8px 12px;font:inherit
+}
+dialog .close,#modeButtons button[aria-pressed=true],#tabs button[aria-pressed=true]{
+ background:var(--orbit);color:#110f18;font-weight:650;border-color:transparent
+}
+dialog .close{min-width:88px;border-radius:22px}
+dialog button:active{transform:scale(.97)}
+dialog :focus-visible{outline:2px solid var(--orbit);outline-offset:1px}
+dialog small,dialog #savedInfo,dialog p{color:#bab6c9;font-size:13px;line-height:1.35}
+dialog input[type=range]{accent-color:var(--orbit);max-width:42%}
+dialog .pref,dialog .shortcut-row label{justify-content:space-between;cursor:pointer}
+dialog .pref input,dialog .shortcut-row input,#prefs label input[type=checkbox]{
+ appearance:none;-webkit-appearance:none;order:1;flex:none;width:40px;height:23px;border:0;border-radius:18px;
+ background:#393744;margin:0;padding:3px;cursor:pointer;transition:background .2s
+}
+dialog input[type=checkbox]:before,#prefs input[type=checkbox]:before{
+ content:'';display:block;width:17px;height:17px;border-radius:100%;background:#dfdce9;transition:transform .18s
+}
+dialog .pref input:checked,dialog .shortcut-row input:checked{background:var(--orbit)}
+dialog input[type=checkbox]:checked:before,#prefs input[type=checkbox]:checked:before{transform:translateX(17px);background:#12101b}
+#modeButtons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#modeButtons button{min-width:0;padding-inline:5px}
+.settingsBody,.dailyGroups{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 0}
+#layoutActions{display:flex;flex-direction:column;gap:8px;justify-content:center}
+#layoutActions button,#personal #editLayout{background:var(--light);color:var(--orbit);text-align:left;margin:0}
+#layoutActions button:after,#personal #editLayout:after{content:'›';float:right;font-size:20px;line-height:1}
+#personal{width:min(780px,96vw)}
+#personal #tabs{position:sticky;top:67px;z-index:3;gap:5px;background:#11111b;border-radius:0 0 14px 14px;margin:0 -4px 10px;padding:6px}
+#tabs button{border:0;min-height:38px;color:#cac7d5}
+#personal .groupBox{min-width:0;padding:12px 14px;background:#ffffff04;border:1px solid var(--stroke);border-radius:17px}
+#personal .groupBox h3{margin:0 0 6px}
+#personal .groupBox small{display:block;margin:4px 0}
+#personal .setting,#personal .shortcut-row,#personal .pref{border-bottom:1px solid #ffffff0d;gap:6px}
+#personal .setting select{max-width:54%;font-size:14px;background:#191922;min-height:38px}
+#personal .setting option,#compactViews option{background:#191922}
+#personal .shortcut-row button{min-height:38px;width:42px;color:var(--orbit)}
+#personal #fontSample{background:#0d0d15}
+#personal #savedInfo:not(:empty){padding:10px 0;color:var(--orbit)}
+#personal .groupBox #editLayout{margin:6px 0}
+#prefs{background:linear-gradient(145deg,#211f30,#0f0f18);border-color:#3b374d;width:360px;color:#b69afa}
+#prefs h3,#prefs #editLayout{color:inherit}
+#prefs label{color:#f2effa;font-size:16px}
+#prefs label input[type=checkbox]{float:right;margin-top:10px}
+#prefs label input:checked{background:#b69afa}
+#prefs small{display:block;margin:2px 0 8px;color:#bcb8cd;font-size:13px;line-height:1.4}
+#prefs #donePrefs{color:#100f18;border-radius:22px}
+@media(max-height:460px){
+ dialog{font-size:14px;padding:0 14px 12px;max-height:96dvh}
+ dialog .dialogtop{padding:7px 0}
+ dialog .dialogtop h2{font-size:19px}
+ #personal #tabs{top:57px;padding:4px}
+ #personal .groupBox{padding:8px 12px}
+ #personal .groupBox .pref{min-height:36px}
+ #personal .groupBox small{font-size:12px}
+ .dailyGroups{margin-top:6px;gap:8px}
+}
+@media(max-width:620px){
+ .settingsBody,.dailyGroups{grid-template-columns:1fr}
+ #modeButtons{grid-template-columns:repeat(2,1fr)}
+ #tabs button{padding-inline:3px;font-size:13px}
+}

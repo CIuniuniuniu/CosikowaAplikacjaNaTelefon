@@ -135,6 +135,9 @@ function spotifyPlayer(container, artwork, times, send) {
             for(var j=0;j<tiles.length;j++)tiles[j].style.backgroundColor=accent;
             var labels=document.querySelectorAll('#apps .albumShortcut');
             for(var k=0;k<labels.length;k++)labels[k].style.color=accent;
+            var prefs=document.getElementById('prefs');
+            prefs.style.color=accent;
+            document.getElementById('donePrefs').style.backgroundColor=accent;
             document.getElementById('play').style.color = accent;
         }
     }
@@ -211,22 +214,36 @@ function spotifyBars(row, info, controls, checkbox, token) {
     bars.hidden=true;
     row.appendChild(bars);
     try { checkbox.checked=localStorage.getItem('p4.spotifyBars')==='on'; } catch(ignore){}
+    var keys=document.getElementById('dailyTransport');
+    keys.checked=true;
+    try{keys.checked=localStorage.getItem('p4.dailyTransport')!=='off';}catch(ignore){}
+    function applyKeys(){
+        row.classList.toggle('noTransport',!keys.checked);
+        sync();
+    }
+    keys.onchange=function(){
+        try{localStorage.setItem('p4.dailyTransport',keys.checked?'on':'off');}catch(ignore){}
+        applyKeys();
+    };
     function layout(){
         if (!row.offsetWidth) return false;
         var rect=row.getBoundingClientRect(), end=controls.getBoundingClientRect();
-        if (end.top<info.getBoundingClientRect().bottom && end.left>info.getBoundingClientRect().left) {
+        var label=info.getBoundingClientRect();
+        // Keep the text untouched. Use the rest of the row when controls are hidden.
+        var full=!keys.checked;
+        if(full || (end.top<label.bottom && end.left>label.left)){
             var right=info.getBoundingClientRect().left, range=document.createRange();
             for(var i=0;i<info.children.length;i++){
                 var text=info.children[i];
                 range.selectNodeContents(text);
                 right=Math.max(right,Math.min(text.getBoundingClientRect().right,range.getBoundingClientRect().right));
             }
-            var width=Math.floor(end.left-right-36);
+            var width=Math.floor((full?rect.right:end.left)-right-36);
             if(width<62)return false;
             bars.style.width=width+'px';
             bars.style.left=Math.ceil(right-rect.left+18)+'px';
-            bars.style.top=Math.round(end.top+end.height/2-rect.top-1)+'px';
-            var n=Math.min(48,Math.floor(width/5));
+            bars.style.top=Math.round(full?row.clientHeight/2:end.top+end.height/2-rect.top-1)+'px';
+            var n=Math.min(128,Math.floor(width/5));
             if(n!==count){
                 count=n;
                 bars.textContent='';
@@ -239,7 +256,10 @@ function spotifyBars(row, info, controls, checkbox, token) {
     function draw(values){
         var max=0;
         for(var i=0;i<count;i++){
-            var level=values[values.length-count+i]||0;
+            // Interpolate the 48 Spotify samples to keep the bar spacing even.
+            var x=count<=values.length?values.length-count+i:i*(values.length-1)/(count-1);
+            var lo=Math.floor(x),frac=x-lo;
+            var level=(values[lo]||0)*(1-frac)+(values[lo+1]||0)*frac;
             max=Math.max(max,level);
             var style=bars.children[i].style;
             style.webkitTransform=style.transform='scaleY('+Math.max(.07,level/100)+')';
@@ -284,7 +304,8 @@ function spotifyBars(row, info, controls, checkbox, token) {
     new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-playing']});
     new MutationObserver(sync).observe(info,{childList:true,subtree:true,characterData:true});
     new MutationObserver(sync).observe(row,{attributes:true,attributeFilter:['hidden']});
-    sync();
+    if(window.ResizeObserver)new ResizeObserver(sync).observe(row);
+    applyKeys();
 }
 
 // Ignore sliders, the sound drawer and native buttons. The left edge is reserved

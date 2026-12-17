@@ -20,6 +20,7 @@ function setting(parent,title,key,choices,fallback,apply){
 }
 const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
 function tab(id){
+ $('#personal').scrollTop=0;
  for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions})){
   box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
  }
@@ -27,14 +28,20 @@ function tab(id){
 for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
-$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();loadApps();};
+$('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();$('#personal').scrollTop=0;loadApps();};
 const attr=(key,value)=>document.documentElement.dataset[key]=value;
 const css=(key,value)=>document.documentElement.style.setProperty(key,value);
 setting(musicOptions,'Kompozycja odtwarzacza','musicLayout',[['studio','Studio'],['classic','Klasyczna'],['sleeve','Duża okładka po lewej'],['reverse','Okładka po prawej']],'studio',v=>attr('musicLayout',v));
 setting(musicOptions,'Szerokość paska postępu','progressWidth',[['100','Cała szerokość'],['75','Trzy czwarte'],['50','Połowa']],'100',v=>css('--progress-width',v+'%'));
 setting(musicOptions,'Wysokość przycisków','musicKeys',[['48','Standardowa'],['62','Duża'],['74','Bardzo duża']],'48',v=>css('--music-key',v+'px'));
-setting(dailyOptions,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
-setting(dailyOptions,'Kolumny skrótów','columns',[['1','Jedna'],['2','Dwie'],['3','Trzy']],'2',v=>css('--columns',v));
+const block=make('div');block.className='dailyGroups';dailyOptions.append(block);
+function dailyGroup(name){
+ const box=make('div');box.className='groupBox';box.append(make('h3',name));block.append(box);return box;
+}
+const stripPrefs=dailyGroup('Pasek muzyki'),layoutPrefs=dailyGroup('Układ i skróty');
+const meterPrefs=dailyGroup('Komputer na żywo'),otherPrefs=dailyGroup('Pozostałe kafelki');
+setting(layoutPrefs,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
+setting(layoutPrefs,'Kolumny skrótów','columns',[['1','Jedna'],['2','Dwie'],['3','Trzy']],'2',v=>css('--columns',v));
 
 for(const [id,parent] of [['dailyMusic',dailyOptions],['clockMusic',clockOptions],['clockSkip',clockOptions],['clockDiscord',clockOptions]]){
  const row=$('#'+id).closest('label');parent.append(row);row.hidden=false;
@@ -43,7 +50,12 @@ const visualizer=make('label'),barsSwitch=make('input');
 visualizer.className='pref';
 barsSwitch.type='checkbox';barsSwitch.id='spotifyBars';
 visualizer.append(barsSwitch,document.createTextNode('Wizualizator Spotify'));
-$('#dailyMusic').closest('label').after(visualizer);
+const playbackKeys=make('label'),keysInput=make('input');
+keysInput.type='checkbox';keysInput.id='dailyTransport';playbackKeys.className='pref';
+playbackKeys.append(keysInput,document.createTextNode('Przyciski odtwarzania'));
+stripPrefs.append($('#dailyMusic').closest('label'),visualizer,playbackKeys,
+ make('small','Dotknij paska, aby wstrzymać lub wznowić. Przesuń w lewo lub w prawo, aby zmienić utwór.'));
+
 spotifyBars($('#daily .mini'),$('#daily .song-info'),$('#daily .mini-buttons'),barsSwitch,()=>key);
 
 function toggleTile(parent,title,key,target){
@@ -52,8 +64,8 @@ function toggleTile(parent,title,key,target){
  input.onchange=()=>{design[key]=input.checked;apply();saveDesign();};
  row.append(input,document.createTextNode(title));parent.append(row);apply();
 }
-toggleTile(dailyOptions,'Komputer na żywo','showMetrics',$('.meters').closest('section'));
-toggleTile(dailyOptions,'Limity Codex','showQuota',$('.quota').closest('section'));
+toggleTile(meterPrefs,'Pokaż wskaźniki','showMetrics',$('.meters').closest('section'));
+toggleTile(otherPrefs,'Limity Codex','showQuota',$('.quota').closest('section'));
 toggleTile(clockOptions,'Temperatura odczuwalna','showFeels',$('#feels'));
 const fontNames=[['Space Grotesk','Space Grotesk'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
 setting(clockOptions,'Krój cyfr','clockFont',fontNames,'Space Grotesk',v=>css('--clock-font','"'+v+'"'));
@@ -110,7 +122,7 @@ async function loadApps(){
 renderTiles();loadApps();
 setInterval(()=>{if(!catalogReady||$('#personal').open)loadApps();},2500);
 
-toggleTile(dailyOptions,'Blokada komputera','dailyLock',$('#dailyLock'));
+toggleTile(otherPrefs,'Blokada komputera','dailyLock',$('#dailyLock'));
 const hideViews=$('#hideViews');
 hideViews.checked=design.hideViews===true;
 function applyViews(){
@@ -141,10 +153,10 @@ $('#settingsDlg').addEventListener('close',applyGear);
 for(const [title,key,selector] of [['Regulacja głośności','showVolume','#volume'],['Wyciszenie','showMute','#mute'],['Blokada komputera','showLock','.side button[aria-label="Zablokuj PC"]']]){
  toggleTile(musicOptions,title,key,$(selector));
 }
-setting(dailyOptions,'Obciążenie komputera','meterStyle',[['rings','Pierścienie'],['charts','Wykresy']],'rings',v=>attr('meterStyle',v));
-['CPU','GPU','RAM','Dysk'].forEach((name,i)=>toggleTile(dailyOptions,name,'show'+name,meters.children[i]));
+setting(meterPrefs,'Widok','meterStyle',[['rings','Pierścienie'],['charts','Wykresy']],'rings',v=>attr('meterStyle',v));
+['CPU','GPU','RAM','Dysk'].forEach((name,i)=>toggleTile(meterPrefs,name,'show'+name,meters.children[i]));
 
-toggleTile(dailyOptions,'Discord podczas rozmowy','showDiscord',$('#voiceTile'));
+toggleTile(otherPrefs,'Discord podczas rozmowy','showDiscord',$('#voiceTile'));
 clockOptions.append(make('h3','Pasek przy górnej krawędzi'));
 const strip=$('#clockStrip');
 let stripData={},stripDue=0,stripBusy=false;
@@ -182,7 +194,7 @@ afterPaint();
 
 const editLayout=make('button','Edytuj układ kafelków');
 editLayout.id='editLayout';
-dailyOptions.prepend(editLayout);
+layoutPrefs.firstChild.after(editLayout);
 const statsTile=meters.closest('section'),appsTile=$('.grid').closest('section');
 const defaultBoard=[['music'],['stats','quota'],['voice','apps'],[]];
 if(design.appSide==='left')defaultBoard.splice(1,2,defaultBoard[2],defaultBoard[1]);
@@ -190,7 +202,7 @@ dailyBoard($('#daily'),{
  music:$('#daily .mini'),stats:statsTile,quota:$('.quota').closest('section'),
  apps:appsTile,voice:$('#voiceTile')
 },defaultBoard,editLayout,()=>{$('#personal').close();select('daily');});
-addButton($('#settingsDlg'),'Edytuj układ kafelków',()=>{
+addButton($('#layoutActions'),'Edytuj układ kafelków',()=>{
  $('#settingsDlg').close();editLayout.click();
 });
 
@@ -217,7 +229,7 @@ const scaleRow=make('label','Rozmiar pierścieni'),scale=make('input'),percent=m
 scaleRow.className='setting';scale.type='range';scale.min=65;scale.max=100;scale.step=5;scale.value=design.ringSize||100;
 scale.id='ringSize';
 scale.oninput=()=>{design.ringSize=Number(scale.value);percent.textContent=scale.value+'%';fitMeters();};
-scale.onchange=saveDesign;scaleRow.append(scale,percent);dailyOptions.insertBefore(scaleRow,editLayout.nextSibling);scale.oninput();
+scale.onchange=saveDesign;scaleRow.append(scale,percent);meterPrefs.querySelector('.setting').after(scaleRow);scale.oninput();
 new ResizeObserver(fitMeters).observe(meters);
 new MutationObserver(fitMeters).observe(meters,{attributes:true,attributeFilter:['hidden'],subtree:true});
 new MutationObserver(fitMeters).observe(document.documentElement,{attributes:true,attributeFilter:['data-meter-style']});
