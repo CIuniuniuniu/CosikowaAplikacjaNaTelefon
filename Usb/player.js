@@ -128,7 +128,7 @@ function spotifyPlayer(container, artwork, times, send) {
         }
         if (container.id==='music') {
             strip.style.color = accent;
-            var elements=document.querySelectorAll('#panel nav .active,#quick .spotifyBars,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
+            var elements=document.querySelectorAll('#panel nav .active,#quick .spotifyBars,#quick .trackLabel,#quick .trackProgress,#quick .trackClock,#quick .trackSleeve,#panel .orbitWave,#quickPlay,#metrics strong,#panel .level');
             for(var i=0;i<elements.length;i++)elements[i].style.color=accent;
             // Safari 9 cannot resolve the --orbit custom property.
             var tiles=document.querySelectorAll('#quick,#apps button,#metrics div,#apps .albumShortcut img');
@@ -206,8 +206,83 @@ function spotifyPlayer(container, artwork, times, send) {
     };
 }
 
+// Keep one artwork element, so changing layout never reloads the cover.
+function trackRibbon(row,info){
+    function part(parent,name,text){
+        var el=document.createElement('span');
+        el.className=name;
+        if(text)el.textContent=text;
+        parent.appendChild(el);
+        return el;
+    }
+    function field(name,label){
+        var cell=part(ribbon,'trackCell '+name);
+        part(cell,'trackLabel',label);
+        return part(cell,'trackValue');
+    }
+    var art=row.querySelector('img'), note=row.querySelector('.mini-note');
+    var ribbon=part(info,'trackRibbon'), song=part(ribbon,'trackCell trackSong');
+    var sleeve=part(song,'trackSleeve'),copy=part(song,'trackCopy');
+    var label=part(copy,'trackLabel','Utwór'),title=part(copy,'trackValue');
+    var artist=field('trackArtist','Wykonawca'),album=field('trackAlbum','Album');
+    var time=part(ribbon,'trackClock'), elapsed=part(time,'trackElapsed'),total=part(time,'trackTotal');
+    var progress=part(row,'trackProgress'),fill=part(progress,'trackFill');
+    var signature='';
+    function fit(){
+        if(!ribbon.offsetWidth)return;
+        [title,artist,album].forEach(function(value){
+            var text=value.firstChild;
+            if(!text)return;
+            var overflow=text.scrollWidth-value.clientWidth;
+            if(overflow>2){
+                text.style.setProperty('--shift',-overflow+'px');
+                text.style.animationDuration=Math.max(7,overflow/24+4)+'s';
+            }
+            text.classList.toggle('glide',overflow>2);
+        });
+    }
+    function set(value,text){
+        value.parentNode.hidden=!text;
+        value.textContent='';
+        if(text)part(value,'trackText',text);
+    }
+    row.updateRibbon=function(s){
+        var previous=signature,next=JSON.stringify([s.title,s.artist,s.album]);
+        if(next!==signature){
+            signature=next;
+            set(title,s.title||'Spotify');set(artist,s.artist);set(album,s.album);
+            ribbon.classList.remove('trackChanged');
+            if(ribbon.offsetWidth)ribbon.classList.add('trackChanged');
+            fit();
+        }
+        var times=(s.times||'').split(' / ');
+        time.hidden=progress.hidden=s.progress==null||times.length!==2;
+        if(!time.hidden){
+            elapsed.textContent=times[0];total.textContent=times[1];
+            fill.style.transitionDuration=next!==previous?'0s':'1.8s';
+            fill.style.width=Math.max(0,Math.min(100,s.progress))+'%';
+        }
+        label.textContent=s.playing?'Teraz gra':'Utwór';
+        row.classList.toggle('trackRunning',!!s.playing);
+    };
+    if(row.pendingTrack){row.updateRibbon(row.pendingTrack);delete row.pendingTrack;}
+    if(window.ResizeObserver)new ResizeObserver(fit).observe(ribbon);
+    window.addEventListener('resize',fit);
+    return function(wide){
+        if(wide&&art.parentNode!==sleeve){
+            sleeve.appendChild(art);
+            if(note)sleeve.appendChild(note);
+        }else if(!wide&&art.parentNode===sleeve){
+            row.insertBefore(art,info);
+            if(note)row.insertBefore(note,info);
+        }
+        fit();
+    };
+}
+
 // Both WebView and legacy Safari use the same timeline of Spotify session peaks.
 function spotifyBars(row, info, controls, checkbox, token) {
+    var formatRibbon=trackRibbon(row,info);
     var bars=document.createElement('span'), running=false, pending=null, timer=0;
     bars.className='spotifyBars';
     bars.setAttribute('aria-hidden','true');
@@ -254,6 +329,7 @@ function spotifyBars(row, info, controls, checkbox, token) {
         document.getElementById('daily').classList.toggle('withWave',wide&&!row.hidden);
         row.setAttribute('data-align',align.value);
         row.setAttribute('data-size',size.value);
+        formatRibbon(wide);
         paint(sample,example);
         sync();
     }

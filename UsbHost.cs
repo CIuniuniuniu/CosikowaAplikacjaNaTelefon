@@ -112,7 +112,7 @@ public partial class Main
                     }
                     var level = AudioLevel.Read();
                     return Results.Json(new {
-                        title = Track.Text, artist = Artist.Text, playing = Play.Content.Equals("\uE769"),
+                        title = Track.Text, artist = Artist.Text, album = session == null ? "" : currentAlbum, playing = Play.Content.Equals("\uE769"),
                         open = session != null || SpotifyProcessRunning(),
                         play = session != null && Play.IsEnabled, prev = Prev.IsEnabled, next = Next.IsEnabled,
                         coverId = ipadCoverId, cover = context.Request.Query["art"] == ipadCoverId ? null : ipadCover,
@@ -125,7 +125,7 @@ public partial class Main
                     var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
                     using var data=new MemoryStream();encoder.Save(data);usbArtwork="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());usbArtworkKey=artworkKey;
                 }
-                if(mode=="mini")return Results.Json(new{open=session!=null || SpotifyProcessRunning(),title=session==null?"Spotify":Track.Text,artist=session==null?"":Artist.Text,album=session==null?"":currentAlbum,play=session!=null && Play.IsEnabled,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
+                if(mode=="mini")return Results.Json(new{open=session!=null || SpotifyProcessRunning(),title=session==null?"Spotify":Track.Text,artist=session==null?"":Artist.Text,album=session==null?"":currentAlbum,progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,play=session!=null && Play.IsEnabled,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
                 var audio=AudioLevel.Read();
                 return Results.Json(new{title=Track.Text,artist=Artist.Text,playing=Play.Content.Equals("\uE769"),play=Play.IsEnabled,prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork,
                     trackId, canSeek, trackSeconds, progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});

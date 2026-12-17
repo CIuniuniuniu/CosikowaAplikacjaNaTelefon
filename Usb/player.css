@@ -177,11 +177,11 @@ body[data-view=music] #sound,body[data-view=music] #settings,body[data-view=dail
 #daily .mini-buttons [data-skip=play]{border-radius:50%;width:46px;height:46px;min-height:46px;justify-self:center}
 #daily .grid button{border:1px solid var(--edge);box-shadow:none;border-radius:12px}
 #daily .grid button:active{border-color:var(--orbit);background:var(--wash)}
-#daily .meters .ring{--ink:color-mix(in srgb,var(--orbit) 60%,var(--tone));background:conic-gradient(var(--ink) var(--pct),#ffffff12 0)}
-#daily .meters .ring span{background:#101019}
-#daily .meters .ring small{color:var(--ink)}
-[data-meter-style=charts] #daily .meters .ring,[data-meter-style=charts] #daily .meters .ring span{background:#0d0c14}
-[data-meter-style=charts] #daily .meters svg{stroke:var(--ink)}
+#daily .meters .ring{--ink:var(--orbit);background:conic-gradient(var(--ink) var(--pct),color-mix(in srgb,var(--orbit) 15%,#101019) 0)}
+#daily .meters .ring span{background:color-mix(in srgb,var(--orbit) 6%,#090910)}
+#daily .meters .ring small{color:var(--ink);transition:color .45s}
+[data-meter-style=charts] #daily .meters .ring,[data-meter-style=charts] #daily .meters .ring span{background:color-mix(in srgb,var(--orbit) 5%,#090910)}
+[data-meter-style=charts] #daily .meters svg{stroke:var(--ink);transition:stroke .45s;filter:drop-shadow(0 1px 3px var(--wash))}
 @media(max-height:420px) and (orientation:landscape){
  #daily section{padding:8px 10px}#daily h3{margin:0 0 5px;font-size:13px}
  #daily .grid button{padding:4px;min-height:40px}
@@ -340,7 +340,7 @@ body[data-view] #daily.arranged daily-columns .mini img{width:34px;height:34px}
 /* The transport can disappear without changing the tap and swipe targets. */
 #daily .mini.noTransport .mini-buttons,#panel #quick.noTransport button{display:none}
 body[data-view] #daily.arranged .mini.noTransport{grid-template-columns:auto minmax(0,1fr)}
-#daily .mini.noTransport .song-info{max-width:60%}
+#daily .mini.noTransport:not(.wideWave) .song-info{max-width:60%}
 #panel #quick.noTransport #quickInfo{width:50%}
 #panel #quick.noTransport{min-height:62px}
 
@@ -484,4 +484,66 @@ body[data-view] #daily.arranged .mini.wideWave.noTransport,#panel #quick.wideWav
  body[data-view] #daily.arranged.withWave .wideWave[data-size=large] .mini-buttons{top:2px}
  body[data-view] #daily.arranged.withWave .wideWave[data-size=large]{padding-bottom:50px!important}
  #daily .wideWave[data-size=large] .spotifyBars{height:42px}
+}
+
+/* Full-width now playing. Title and sleeve travel together with the alignment setting. */
+#daily .trackRibbon,#daily .trackProgress{display:none}
+#daily .wideWave .song-info>*,#panel #quick.wideWave #quickInfo>*{display:none}
+body[data-view] #daily.arranged .mini.wideWave,#panel #quick.wideWave{padding-left:14px;padding-right:175px}
+body[data-view] #daily.arranged .mini.wideWave[data-align=right],#panel #quick.wideWave[data-align=right]{padding-left:175px}
+#daily .wideWave .song-info,#panel #quick.wideWave #quickInfo{display:block;flex:1;min-width:0;width:100%;text-align:left}
+#daily .wideWave .trackRibbon,#panel #quick.wideWave #quickInfo .trackRibbon{
+ display:flex;align-items:center;width:100%;min-width:0;height:48px;overflow:hidden
+}
+.trackCell,.trackCopy{display:block;min-width:0;flex:1 1 0%}
+.trackCell{padding:0 1.8%;border-left:1px solid rgba(255,255,255,.14)}
+.trackSong{display:flex;align-items:center;flex:1.35 1 54px}
+.trackAlbum{flex-grow:1.2}
+[data-align=center] .trackArtist,[data-align=right] .trackArtist{order:-2}
+[data-align=right] .trackAlbum{order:-1}
+[data-align=left] .trackSong,.wideWave:not([data-align=left]) .trackArtist:not([hidden]),
+.wideWave:not([data-align=left]) .trackArtist[hidden]+.trackAlbum,.trackSong:only-child{padding-left:0;border-left:none}
+.trackSleeve{position:relative;display:block;flex:none;width:61px;height:44px;margin-right:10px;color:var(--orbit)}
+#daily .wideWave .trackSleeve img,#panel #quick.wideWave #quickArt,.trackSleeve .mini-note{
+ position:relative;z-index:1;width:44px;height:44px;margin:0;border-radius:9px;object-fit:cover;box-shadow:3px 1px 9px #0007
+}
+.trackSleeve:before{
+ content:'';position:absolute;right:0;top:2px;width:40px;height:40px;border-radius:50%;
+ background:radial-gradient(circle,#111 6%,currentColor 7% 29%,transparent 30%),repeating-radial-gradient(circle,transparent 0 2px,#ffffff1c 2px 3px),conic-gradient(#101019,#555563,#14141c 20%,#090911 45%,#555563 54%,#12121c 68%,#101019);
+ box-shadow:0 0 0 1px #ffffff30;animation:recordTurn 6s linear infinite paused
+}
+.trackRunning .trackSleeve:before{animation-play-state:running}
+.trackLabel,.trackValue,.trackElapsed,.trackTotal{display:block;white-space:nowrap;line-height:1.2}
+.trackLabel{font-size:10px;letter-spacing:.13em;font-weight:700;color:var(--orbit);text-transform:uppercase;margin-bottom:4px}
+.trackValue{overflow:hidden;color:#f6f5ff;font-size:16px;font-weight:600;letter-spacing:-.02em}
+.trackText{display:inline-block}
+.trackSong .trackValue{font-size:18px;font-weight:700}
+.trackClock{flex:none;padding:0 1.3%;font-variant-numeric:tabular-nums;text-align:right;color:var(--orbit)}
+.trackElapsed{font-size:16px;font-weight:700}
+.trackTotal{font-size:12px;margin-top:3px;color:#c9c6d6}
+#daily .wideWave .trackProgress{display:block;position:absolute;left:1.7%;right:1.7%;height:2px;bottom:2px;background:#ffffff14;color:var(--orbit);pointer-events:none}
+.trackFill{display:block;height:100%;background:currentColor;box-shadow:0 0 9px currentColor;transition:width 1.8s linear}
+.trackChanged .trackCell{animation:trackIn .46s ease-out both}
+.trackChanged .trackArtist{animation-delay:.06s}
+.trackChanged .trackAlbum{animation-delay:.12s}
+.trackText.glide{animation:textGlide 9s ease-in-out infinite alternate}
+@keyframes trackIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes recordTurn{to{transform:rotate(360deg)}}
+@keyframes textGlide{0%,20%{transform:none}80%,100%{transform:translateX(var(--shift))}}
+@media(max-width:800px){
+ .trackValue{font-size:14px}.trackSong .trackValue{font-size:16px}
+ .trackLabel{font-size:9px;letter-spacing:.09em}
+ .trackSleeve{width:53px;margin-right:7px}
+}
+@media(max-width:650px){.trackClock{display:none}.trackSleeve{width:44px}.trackSleeve:before{display:none}}
+@media(max-width:480px){.trackCell{padding-inline:4px}.trackLabel{font-size:8px}.trackValue,.trackSong .trackValue{font-size:13px}}
+@media(max-height:400px) and (orientation:landscape){
+ #daily .wideWave[data-size=large] .trackRibbon{height:40px}
+ #daily .wideWave[data-size=large] .trackSleeve{height:38px;width:50px}
+ #daily .wideWave[data-size=large] .trackSleeve:before{height:34px;width:34px}
+}
+@media(prefers-reduced-motion:reduce){
+ .trackChanged .trackCell,.trackSleeve:before,.trackText.glide{animation:none}
+ .trackFill{transition:none}
+ .trackValue{text-overflow:ellipsis}.trackText{display:inline}
 }

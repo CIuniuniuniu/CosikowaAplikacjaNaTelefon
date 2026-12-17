@@ -76,7 +76,7 @@ const gauges=['CPU','GPU','RAM','Dysk'].map((name,i)=>{const e=document.createEl
  chart.setAttribute('viewBox','0 0 90 32');chart.setAttribute('preserveAspectRatio','none');
  const line=document.createElementNS(chart.namespaceURI,'path');chart.append(line);e.append(chart);
  const history=[];return value=>{update(value);history.push(value);if(history.length>30)history.shift();
- line.setAttribute('d',history.map((v,j)=>v==null?'':((j===0||history[j-1]==null)?'M':'L')+((30-history.length+j)*3)+' '+(31-.30*v)).join(' '));};});
+ line.setAttribute('d',history.map((v,j)=>v==null?'':((j===0||history[j-1]==null)?'M':'L')+(90*j/Math.max(1,history.length-1))+' '+(31-.30*v)).join(' '));};});
 const volume=ring(audio,'GŁOŚNOŚĆ','#44d62c');
 let desired=null,sending=false,level=0,drag=false;
 async function sendLevel(){
@@ -141,6 +141,8 @@ async function updateMini(){
   if(!song.cover)image.removeAttribute('src');
   else if(image.getAttribute('src')!==song.cover)image.src=song.cover;
   if(mode==='daily'){
+   if(bar.updateRibbon)bar.updateRibbon(song);
+   else bar.pendingTrack=song;
    bar.querySelector('.byline').textContent=[song.artist,song.album].filter(Boolean).join(' · ');
    const toggle=bar.querySelector('[data-skip="play"]');
    toggle.textContent=song.playing?'❚❚':'▶';toggle.setAttribute('aria-label',song.playing?'Pauza':'Wznów');

@@ -285,6 +285,7 @@ button{-webkit-tap-highlight-color:transparent}
     if(current!==tab||!key)return;
     el('quick').hidden=!(s.open||s.coverId||s.playing);
     write('quickTitle',s.title||'Spotify');write('quickArtist',[s.artist,s.album].filter(Boolean).join(' · '));
+    el('quick').updateRibbon(s);
     write('quickPlay',s.playing?'❚❚':'▶');
     var keys=el('quick').querySelectorAll('button');
     for(var n=0;n<keys.length;n++)keys[n].disabled=s[keys[n].getAttribute('data-value')]===false;
