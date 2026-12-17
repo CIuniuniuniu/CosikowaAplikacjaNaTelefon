@@ -256,14 +256,6 @@ header #dailyLock{margin-left:auto;color:var(--orbit)}
  height:38px;margin-top:-19px;pointer-events:none;color:#b69afa;color:var(--orbit,#b69afa)
 }
 .spotifyBars[hidden]{display:none}
-.spotifyBars i{
- display:block;width:3px;height:100%;border-radius:6px;background:currentColor;
- box-shadow:0 0 7px currentColor;opacity:.82;
- -webkit-transition:-webkit-transform .12s linear;transition:transform .12s linear
-}
-.spotifyBars i:nth-child(-n+2),.spotifyBars i:nth-last-child(-n+2){opacity:.42}
-@media(prefers-reduced-motion:reduce){.spotifyBars i{transition:none}}
-
 /* Adjustable daily dashboard */
 #musicMode,#daily .mini,#panel #music,#panel #quick{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #musicMode .art,#quickArt,#panel #cover,#daily .mini img{-webkit-user-drag:none}
@@ -351,7 +343,7 @@ body[data-view] #daily.arranged .mini.noTransport{grid-template-columns:auto min
 #daily .mini.noTransport .song-info{max-width:60%}
 #panel #quick.noTransport #quickInfo{width:50%}
 #panel #quick.noTransport{min-height:62px}
-.spotifyBars i{border-radius:8px;box-shadow:0 0 5px currentColor}
+
 
 /* Settings follow the album, with an opaque surface behind the controls. */
 dialog{
@@ -428,4 +420,68 @@ dialog input[type=checkbox]:checked:before,#prefs input[type=checkbox]:checked:b
  .settingsBody,.dailyGroups{grid-template-columns:1fr}
  #modeButtons{grid-template-columns:repeat(2,1fr)}
  #tabs button{padding-inline:3px;font-size:13px}
+}
+
+.spotifyBars canvas,.waveOptions canvas{display:block;width:100%;height:100%;pointer-events:none}
+.waveOptions canvas{height:42px;margin:6px auto;border-radius:10px;background:#07071080}
+.waveOptions[hidden],.waveOptions label[hidden]{display:none!important}
+#prefs .waveOptions label{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+#prefs .waveOptions select{width:53%;margin:3px 0;font-size:14px}
+#daily .wideWave .orbitWave{display:none}
+body[data-view] #daily.arranged .mini.wideWave,#panel #quick.wideWave{
+ display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+ padding:6px 175px 60px;min-height:0;gap:0
+}
+body[data-view] #daily.arranged .mini.wideWave.noTransport,#panel #quick.wideWave.noTransport{padding-inline:14px;padding-left:14px;padding-right:14px}
+#daily .wideWave .spotifyBars{height:52px;margin:0;bottom:5px}
+#daily .wideWave[data-size=large] .spotifyBars{height:74px}
+#daily .wideWave[data-size=small] .spotifyBars{height:30px}
+#daily .wideWave[data-size=large]{padding-bottom:82px!important}
+#daily .wideWave[data-size=small]{padding-bottom:38px!important}
+#daily .wideWave img,#daily .wideWave .mini-note{flex:none;margin:0 11px 0 0}
+#daily .wideWave .song-info,#panel #quick.wideWave #quickInfo{width:auto;min-width:0;max-width:100%}
+#daily .wideWave .mini-buttons{position:absolute;right:9px;top:6px;grid-column:auto;width:155px;gap:1px}
+#panel #quick.wideWave button{position:absolute;top:7px;right:9px;width:48px}
+#panel #quick.wideWave #quickPlay{right:60px}
+#panel #quick.wideWave button[data-value=prev]{right:111px}
+#daily .wideWave[data-align=right] .mini-buttons{left:9px;right:auto}
+#panel #quick.wideWave[data-align=right] button{left:111px;right:auto}
+#panel #quick.wideWave[data-align=right] #quickPlay{left:60px}
+#panel #quick.wideWave[data-align=right] button[data-value=prev]{left:9px}
+#daily .wideWave[data-align=left]{justify-content:flex-start!important;padding-left:14px!important}
+#daily .wideWave[data-align=right]{justify-content:flex-end!important;padding-right:14px!important}
+@media(max-height:500px) and (orientation:landscape){
+ body[data-view] #daily.arranged:has(.wideWave:not([hidden])) .grid button{min-height:31px;padding:1px 3px;gap:5px}
+ body[data-view] #daily.arranged:has(.wideWave:not([hidden])) .grid img{max-height:30px;max-width:30px}
+ body[data-view] #daily.arranged:has(.wideWave:not([hidden])) [data-tile=apps]{padding-block:5px}
+ body[data-view] #daily.arranged:has(.wideWave:not([hidden])) #voiceTile{padding:2px 6px}
+}
+@media(max-width:570px){
+ #daily .wideWave:not(.noTransport){padding-left:12px!important;padding-right:12px!important;padding-top:58px!important}
+ #daily .wideWave:not(.noTransport) .mini-buttons{left:50%;transform:translateX(-50%)}
+ #panel #quick.wideWave:not(.noTransport) button{left:62%;right:auto}
+ #panel #quick.wideWave:not(.noTransport) #quickPlay{left:44%}
+ #panel #quick.wideWave:not(.noTransport) button[data-value=prev]{left:26%}
+}
+#panel #daily.withWave #apps button{padding-block:8px;padding-top:8px;padding-bottom:8px;margin-top:3px;margin-bottom:3px}
+#panel #daily.withWave #apps img{margin-bottom:5px}
+@media(max-height:400px) and (orientation:landscape){
+ .desk:has(.wideWave:not([hidden])){padding-block:3px}
+ .desk:has(.wideWave:not([hidden])) header{margin-bottom:2px;height:40px}
+ body[data-view] #daily.arranged.withWave .grid{gap:3px}
+ body[data-view] #daily.arranged.withWave .grid img{max-width:26px;max-height:26px}
+ body[data-view] #daily.arranged.withWave .grid button{min-height:30px}
+ body[data-view] #daily.arranged.withWave daily-board,body[data-view] #daily.arranged.withWave daily-lane{gap:4px}
+ body[data-view] #daily.arranged.withWave .wideWave{padding-bottom:42px}
+ #daily .wideWave .spotifyBars{height:34px}
+ #daily .wideWave[data-size=large]{padding-bottom:54px!important}
+ #daily .wideWave[data-size=large] .spotifyBars{height:46px}
+ #daily .wideWave[data-size=small]{padding-bottom:30px!important}
+ #daily .wideWave[data-size=small] .spotifyBars{height:22px}
+}
+@media(max-height:400px) and (orientation:landscape){
+ body[data-view] #daily.arranged.withWave .wideWave[data-size=large] img{width:38px;height:38px}
+ body[data-view] #daily.arranged.withWave .wideWave[data-size=large] .mini-buttons{top:2px}
+ body[data-view] #daily.arranged.withWave .wideWave[data-size=large]{padding-bottom:50px!important}
+ #daily .wideWave[data-size=large] .spotifyBars{height:42px}
 }

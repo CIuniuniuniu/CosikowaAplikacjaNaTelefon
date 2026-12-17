@@ -208,7 +208,7 @@ function spotifyPlayer(container, artwork, times, send) {
 
 // Both WebView and legacy Safari use the same timeline of Spotify session peaks.
 function spotifyBars(row, info, controls, checkbox, token) {
-    var bars=document.createElement('span'), running=false, pending=null, timer=0, count=0;
+    var bars=document.createElement('span'), running=false, pending=null, timer=0;
     bars.className='spotifyBars';
     bars.setAttribute('aria-hidden','true');
     bars.hidden=true;
@@ -217,8 +217,44 @@ function spotifyBars(row, info, controls, checkbox, token) {
     var keys=document.getElementById('dailyTransport');
     keys.checked=true;
     try{keys.checked=localStorage.getItem('p4.dailyTransport')!=='off';}catch(ignore){}
+    var options=document.createElement('div'), last=[], wide=false;
+    options.className='waveOptions';
+    var anchor=keys.parentNode;
+    anchor.parentNode.insertBefore(options,anchor.nextSibling);
+    function choice(id,title,list){
+        var label=document.createElement('label'),select=document.createElement('select');
+        label.className='setting';
+        label.appendChild(document.createTextNode(title));
+        select.id=id;
+        list.forEach(function(pair){select.add(new Option(pair[1],pair[0]));});
+        try{select.value=localStorage.getItem('p4.'+id)||list[0][0];}catch(ignore){}
+        if(select.selectedIndex<0)select.selectedIndex=0;
+        select.onchange=function(){
+            try{localStorage.setItem('p4.'+id,select.value);}catch(ignore){}
+            applyKeys();
+        };
+        label.appendChild(select);options.appendChild(label);
+        return select;
+    }
+    var mode=choice('waveMode','Układ',[['inline','Obok tytułu'],['wide','Pełna szerokość']]);
+    var align=choice('waveAlign','Okładka i opis',[['center','Na środku'],['left','Po lewej'],['right','Po prawej']]);
+    var size=choice('waveSize','Wysokość',[['normal','Średnia'],['small','Niska'],['large','Wysoka']]);
+    var style=choice('waveStyle','Styl',[['bars','Słupki'],['silk','Wstęgi'],['mirror','Lustro'],['dots','Matryca'],['peaks','Szczyty']]);
+    var sample=document.createElement('canvas'),canvas=document.createElement('canvas');
+    sample.width=600;sample.height=82;sample.setAttribute('aria-hidden','true');
+    options.appendChild(sample);bars.appendChild(canvas);
+    var example=[];
+    for(var j=0;j<48;j++)example.push(12+76*Math.abs(Math.sin(j*.29)*Math.cos(j*.46)));
     function applyKeys(){
+        wide=checkbox.checked&&mode.value==='wide';
+        options.hidden=!checkbox.checked;
+        align.parentNode.hidden=size.parentNode.hidden=!wide;
         row.classList.toggle('noTransport',!keys.checked);
+        row.classList.toggle('wideWave',wide);
+        document.getElementById('daily').classList.toggle('withWave',wide&&!row.hidden);
+        row.setAttribute('data-align',align.value);
+        row.setAttribute('data-size',size.value);
+        paint(sample,example);
         sync();
     }
     keys.onchange=function(){
@@ -227,44 +263,91 @@ function spotifyBars(row, info, controls, checkbox, token) {
     };
     function layout(){
         if (!row.offsetWidth) return false;
-        var rect=row.getBoundingClientRect(), end=controls.getBoundingClientRect();
-        var label=info.getBoundingClientRect();
-        // Keep the text untouched. Use the rest of the row when controls are hidden.
-        var full=!keys.checked;
-        if(full || (end.top<label.bottom && end.left>label.left)){
-            var right=info.getBoundingClientRect().left, range=document.createRange();
+        var rect=row.getBoundingClientRect(), end=controls.getBoundingClientRect(), width;
+        if(wide){
+            width=row.clientWidth-16;
+            bars.style.left='8px';bars.style.top='auto';
+        }else{
+            var label=info.getBoundingClientRect();
+            if(keys.checked && (end.top>=label.bottom || end.left<=label.left))return false;
+            var right=label.left, range=document.createRange();
             for(var i=0;i<info.children.length;i++){
                 var text=info.children[i];
                 range.selectNodeContents(text);
                 right=Math.max(right,Math.min(text.getBoundingClientRect().right,range.getBoundingClientRect().right));
             }
-            var width=Math.floor((full?rect.right:end.left)-right-36);
-            if(width<62)return false;
-            bars.style.width=width+'px';
+            width=Math.floor((keys.checked?end.left:rect.right)-right-36);
             bars.style.left=Math.ceil(right-rect.left+18)+'px';
-            bars.style.top=Math.round(full?row.clientHeight/2:end.top+end.height/2-rect.top-1)+'px';
-            var n=Math.min(128,Math.floor(width/5));
-            if(n!==count){
-                count=n;
-                bars.textContent='';
-                for(var j=0;j<count;j++)bars.appendChild(document.createElement('i'));
-            }
-            return true;
+            bars.style.top=Math.round(!keys.checked?row.clientHeight/2:end.top+end.height/2-rect.top-1)+'px';
         }
-        return false;
+        if(width<62)return false;
+        bars.style.width=width+'px';
+        var h=parseFloat(getComputedStyle(bars).height)||38;
+        if(canvas.width!==width*2)canvas.width=width*2;
+        if(canvas.height!==h*2)canvas.height=h*2;
+        return true;
+    }
+    function paint(target,values){
+        var ctx=target.getContext('2d'), w=target.width/2,h=target.height/2, mid=h/2;
+        var kind=style.value, color=getComputedStyle(bars).color;
+        ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,w,h);
+        ctx.strokeStyle=ctx.fillStyle=color;ctx.lineCap='round';
+        function at(t){
+            var x=Math.max(0,Math.min(1,t))*(values.length-1),k=Math.floor(x);
+            return Math.min(1,Math.max(.035,((values[k]||0)*(1-x+k)+(values[k+1]||0)*(x-k))/100));
+        }
+        var x,y,i,t,step,n,level;
+        if(kind==='silk'){
+            for(i=3;i>=0;i--){
+                ctx.globalAlpha=i===0?1:.21;
+                ctx.lineWidth=i===0?1.8:1;
+                ctx.beginPath();
+                for(x=0;x<=w;x++){
+                    t=x/w;
+                    var phase=t*12*Math.PI+i*.44;
+                    level=(at(t-.012)+2*at(t)+at(t+.012))*.25;
+                    y=mid+Math.sin(phase)*level*(mid-1)*(1-i*.11);
+                    ctx.lineTo(x,y);
+                }
+                ctx.stroke();
+            }
+        }else if(kind==='mirror'){
+            var glow=ctx.createLinearGradient(0,0,0,h);
+            glow.addColorStop(0,color);glow.addColorStop(.51,color);
+            glow.addColorStop(1,'transparent');
+            ctx.fillStyle=glow;
+            for(i=0;i<2;i++){
+                ctx.globalAlpha=i ? .32 : .94;
+                ctx.beginPath();ctx.moveTo(0,mid);
+                for(x=0;x<=w;x++)ctx.lineTo(x,mid+(i?1:-1)*at(x/w)*(mid-1));
+                ctx.lineTo(w,mid);ctx.closePath();ctx.fill();
+            }
+        }else{
+            n=Math.max(2,Math.floor(w/(kind==='peaks'?8:5)));step=w/n;
+            ctx.lineWidth=kind==='peaks'?5:3;
+            for(i=0;i<n;i++){
+                t=i/(n-1);x=(i+.5)*step;level=at(t);
+                ctx.globalAlpha=.4+.6*Math.min(1,Math.min(t,1-t)*28);
+                if(kind==='dots'){
+                    for(y=0;y<level*(mid-1.4);y+=5){
+                        ctx.beginPath();ctx.arc(x,mid+y,1.55,0,Math.PI*2);ctx.fill();
+                        if(y){ctx.beginPath();ctx.arc(x,mid-y,1.55,0,Math.PI*2);ctx.fill();}
+                    }
+                }else if(kind==='peaks'){
+                    y=h-3-level*(h-7);
+                    ctx.fillRect(x-2.5,y,5,h-y);ctx.fillRect(x-2.5,y-4,5,2);
+                }else{
+                    y=level*(mid-2);
+                    ctx.beginPath();ctx.moveTo(x,mid-y);ctx.lineTo(x,mid+y);ctx.stroke();
+                }
+            }
+        }
+        ctx.globalAlpha=1;
     }
     function draw(values){
-        var max=0;
-        for(var i=0;i<count;i++){
-            // Interpolate the 48 Spotify samples to keep the bar spacing even.
-            var x=count<=values.length?values.length-count+i:i*(values.length-1)/(count-1);
-            var lo=Math.floor(x),frac=x-lo;
-            var level=(values[lo]||0)*(1-frac)+(values[lo+1]||0)*frac;
-            max=Math.max(max,level);
-            var style=bars.children[i].style;
-            style.webkitTransform=style.transform='scaleY('+Math.max(.07,level/100)+')';
-        }
-        bars.hidden=max===0;
+        last=values;
+        bars.hidden=!values.some(function(v){return v>0;});
+        if(!bars.hidden)paint(canvas,values);
     }
     function tick(){
         if(!running||pending)return;
@@ -285,11 +368,14 @@ function spotifyBars(row, info, controls, checkbox, token) {
     function sync(){
         var show=checkbox.checked && !document.hidden && document.body.getAttribute('data-playing')==='yes' && layout();
         if(row.id==='quick')bars.style.color=document.getElementById('play').style.color;
-        if(show===running)return;
+        if(show===running){
+            if(show&&last.length)paint(canvas,last);
+            return;
+        }
         running=show;
         if(show)tick();
         else{
-            clearTimeout(timer);
+            last=[];clearTimeout(timer);
             var old=pending;pending=null;
             if(old)old.abort();
             bars.hidden=true;
@@ -297,13 +383,16 @@ function spotifyBars(row, info, controls, checkbox, token) {
     }
     checkbox.onchange=function(){
         try{localStorage.setItem('p4.spotifyBars',checkbox.checked?'on':'off');}catch(ignore){}
-        sync();
+        applyKeys();
     };
     document.addEventListener('visibilitychange',sync);
     window.addEventListener('resize',sync);
     new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-playing']});
     new MutationObserver(sync).observe(info,{childList:true,subtree:true,characterData:true});
-    new MutationObserver(sync).observe(row,{attributes:true,attributeFilter:['hidden']});
+    new MutationObserver(function(){
+        document.getElementById('daily').classList.toggle('withWave',wide&&!row.hidden);
+        sync();
+    }).observe(row,{attributes:true,attributeFilter:['hidden']});
     if(window.ResizeObserver)new ResizeObserver(sync).observe(row);
     applyKeys();
 }
@@ -382,8 +471,14 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
                 lanes[i].appendChild(tiles[id]);
             });
         });
+        if(tiles.music.classList.contains('wideWave'))lanes[0].insertBefore(tiles.music,lanes[0].firstChild);
         var resize=document.createEvent('Event');resize.initEvent('resize',false,false);window.dispatchEvent(resize);
     }
+    var pinned=tiles.music.classList.contains('wideWave');
+    new MutationObserver(function(){
+        var next=tiles.music.classList.contains('wideWave');
+        if(next!==pinned){pinned=next;render();}
+    }).observe(tiles.music,{attributes:true,attributeFilter:['class']});
     render();
     while(root.firstChild)root.removeChild(root.firstChild);
     root.appendChild(board);
