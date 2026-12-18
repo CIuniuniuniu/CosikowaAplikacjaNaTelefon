@@ -119,7 +119,7 @@ function spotifyPlayer(container, artwork, times, send) {
         slider.style.backgroundImage = 'linear-gradient(to right,' + accent + ' ' + end + ',#47505b ' + end + ')';
     }
     function setAccent(color) {
-        accent = color || '#b69afa';
+        accent = window.fixedAccent || color || '#b69afa';
         container.style.setProperty('--album',accent);
         var strip = document.getElementById('clockStrip');
         if(document.body.getAttribute('data-view')==='music'||container.id==='music') {
@@ -169,6 +169,10 @@ function spotifyPlayer(container, artwork, times, send) {
         glow.style.backgroundImage = 'radial-gradient(ellipse at 30% 35%,rgba('+a+',.46),transparent 52%),radial-gradient(ellipse at 76% 75%,rgba('+b+',.38),transparent 48%)';
         paint();
     }
+    container.refreshTheme=function(){
+        if(!artwork.hidden&&artwork.naturalWidth)palette();
+        else {setAccent('');paint();}
+    };
     artwork.addEventListener('load', palette);
     artwork.addEventListener('error',function(){setAccent('');glow.hidden=true;});
     function clock(seconds) {

@@ -19,13 +19,14 @@ function setting(parent,title,key,choices,fallback,apply){
  label.append(select);parent.append(label);update();
 }
 const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
+const themeOptions=make('div');themeOptions.id='themeOptions';clockOptions.after(themeOptions);
 function tab(id){
  $('#personal').scrollTop=0;
- for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions})){
+ for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,theme:themeOptions})){
   box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
  }
 }
-for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar']]){
+for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['theme','Kolory']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
 $('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();$('#personal').scrollTop=0;loadApps();};
@@ -69,7 +70,82 @@ toggleTile(otherPrefs,'Uruchom aplikację','showApps',$('.grid').closest('sectio
 otherPrefs.append($('#dailyMusic').closest('label'));
 toggleTile(otherPrefs,'Limity Codex','showQuota',$('.quota').closest('section'));
 toggleTile(clockOptions,'Temperatura odczuwalna','showFeels',$('#feels'));
-const fontNames=[['Space Grotesk','Space Grotesk'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
+// One saved accent for the dashboard, player, Studio and Android inbox.
+const paletteBox=make('div'),choices=make('div'),hex=make('input'),hint=make('small');
+paletteBox.className='paletteBox';choices.className='swatches';
+hex.id='accentHex';hex.maxLength=7;hex.spellcheck=false;hex.setAttribute('aria-label','Kolor HEX');
+const validHex=v=>/^#[0-9a-f]{6}$/i.test(v);
+hex.value=validHex(design.hex)?design.hex:'#44D62C';
+let themeMode;
+function repaintTheme(){
+ window.fixedAccent=themeMode==='fixed'?hex.value:'';
+ if(window.fixedAccent){
+  const rgb=hex.value.slice(1).match(/../g).map(x=>parseInt(x,16));
+  const l=.213*rgb[0]+.715*rgb[1]+.072*rgb[2];
+  if(l<92)window.fixedAccent='#'+rgb.map(x=>Math.round(x+(255-x)*(92-l)/(255-l)).toString(16).padStart(2,'0')).join('');
+ }
+ document.body.classList.toggle('fixedTheme',!!window.fixedAccent);
+ $('.music').refreshTheme();
+ if(mode!=='music')applyCover();
+ for(const b of choices.children)b.setAttribute('aria-pressed',String(themeMode==='fixed'&&b.dataset.hex===hex.value.toUpperCase()));
+ hint.textContent=window.fixedAccent?'Bardzo ciemne odcienie rozjaśniamy dla czytelności.':'Kolor zmieni się wraz z okładką Spotify.';
+}
+setting(themeOptions,'Kolor interfejsu','themeMode',[['auto','Z okładki Spotify'],['fixed','Własny kolor']],'auto',v=>{
+ themeMode=v;if(!validHex(hex.value))hex.value=design.hex||'#44D62C';repaintTheme();
+});
+function chooseHex(value){
+ const normalized='#'+value.trim().replace(/^#/,'').toUpperCase();
+ if(!validHex(normalized)){hint.textContent='Wpisz sześć cyfr HEX, np. #44D62C.';return;}
+ hex.value=design.hex=normalized;themeOptions.querySelector('select').value=design.themeMode=themeMode='fixed';
+ repaintTheme();saveDesign();
+}
+hex.oninput=()=>chooseHex(hex.value);
+hex.onchange=()=>{if(!validHex(hex.value))hex.value=design.hex||'#44D62C';};
+for(const [name,value] of Object.entries({Czerwony:'#FF414A',Pomarańczowy:'#FF903F',Żółty:'#FFDA37',Limonka:'#44D62C',Zielony:'#28D987',Turkus:'#38E5DF',Błękit:'#42BEFF',Niebieski:'#467BFF',Fiolet:'#A98BFF',Róż:'#FF75BC',Biały:'#FFFFFF',Srebrny:'#B0BCCA'})){
+ const b=make('button');b.title=name;b.setAttribute('aria-label',name);b.dataset.hex=value;
+ b.style.setProperty('--chip',value);b.onclick=()=>chooseHex(value);choices.append(b);
+}
+const preview=make('div','Pulpit 4'),field=make('label','Twój kolor HEX');
+preview.className='themePreview';field.className='setting';field.append(hex);
+paletteBox.append(preview,choices,field,hint);themeOptions.append(paletteBox);repaintTheme();
+
+const face=$('#big'),sample=$('#fontSample'),weatherBox=$('#clockMode>div:nth-child(2)');
+face.classList.add('digits');sample.classList.add('clockScene');$('#clockMode').classList.add('clockScene');
+const demoFace=make('div');demoFace.className='digits';sample.replaceChildren(demoFace);
+const timePrefs=make('div');timePrefs.className='timePrefs';sample.after(timePrefs);
+const controls={};
+function clockOption(title,key,values){
+ setting(timePrefs,title,key,values,values[0][0],v=>{controls[key]=v;attr(key,v);window.paintClock?.();});
+}
+clockOption('Styl zegara','dial',[['plain','Klasyczny'],['cards','Karty'],['neon','Neon'],['outline','Kontur'],['stack','Piętrowy'],['line','Podkreślenie']]);
+clockOption('Tło','scene',[['black','Głęboka czerń'],['aurora','Zorza'],['dusk','Zachód słońca'],['ocean','Głębia oceanu'],['matrix','Siatka'],['halo','Poświata okładki'],['cosmos','Gwiazdy']]);
+clockOption('Animacja','motion',[['off','Bez animacji'],['pulse','Puls światła'],['float','Unoszenie'],['tick','Migający dwukropek'],['shift','Przepływ tła']]);
+clockOption('Format','hourMode',[['24','24 godziny'],['12','12 godzin']]);
+clockOption('Sekundy','seconds',[['no','Ukryj'],['yes','Pokaż']]);
+clockOption('Data','calendar',[['no','Ukryj'],['short','Dzień i miesiąc'],['long','Dzień tygodnia i data']]);
+clockOption('Pogoda','weatherMode',[['yes','Pokaż'],['no','Ukryj i wyśrodkuj czas']]);
+window.paintClock=()=>{
+ const d=new Date(),two=x=>String(x).padStart(2,'0'),h=d.getHours(),twelve=controls.hourMode==='12';
+ const hour=two(twelve?h%12||12:h),minute=two(d.getMinutes());
+ const extra=(controls.seconds==='yes'?two(d.getSeconds()):'')+(twelve?(h<12?' AM':' PM'):'');
+ const date=controls.calendar==='no'?'':d.toLocaleDateString('pl-PL',{weekday:controls.calendar==='long'?'long':undefined,day:'numeric',month:'long'});
+ weatherBox.hidden=controls.weatherMode==='no';
+ for(const node of [face,demoFace]){
+  if(!node.firstElementChild){
+   const line=make('div');line.className='digitLine';line.append(make('span'),make('i',':'),make('span'),make('small'));
+   node.replaceChildren(line,make('div'));node.lastChild.className='dialDate';
+  }
+  const line=node.firstChild,parts=line.children;
+  for(const [el,value] of [[parts[0],hour],[parts[2],minute],[parts[3],extra],[node.lastChild,date]])if(el.textContent!==value)el.textContent=value;
+  const factor=Math.min(1,(node.clientWidth-4)/Math.max(1,line.offsetWidth));
+  line.style.transform='scale('+Math.max(.15,factor)+')';
+ }
+};
+new ResizeObserver(window.paintClock).observe(face);
+new ResizeObserver(window.paintClock).observe(sample);
+document.fonts.ready.then(window.paintClock);window.paintClock();
+
+const fontNames=[['Space Grotesk','Space Grotesk'],['Orbitron','Orbitron'],['Rajdhani','Rajdhani'],['DM Mono','DM Mono'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
 setting(clockOptions,'Krój cyfr','clockFont',fontNames,'Space Grotesk',v=>css('--clock-font','"'+v+'"'));
 const sizeRow=make('label','Wielkość zegara'),size=make('input');
 sizeRow.className='setting';size.type='range';size.min=9;size.max=20;size.step=.5;
@@ -77,7 +153,7 @@ size.value=design.clockSize||12;size.oninput=()=>css('--clock-size',size.value+'
 size.onchange=()=>{design.clockSize=size.value;saveDesign();};sizeRow.append(size);clockOptions.append(sizeRow);size.oninput();
 
 setting(clockOptions,'Strona zegara','clockSide',[['left','Lewa'],['right','Prawa']],'left',v=>attr('clockSide',v));
-setting(clockOptions,'Kolor cyfr','clockColor',[['#44d62c','Zielony'],['#bdebd9','Miętowy'],['#f5dab0','Szampański'],['#cbc6ff','Lawendowy']],'#44d62c',v=>css('--clock-color',v));
+setting(clockOptions,'Kolor cyfr i pogody','clockColor',[['theme','Jak interfejs'],['#ffffff','Biały'],['#44d62c','Zielony'],['#bdebd9','Miętowy'],['#f5dab0','Szampański'],['#cbc6ff','Lawendowy']],'theme',v=>document.body.style.setProperty('--clock-color',v==='theme'?'var(--orbit)':v));
 dailyOptions.append(make('h3','Twoje przyciski'));
 const editor=make('div');dailyOptions.append(editor);
 const add=make('button','＋ Dodaj program z komputera'),feedback=make('p');dailyOptions.append(add,feedback);
@@ -212,6 +288,12 @@ if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
  input.type='checkbox';input.id='showMessenger';input.disabled=true;
  row.className='pref';row.append(input,document.createTextNode('Messenger'));
  otherPrefs.firstChild.after(row);
+ if(navigator.userAgent.includes('Companion/1')){
+  const pet=make('button','Wczytaj zwierzaka z telefonu');
+  pet.id='pickPet';pet.onclick=()=>{location.href='pulpit4://companion';};
+  const pets=dailyGroup('Messenger · zwierzak');
+  pets.append(pet,make('small','Wybierz arkusz ChatGPT Pets. Zwierzak pojawi się po minucie pustej skrzynki. Dotknij wiadomości, aby usunąć jej podgląd.'));
+ }
  const reveal=make('button','Messenger · pokaż wiadomości');
  reveal.className='inboxReveal';
  reveal.onclick=()=>tile.scrollIntoView({block:'center',behavior:'smooth'});

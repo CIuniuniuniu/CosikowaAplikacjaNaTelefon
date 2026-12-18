@@ -26,10 +26,24 @@ async function act(type,value=''){
  try{await api('action/'+type+'?value='+encodeURIComponent(value),'POST');notice.textContent='';return true;}
  catch(e){notice.textContent=e.message;return false;}
 }
+const themeImage=new Image();
+function applyCover(){
+ if(mode==='music')return;
+ dailyAccent(themeImage.dataset.color);
+ for(const mini of all('.mini'))mini.style.setProperty('--album',document.body.style.getPropertyValue('--orbit'));
+}
+themeImage.onload=()=>{themeImage.dataset.color=coverAccent(themeImage);applyCover();};
+themeImage.onerror=()=>{themeImage.dataset.color='';applyCover();};
+function syncCover(song){
+ const url=song.open&&song.cover||'';
+ if(!url){themeImage.removeAttribute('src');themeImage.dataset.color='';}
+ else if(themeImage.getAttribute('src')!==url)themeImage.src=url;
+ applyCover();
+}
 const views={music:['musicMode','Muzyka'],daily:['daily','Na co dzień'],clock:['clockMode','Zegar'],discord:['discordMode','Discord']};
 let mode=Object.prototype.hasOwnProperty.call(views,localStorage.usbMode)?localStorage.usbMode:'music';
 function dailyAccent(color){
- const accent=color||'#b69afa';
+ const accent=window.fixedAccent||color||'#b69afa';
  document.body.style.setProperty('--orbit',accent);
  $('#clockStrip').style.setProperty('--art-color',accent);
 }
@@ -122,17 +136,21 @@ async function updateMini(){
  const bar=mode==='daily'?$('#daily .mini'):$('#clockMode .mini');
  for(const item of all('.mini'))if(!wanted || item!==bar)item.hidden=true;
  if(!wanted){
-  if(mode==='daily'){dailyAccent('');playbackMotion(false);}
+  // The accent still follows Spotify when its transport strip is hidden.
+  if(mode!=='music'&&!window.fixedAccent){
+   try{const song=await api('state/mini');if(request===miniRequest)syncCover(song);}catch{}
+  }
+  if(mode==='daily')playbackMotion(false);
   miniBusy=false;return;
  }
  bar.querySelector('.mini-buttons').hidden=mode==='clock' && !$('#clockSkip').checked;
  try{
   miniBusy=true;const song=await api('state/mini');
   if(request!==miniRequest)return;
+  syncCover(song);
   bar.hidden=mode==='daily'?!song.open:!song.playing;
   if(mode==='daily'){
-   const cached=bar.style.getPropertyValue('--album');
-   dailyAccent(song.cover&&song.open?cached:'');
+   bar.style.setProperty('--album',document.body.style.getPropertyValue('--orbit'));
    playbackMotion(song.open&&song.playing);
   }
   if(bar.hidden)return;
@@ -173,18 +191,12 @@ async function refresh(){
  else{$('#degrees').textContent=s.outside;$('#feels').textContent=s.feels;}
  }catch(e){online=false;notice.textContent='Połączenie USB · '+e.message;}finally{polling=false;}
 }
-function clock(){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});clockDigits($('#clockStrip'),t);$('#big').textContent=t;}
+function clock(){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});clockDigits($('#clockStrip'),t);if(window.paintClock)window.paintClock();else $('#big').textContent=t;}
 clock();select(mode);setInterval(clock,1000);setInterval(()=>{refresh();if(!miniBusy)updateMini();},2000);
 let wake;
 async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wake=navigator.wakeLock && await navigator.wakeLock.request('screen');}catch{}}
 document.addEventListener('visibilitychange',keepAwake);keepAwake();
 
-$('#daily .mini img').onload=function(){
- if(this.hidden)return;
- const color=coverAccent(this);
- this.closest('.mini').style.setProperty('--album',color);
- if(mode==='daily'&&!this.closest('.mini').hidden)dailyAccent(color);
-};
 $('#pairDiscord').onclick=async()=>{
  if(await act('pair-discord'))$('#pairDiscord').textContent='Dokończ w oknie na komputerze';
 };

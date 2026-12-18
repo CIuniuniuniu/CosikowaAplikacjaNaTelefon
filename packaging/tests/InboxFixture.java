@@ -36,6 +36,23 @@ public final class InboxFixture extends Activity {
         check(MessengerListener.entries.size()==2);
         check(MessengerListener.entries.get(0).picture!=null);
         check(MessengerListener.entries.get(0).sender.equals("Kuba"));
+        MessengerListener.reopen();
+        MessengerListener.open(this);
+        check(MessengerListener.total==2&&MessengerListener.entries.get(0).picture!=null);
+        check(!Inbox.ready(0,100,60099)&&Inbox.ready(0,100,60100)&&!Inbox.ready(1,100,60100));
+        for(int i=0;i<24;i++){
+            Notification old=new Notification.Builder(this,"test").setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setWhen(10000+i).setContentTitle("Historia").setContentText("Test "+i).build();
+            post(MessengerListener.APP,old);
+        }
+        check(MessengerListener.total==26&&MessengerListener.entries.size()==20);
+        MessengerListener.page(20);
+        check(MessengerListener.entries.size()==6);
+        for(int i=0;i<24;i++){
+            MessengerListener.remove(MessengerListener.entries.get(MessengerListener.entries.size()-1).key);
+        }
+        MessengerListener.reopen();MessengerListener.open(this);
+        check(MessengerListener.total==2);
         Inbox inbox=new Inbox(this,null,root);
         inbox.draw();
         View card=root.getChildAt(0);

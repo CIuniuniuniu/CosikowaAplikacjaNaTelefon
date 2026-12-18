@@ -107,7 +107,7 @@ final class Inbox {
         return view;
     }
     Inbox(Activity host,WebView panel,FrameLayout root){
-        activity=host;web=panel;
+        activity=host;web=panel;MessengerListener.open(host);
         card=new LinearLayout(host);card.setOrientation(LinearLayout.VERTICAL);card.setVisibility(View.GONE);
         card.setClickable(true);card.setPadding(dp(9),dp(1),dp(7),dp(4));
         backdrop=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{white,white,white});
@@ -120,19 +120,103 @@ final class Inbox {
         title.addView(heading,new LinearLayout.LayoutParams(-2,dp(38),1));
         heading.setMaxWidth((int)Math.ceil(heading.getPaint().measureText("Messenger"))+dp(16));
         count=text("",11,white);count.setGravity(Gravity.CENTER);count.setTypeface(Typeface.DEFAULT_BOLD);
-        badge=shape(0,12);count.setBackground(badge);title.addView(count,dp(25),dp(19));
+        badge=shape(0,12);count.setBackground(badge);title.addView(count,dp(38),dp(19));
         LinearLayout.LayoutParams titleSize=new LinearLayout.LayoutParams(0,dp(38),1);
         top.addView(title,titleSize);
         ImageView remove=symbol("clear",18,true);
         remove.setContentDescription("Wyczyść podglądy");remove.setTooltipText("Wyczyść podglądy");
-        remove.setOnClickListener(v->{MessengerListener.clear();draw();});
+        remove.setOnClickListener(v->{
+            if(MessengerListener.total==0)return;
+            new AlertDialog.Builder(activity).setTitle("Usunąć wszystkie podglądy?")
+                .setMessage("Wiadomości w Messengerze pozostaną bez zmian.")
+                .setNegativeButton("Anuluj",null)
+                .setPositiveButton("Usuń wszystkie",(d,i)->{MessengerListener.remove(null);draw();}).show();
+        });
         top.addView(remove,dp(40),dp(40));
         ImageView close=symbol("close",20,true);close.setContentDescription("Wyłącz kafelek Messenger");close.setTooltipText("Wyłącz kafelek Messenger");
         close.setOnClickListener(v->{disable();});
         top.addView(close,dp(40),dp(40));card.addView(top);tint();
         scroll=new ScrollView(host);items=new LinearLayout(host);items.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(items);card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        scroll.setFillViewport(true);scroll.addView(items);card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(card,new FrameLayout.LayoutParams(1,1));
+    }
+    // Imported ChatGPT Pets sheets stay in private storage and never enter the WebView.
+    private static final int PICK=613;
+    private static final long WAIT=60000L;
+    private Bitmap sheet;
+    private long emptySince=-1;
+    private boolean showingPet;
+    static boolean ready(int count,long since,long now){
+        return count==0&&since>=0&&now-since>=WAIT;
+    }
+    private java.io.File petFile(){return new java.io.File(activity.getFilesDir(),"companion.webp");}
+    void pick(){
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("image/*");
+        try{activity.startActivityForResult(intent,PICK);}
+        catch(ActivityNotFoundException e){Toast.makeText(activity,"Brak systemowego wyboru pliku",Toast.LENGTH_LONG).show();}
+    }
+    void picked(int request,int result,Intent data){
+        if(request!=PICK||result!=Activity.RESULT_OK||data==null||data.getData()==null)return;
+        final android.net.Uri uri=data.getData();
+        if(!"content".equals(uri.getScheme()))return;
+        new Thread(()->{
+            android.util.AtomicFile file=new android.util.AtomicFile(petFile());
+            java.io.FileOutputStream out=null;
+            try(java.io.InputStream input=activity.getContentResolver().openInputStream(uri)){
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                byte[] buf=new byte[16384];int n;
+                while((n=input.read(buf))!=-1){
+                    if(bytes.size()+n>12*1024*1024)throw new java.io.IOException();
+                    bytes.write(buf,0,n);
+                }
+                byte[] raw=bytes.toByteArray();
+                BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+                BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+                if(opts.outWidth!=1536||(opts.outHeight!=1872&&opts.outHeight!=2288))throw new java.io.IOException();
+                Bitmap image=BitmapFactory.decodeByteArray(raw,0,raw.length);
+                if(image==null)throw new java.io.IOException();
+                out=file.startWrite();out.write(raw);file.finishWrite(out);out=null;
+                activity.runOnUiThread(()->{
+                    sheet=image;revision=-1;
+                    Toast.makeText(activity,"Zapisano zwierzaka na telefonie",Toast.LENGTH_SHORT).show();
+                });
+            }catch(Exception e){
+                if(out!=null)file.failWrite(out);
+                activity.runOnUiThread(()->Toast.makeText(activity,"Wybierz arkusz 1536 × 1872 lub 1536 × 2288",Toast.LENGTH_LONG).show());
+            }
+        },"pet-import").start();
+    }
+    private final class Companion extends View {
+        final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+        final Rect src=new Rect(),dst=new Rect();
+        final int[] rows={0,3,4,0,7,1,2,8,6,5};
+        final int[] frames={6,8,8,4,5,8,6,6,6};
+        final long start=SystemClock.uptimeMillis();
+        int last;
+        Companion(){super(activity);setContentDescription("Zwierzak");}
+        @Override protected void onDraw(Canvas canvas){
+            if(sheet==null)return;
+            if(last!=accent){
+                last=accent;
+                float r=Color.red(accent)/255f,g=Color.green(accent)/255f,b=Color.blue(accent)/255f;
+                paint.setColorFilter(new ColorMatrixColorFilter(new float[]{
+                    .30f+.28f*r,.63f*r,.09f*r,0,0,
+                    .28f*g,.30f+.63f*g,.09f*g,0,0,
+                    .28f*b,.63f*b,.30f+.09f*b,0,0,
+                    0,0,0,1,0}));
+            }
+            boolean motion=ValueAnimator.areAnimatorsEnabled();
+            long elapsed=motion?SystemClock.uptimeMillis()-start:0;
+            int row=rows[(int)((elapsed/2160)%rows.length)];
+            int col=(int)(elapsed/135%frames[row]);
+            int w=Math.min(getWidth(),getHeight()*192/208);
+            int x=(getWidth()-w)/2;
+            src.set(col*192,row*208,col*192+192,row*208+208);
+            dst.set(x,0,x+w,w*208/192);
+            canvas.drawBitmap(sheet,src,dst,paint);
+            if(motion&&isShown())postInvalidateDelayed(100);
+        }
     }
     private boolean allowed(){
         if(Build.VERSION.SDK_INT<27)return MessengerListener.connected;
@@ -144,14 +228,14 @@ final class Inbox {
         web.evaluateJavascript("window.p4InboxState&&window.p4InboxState("+enabled()+","+allowed()+")",null);
     }
     void disable(){
-        setMode("off");MessengerListener.clear();hide();sync();
+        setMode("off");hide();sync();
     }
     void configure(){
         if(allowed()){
             setMode("pin");sync();return;
         }
         new AlertDialog.Builder(activity).setTitle("Messenger na telefonie")
-            .setMessage("Android przyznaje dostęp do wszystkich powiadomień. Pulpit 4 filtruje tylko Messenger. Do 12 podglądów pozostaje w pamięci telefonu przez 10 minut. Nie trafiają do PC.")
+            .setMessage("Android przyznaje dostęp do wszystkich powiadomień. Pulpit 4 filtruje tylko Messenger. Podglądy pozostają na telefonie do ręcznego usunięcia. Ukrycie kafelka zatrzymuje zapisywanie i zachowuje historię. Nie trafiają do PC.")
             .setPositiveButton("Ustaw dostęp",(d,i)->{setMode("pin");sync();permission();})
             .setNegativeButton("Anuluj",(d,i)->sync())
             .setOnCancelListener(d->sync()).show();
@@ -179,7 +263,6 @@ final class Inbox {
     }
     private void tick(){
         if(!running)return;
-        MessengerListener.prune();
         if(!enabled()||!allowed()||
            activity.getSystemService(KeyguardManager.class).isDeviceLocked()){
             if(card.getVisibility()==View.VISIBLE)hide();
@@ -201,7 +284,11 @@ final class Inbox {
                         p.width=width;p.height=height;p.leftMargin=x;p.topMargin=y;card.setLayoutParams(p);
                     }
                     palette(r.optInt(4,DEFAULT));
-                    if(revision!=MessengerListener.revision)draw();
+                    long now=SystemClock.elapsedRealtime();
+                    if(MessengerListener.total!=0)emptySince=-1;
+                    else if(emptySince<0)emptySince=now;
+                    if(revision!=MessengerListener.revision||
+                       (!showingPet&&ready(MessengerListener.total,emptySince,now)&&petFile().exists()))draw();
                     card.setVisibility(View.VISIBLE);
                 }
             }catch(Exception e){if(card.getVisibility()==View.VISIBLE)hide();}
@@ -210,15 +297,29 @@ final class Inbox {
     }
     void draw(){
         tints.clear();items.removeAllViews();revision=MessengerListener.revision;
-        int n=MessengerListener.entries.size();
-        count.setText(String.valueOf(n));count.setVisibility(n==0?View.GONE:View.VISIBLE);
-        if(n==0){
+        int n=MessengerListener.total;
+        count.setText(n>999?"999+":String.valueOf(n));count.setVisibility(n==0?View.GONE:View.VISIBLE);
+        if(n!=0)emptySince=-1;
+        if(n==0&&emptySince<0)emptySince=SystemClock.elapsedRealtime();
+        showingPet=false;
+        if(ready(n,emptySince,SystemClock.elapsedRealtime())){
+            if(sheet==null)sheet=BitmapFactory.decodeFile(petFile().getPath());
+            if(sheet!=null){
+                Companion pet=new Companion();items.addView(pet,new LinearLayout.LayoutParams(-1,-1));
+                tints.add(pet::invalidate);showingPet=true;
+            }
+        }
+        if(n==0&&!showingPet){
             TextView empty=text("Czekam na wiadomości…",13,muted);
             empty.setGravity(Gravity.CENTER);empty.setPadding(0,dp(12),0,dp(12));items.addView(empty);
         }
         for(MessengerListener.Entry e:MessengerListener.entries){
             LinearLayout row=new LinearLayout(activity);
-            boolean latest=items.getChildCount()==0;
+            boolean latest=items.getChildCount()==0&&MessengerListener.offset==0;
+            row.setOnClickListener(v->new AlertDialog.Builder(activity).setTitle(e.sender)
+                .setMessage(android.text.format.DateFormat.format("dd.MM.yyyy HH:mm",e.stamp)+"\n\n"+e.body)
+                .setNegativeButton("Zamknij",null)
+                .setPositiveButton("Usuń podgląd",(d,i)->{MessengerListener.remove(e.key);draw();}).show());
             row.setPadding(dp(8),dp(7),dp(10),dp(7));row.setGravity(Gravity.CENTER_VERTICAL);
             if(latest){
                 GradientDrawable wash=shape(0,12);row.setBackground(wash);
@@ -256,6 +357,18 @@ final class Inbox {
             });
             copy.addView(meta);copy.addView(message);
             row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));items.addView(row);
+        }
+        if(n>MessengerListener.PAGE){
+            LinearLayout pages=new LinearLayout(activity);
+            for(int step:new int[]{-1,1}){
+                int dest=MessengerListener.offset+step*MessengerListener.PAGE;
+                Button button=new Button(activity);
+                button.setText(step<0?"Nowsze":"Starsze");
+                button.setEnabled(dest>=0&&dest<n);
+                button.setOnClickListener(v->{MessengerListener.page(dest);draw();});
+                pages.addView(button,new LinearLayout.LayoutParams(0,-2,1));
+            }
+            items.addView(pages);
         }
         tint();scroll.scrollTo(0,0);
         if(n>0&&ValueAnimator.areAnimatorsEnabled()){

@@ -26,7 +26,7 @@ public final class Panel extends Activity {
         super.onCreate(state);immersive();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         panel=new WebView(this);panel.setBackgroundColor(0xff000000);
-        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1");
+        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1 Companion/1");
         panel.getSettings().setJavaScriptEnabled(true);
         panel.getSettings().setDomStorageEnabled(true);
         panel.getSettings().setAllowFileAccess(false);
@@ -41,6 +41,7 @@ public final class Panel extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                 if(r.hasGesture() && r.isForMainFrame()){
                     String action=r.getUrl().toString();
+                    if("pulpit4://companion".equals(action))inbox.pick();
                     if("pulpit4://messenger".equals(action))inbox.configure();
                     if("pulpit4://messenger-off".equals(action))inbox.disable();
                 }
@@ -54,6 +55,10 @@ public final class Panel extends Activity {
         root.addView(status,new android.widget.FrameLayout.LayoutParams(-1,-1));
         inbox=new Inbox(this,panel,root);
         setContentView(root);connect(getIntent());
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        inbox.picked(request,result,data);
     }
     @Override public void onNewIntent(Intent intent){super.onNewIntent(intent);connect(intent);}
     private void connect(Intent intent){
