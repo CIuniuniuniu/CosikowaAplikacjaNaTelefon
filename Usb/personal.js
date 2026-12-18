@@ -111,11 +111,11 @@ paletteBox.append(preview,choices,field,hint);themeOptions.append(paletteBox);re
 
 const face=$('#big'),sample=$('#fontSample'),weatherBox=$('#clockMode>div:nth-child(2)');
 face.classList.add('digits');sample.classList.add('clockScene');$('#clockMode').classList.add('clockScene');
-const demoFace=make('div');demoFace.className='digits';sample.replaceChildren(demoFace);
+const demoFace=make('div');demoFace.className='digits';sample.textContent='';sample.append(demoFace);
 const timePrefs=make('div');timePrefs.className='timePrefs';sample.after(timePrefs);
 const controls={};
 function clockOption(title,key,values){
- setting(timePrefs,title,key,values,values[0][0],v=>{controls[key]=v;attr(key,v);window.paintClock?.();});
+ setting(timePrefs,title,key,values,values[0][0],v=>{controls[key]=v;attr(key,v);if(window.paintClock)window.paintClock();});
 }
 clockOption('Styl zegara','dial',[['plain','Klasyczny'],['cards','Karty'],['neon','Neon'],['outline','Kontur'],['stack','Piętrowy'],['line','Podkreślenie']]);
 clockOption('Tło','scene',[['black','Głęboka czerń'],['aurora','Zorza'],['dusk','Zachód słońca'],['ocean','Głębia oceanu'],['matrix','Siatka'],['halo','Poświata okładki'],['cosmos','Gwiazdy']]);
@@ -133,7 +133,7 @@ window.paintClock=()=>{
  for(const node of [face,demoFace]){
   if(!node.firstElementChild){
    const line=make('div');line.className='digitLine';line.append(make('span'),make('i',':'),make('span'),make('small'));
-   node.replaceChildren(line,make('div'));node.lastChild.className='dialDate';
+   node.textContent='';node.append(line,make('div'));node.lastChild.className='dialDate';
   }
   const line=node.firstChild,parts=line.children;
   for(const [el,value] of [[parts[0],hour],[parts[2],minute],[parts[3],extra],[node.lastChild,date]])if(el.textContent!==value)el.textContent=value;

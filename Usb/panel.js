@@ -235,7 +235,7 @@ function renderVoice({voice,status,rpcCode}){
  for(const row of all('.voiceActions'))row.hidden=!active||(row.id==='clockVoice'&&(mode!=='clock'||!clockDiscord.checked));
  const members=voice?.members||[];
  $('#dcCount').textContent=active?members.length:'';
- if(!active){voiceKey='';$('#people').replaceChildren();$('#smallFaces').replaceChildren();return;}
+ if(!active){voiceKey='';$('#people').textContent='';$('#smallFaces').textContent='';return;}
  if(voice.id&&(localStorage.dcLastId!==voice.id||localStorage.dcLastRoom!==(voice.channel||''))){localStorage.dcLastRoom=voice.channel||'';localStorage.dcLastId=voice.id;joinInput.value=voice.id;}
  const key=JSON.stringify(voice);
  if(key===voiceKey)return;
@@ -248,7 +248,7 @@ function renderVoice({voice,status,rpcCode}){
   b.setAttribute('aria-label',(off?'Włącz ':'Wycisz ')+(kind==='mute'?'mikrofon':'słuchawki'));
  }
  const people=$('#people'),small=$('#smallFaces');
- people.replaceChildren();small.replaceChildren();
+ people.textContent='';small.textContent='';
  members.forEach((p,i)=>{
   const card=document.createElement('div'),label=document.createElement('b');
   card.className='dcPerson';label.textContent=p.name;
