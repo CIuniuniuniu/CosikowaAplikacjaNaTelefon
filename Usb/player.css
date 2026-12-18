@@ -547,5 +547,14 @@ body[data-view] #daily.arranged .mini.wideWave[data-align=right],#panel #quick.w
  .trackFill{transition:none}
  .trackValue{text-overflow:ellipsis}.trackText{display:inline}
 }
-#personal #messengerSetup{width:100%;text-align:left;background:var(--light);color:var(--orbit);margin:7px 0}
-#personal #messengerSetup:after{content:'›';float:right}
+body[data-view] #daily.arranged [data-tile=messenger]{
+ display:flex;align-items:center;justify-content:center;flex:1 1 0;
+ min-width:0;min-height:98px;padding:0;overflow:hidden;border-radius:17px
+}
+body[data-view] #daily.arranged daily-board>daily-lane>[data-tile=messenger]{flex:none;height:clamp(98px,25vh,220px)}
+#messengerSetup,.inboxReveal{background:var(--light);color:var(--orbit);font-size:14px}
+
+@media(max-height:500px) and (orientation:landscape){
+ body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) [data-tile=stats]{min-height:94px;padding-block:5px}
+ body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) [data-tile=quota]{padding-block:5px}
+}

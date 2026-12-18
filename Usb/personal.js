@@ -39,7 +39,7 @@ function dailyGroup(name){
  const box=make('div');box.className='groupBox';box.append(make('h3',name));block.append(box);return box;
 }
 const stripPrefs=dailyGroup('Pasek muzyki'),layoutPrefs=dailyGroup('Układ i skróty');
-const meterPrefs=dailyGroup('Komputer na żywo'),otherPrefs=dailyGroup('Pozostałe kafelki');
+const meterPrefs=dailyGroup('Komputer na żywo'),otherPrefs=dailyGroup('Widoczne kafelki');
 setting(layoutPrefs,'Rozmiar ikon','iconSize',[['25','Standardowe'],['36','Duże'],['48','Bardzo duże']],'25',v=>css('--icon-size',v+'px'));
 setting(layoutPrefs,'Kolumny skrótów','columns',[['1','Jedna'],['2','Dwie'],['3','Trzy']],'2',v=>css('--columns',v));
 
@@ -64,7 +64,9 @@ function toggleTile(parent,title,key,target){
  input.onchange=()=>{design[key]=input.checked;apply();saveDesign();};
  row.append(input,document.createTextNode(title));parent.append(row);apply();
 }
-toggleTile(meterPrefs,'Pokaż wskaźniki','showMetrics',$('.meters').closest('section'));
+toggleTile(otherPrefs,'Komputer na żywo','showMetrics',$('.meters').closest('section'));
+toggleTile(otherPrefs,'Uruchom aplikację','showApps',$('.grid').closest('section'));
+otherPrefs.append($('#dailyMusic').closest('label'));
 toggleTile(otherPrefs,'Limity Codex','showQuota',$('.quota').closest('section'));
 toggleTile(clockOptions,'Temperatura odczuwalna','showFeels',$('#feels'));
 const fontNames=[['Space Grotesk','Space Grotesk'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
@@ -198,10 +200,37 @@ layoutPrefs.firstChild.after(editLayout);
 const statsTile=meters.closest('section'),appsTile=$('.grid').closest('section');
 const defaultBoard=[['music'],['stats','quota'],['voice','apps'],[]];
 if(design.appSide==='left')defaultBoard.splice(1,2,defaultBoard[2],defaultBoard[1]);
-dailyBoard($('#daily'),{
+const dailyTiles={
  music:$('#daily .mini'),stats:statsTile,quota:$('.quota').closest('section'),
  apps:appsTile,voice:$('#voiceTile')
-},defaultBoard,editLayout,()=>{$('#personal').close();select('daily');});
+};
+if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
+ const tile=make('section'),row=make('label'),input=make('input'),setup=make('button','Ustaw dostęp do powiadomień');
+ dailyTiles.messenger=tile;
+ defaultBoard.find(lane=>lane.includes('stats')).unshift('messenger');
+ tile.hidden=true;
+ input.type='checkbox';input.id='showMessenger';input.disabled=true;
+ row.className='pref';row.append(input,document.createTextNode('Messenger'));
+ otherPrefs.prepend(row);
+ const reveal=make('button','Messenger · pokaż wiadomości');
+ reveal.className='inboxReveal';
+ reveal.onclick=()=>tile.scrollIntoView({block:'center',behavior:'smooth'});
+ setup.id='messengerSetup';tile.append(setup,reveal);
+ setup.onclick=()=>{location.href='pulpit4://messenger';};
+ input.onchange=()=>{location.href=input.checked?'pulpit4://messenger':'pulpit4://messenger-off';};
+ // Android retains the enabled state and owns all notification data.
+ window.p4InboxState=(enabled,allowed)=>{
+  input.disabled=false;input.checked=enabled;tile.hidden=!enabled;
+  setup.hidden=allowed;reveal.hidden=!allowed;
+ };
+ window.p4InboxRect=()=>{
+  if(document.hidden||mode!=='daily'||tile.hidden||!setup.hidden||document.querySelector('dialog[open],.layoutEditor,#studio:not([hidden])'))return null;
+  const r=tile.getBoundingClientRect(),viewport=tile.closest('main').getBoundingClientRect();
+  if(!r.width||!r.height||r.left<0||r.top<viewport.top-1||r.right>innerWidth+1||r.bottom>viewport.bottom+1)return null;
+  return [r.left/innerWidth,r.top/innerHeight,r.width/innerWidth,r.height/innerHeight];
+ };
+}
+dailyBoard($('#daily'),dailyTiles,defaultBoard,editLayout,()=>{$('#personal').close();select('daily');});
 addButton($('#layoutActions'),'Edytuj układ kafelków',()=>{
  $('#settingsDlg').close();editLayout.click();
 });
@@ -233,17 +262,3 @@ scale.onchange=saveDesign;scaleRow.append(scale,percent);meterPrefs.querySelecto
 new ResizeObserver(fitMeters).observe(meters);
 new MutationObserver(fitMeters).observe(meters,{attributes:true,attributeFilter:['hidden'],subtree:true});
 new MutationObserver(fitMeters).observe(document.documentElement,{attributes:true,attributeFilter:['data-meter-style']});
-
-// The native Android layer owns the entire inbox. Only geometry leaves this page.
-if(/\bPulpit4Native\/3\b/.test(navigator.userAgent)){
- const configureInbox=make('button','Messenger · powiadomienia');
- configureInbox.id='messengerSetup';
- configureInbox.onclick=()=>{location.href='pulpit4://messenger';};
- meterPrefs.append(configureInbox,make('small','Wiadomości zastępują włączone wskaźniki na 20 sekund lub na stałe. Dostęp ustawiasz w Androidzie.'));
- window.p4InboxRect=()=>{
-  if(document.hidden||mode!=='daily'||statsTile.hidden||document.querySelector('dialog[open],.layoutEditor,#studio:not([hidden])'))return null;
-  const r=statsTile.getBoundingClientRect();
-  if(!r.width||!r.height||r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1)return null;
-  return [r.left/innerWidth,r.top/innerHeight,r.width/innerWidth,r.height/innerHeight];
- };
-}

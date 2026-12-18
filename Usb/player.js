@@ -523,6 +523,7 @@ function musicGestures(surface, send) {
 // Layout is stored separately so hidden tiles and inactive calls keep their slot.
 function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
     var names={music:'Muzyka',voice:'Discord',stats:'Komputer na żywo',apps:'Aplikacje',quota:'Limity Codex'};
+    if(tiles.messenger)names.messenger='Messenger';
     var ids=Object.keys(names),key='pulpit4.board.v1',saved,lanes=[];
     function copy(layout){return layout.map(function(a){return a.slice();});}
     function valid(a){
@@ -531,6 +532,14 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
         return all.length===ids.length&&ids.every(function(id){return all.indexOf(id)!==-1;});
     }
     try{saved=JSON.parse(localStorage.getItem(key));}catch(ignore){}
+    // Preserve the five existing positions on upgrade, including a moved stats tile.
+    if(tiles.messenger && Array.isArray(saved) && saved.every(Array.isArray) &&
+       !saved.some(function(lane){return lane.indexOf('messenger')>=0;})){
+        saved.forEach(function(lane){
+            var i=lane.indexOf('stats');
+            if(i>=0)lane.splice(i,0,'messenger');
+        });
+    }
     if(!valid(saved))saved=copy(defaults);
     var board=document.createElement('daily-board');
     var middle=document.createElement('daily-columns');

@@ -26,20 +26,24 @@ public final class Panel extends Activity {
         super.onCreate(state);immersive();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         panel=new WebView(this);panel.setBackgroundColor(0xff000000);
-        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3");
+        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1");
         panel.getSettings().setJavaScriptEnabled(true);
         panel.getSettings().setDomStorageEnabled(true);
         panel.getSettings().setAllowFileAccess(false);
         panel.getSettings().setAllowContentAccess(false);
         panel.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView w,String url){
+                inbox.sync();
                 w.evaluateJavascript("document.documentElement.dataset.panelReady === 'yes'",value->{
                     if("true".equals(value)){timer.removeCallbacksAndMessages(null);status.setVisibility(View.GONE);}
                 });
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
-                if(r.hasGesture() && r.isForMainFrame() && "pulpit4://messenger".equals(r.getUrl().toString()))
-                    inbox.configure();
+                if(r.hasGesture() && r.isForMainFrame()){
+                    String action=r.getUrl().toString();
+                    if("pulpit4://messenger".equals(action))inbox.configure();
+                    if("pulpit4://messenger-off".equals(action))inbox.disable();
+                }
                 return true;
             }
         });

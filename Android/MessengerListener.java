@@ -15,11 +15,10 @@ public final class MessengerListener extends NotificationListenerService {
     static int revision;
     static boolean connected;
     @Override public void onListenerConnected(){connected=true;}
-    static long until;
     private static long clearedAt;
     private static final Handler expiry=new Handler(Looper.getMainLooper());
     static String mode(Context c){return c.getSharedPreferences("inbox",0).getString("mode","off");}
-    static void clear(){entries.clear();until=0;revision++;clearedAt=System.currentTimeMillis();expiry.removeCallbacksAndMessages(null);}
+    static void clear(){entries.clear();revision++;clearedAt=System.currentTimeMillis();expiry.removeCallbacksAndMessages(null);}
     static void prune(){
         long now=SystemClock.elapsedRealtime();
         for(int i=entries.size()-1;i>=0;i--)if(now-entries.get(i).received>=EXPIRY){
@@ -85,7 +84,7 @@ public final class MessengerListener extends NotificationListenerService {
         while(position<entries.size()&&entries.get(position).stamp>at)position++;
         entries.add(position,entry);
         while(entries.size()>12)entries.remove(entries.size()-1);
-        until=SystemClock.elapsedRealtime()+20000;revision++;
+        revision++;
         expiry.postDelayed(MessengerListener::prune,EXPIRY+100);
     }
     private static Bitmap avatar(Context context,Icon icon){

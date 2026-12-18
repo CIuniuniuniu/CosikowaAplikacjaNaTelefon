@@ -16,7 +16,7 @@ import android.webkit.WebView;
 import android.widget.*;
 import org.json.JSONArray;
 
-// Android renders the card over the metrics tile. No messages cross the WebView boundary.
+// Android renders the card in its own dashboard slot. No messages cross the WebView boundary.
 final class Inbox {
     private final Activity activity;
     private final WebView web;
@@ -125,10 +125,10 @@ final class Inbox {
         top.addView(title,titleSize);
         ImageView remove=symbol("clear",18,true);
         remove.setContentDescription("Wyczyść podglądy");remove.setTooltipText("Wyczyść podglądy");
-        remove.setOnClickListener(v->{MessengerListener.clear();hide();});
+        remove.setOnClickListener(v->{MessengerListener.clear();draw();});
         top.addView(remove,dp(40),dp(40));
-        ImageView close=symbol("close",20,true);close.setContentDescription("Pokaż komputer");close.setTooltipText("Pokaż komputer");
-        close.setOnClickListener(v->{setMode("auto");MessengerListener.until=0;hide();});
+        ImageView close=symbol("close",20,true);close.setContentDescription("Wyłącz kafelek Messenger");close.setTooltipText("Wyłącz kafelek Messenger");
+        close.setOnClickListener(v->{disable();});
         top.addView(close,dp(40),dp(40));card.addView(top);tint();
         scroll=new ScrollView(host);items=new LinearLayout(host);items.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(items);card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -139,27 +139,25 @@ final class Inbox {
         return activity.getSystemService(NotificationManager.class)
             .isNotificationListenerAccessGranted(new ComponentName(activity,MessengerListener.class));
     }
+    private boolean enabled(){return !"off".equals(MessengerListener.mode(activity));}
+    void sync(){
+        web.evaluateJavascript("window.p4InboxState&&window.p4InboxState("+enabled()+","+allowed()+")",null);
+    }
+    void disable(){
+        setMode("off");MessengerListener.clear();hide();sync();
+    }
     void configure(){
-        AlertDialog.Builder b=new AlertDialog.Builder(activity).setTitle("Messenger na telefonie")
-            .setMessage("Android przyznaje dostęp do wszystkich powiadomień. Pulpit 4 filtruje tylko Messenger. Do 12 podglądów pozostaje w pamięci telefonu przez 10 minut. Nie trafiają do PC.\n\nKafelek zastąpi „Komputer na żywo” w widoku Na co dzień.");
-        b.setPositiveButton("Na 20 sekund",(d,i)->enable("auto"));
-        b.setNeutralButton("Przypnij",(d,i)->enable("pin"));
-        b.setNegativeButton("Wyłącz",(d,i)->{
-            setMode("off");MessengerListener.clear();hide();
-            if(allowed())permission();
-        });
-        b.show();
+        if(allowed()){
+            setMode("pin");sync();return;
+        }
+        new AlertDialog.Builder(activity).setTitle("Messenger na telefonie")
+            .setMessage("Android przyznaje dostęp do wszystkich powiadomień. Pulpit 4 filtruje tylko Messenger. Do 12 podglądów pozostaje w pamięci telefonu przez 10 minut. Nie trafiają do PC.")
+            .setPositiveButton("Ustaw dostęp",(d,i)->{setMode("pin");sync();permission();})
+            .setNegativeButton("Anuluj",(d,i)->sync())
+            .setOnCancelListener(d->sync()).show();
     }
     private void setMode(String value){
         activity.getSharedPreferences("inbox",0).edit().putString("mode",value).apply();
-    }
-    private void enable(String value){
-        setMode(value);
-        if(!allowed())permission();
-        else{
-            if(!MessengerListener.entries.isEmpty())MessengerListener.until=SystemClock.elapsedRealtime()+20000;
-            Toast.makeText(activity,"Messenger · "+("pin".equals(value)?"przypięty":"20 sekund"),Toast.LENGTH_SHORT).show();
-        }
     }
     private void permission(){
         try{
@@ -173,7 +171,7 @@ final class Inbox {
             Toast.makeText(activity,"Otwórz Ustawienia → Dostęp do powiadomień → Pulpit 4",Toast.LENGTH_LONG).show();
         }
     }
-    void resume(){running=true;epoch++;tick();}
+    void resume(){running=true;epoch++;sync();tick();}
     void pause(){running=false;epoch++;timer.removeCallbacksAndMessages(null);hide();}
     private void hide(){
         card.setVisibility(View.GONE);items.removeAllViews();tints.clear();revision=-1;
@@ -182,8 +180,7 @@ final class Inbox {
     private void tick(){
         if(!running)return;
         MessengerListener.prune();
-        boolean pin="pin".equals(MessengerListener.mode(activity));
-        if((!pin&&MessengerListener.until<=SystemClock.elapsedRealtime())||!allowed()||
+        if(!enabled()||!allowed()||
            activity.getSystemService(KeyguardManager.class).isDeviceLocked()){
             if(card.getVisibility()==View.VISIBLE)hide();
             timer.postDelayed(this::tick,550);return;
@@ -191,9 +188,7 @@ final class Inbox {
         int stamp=epoch;
         web.evaluateJavascript(GEOMETRY,result->{
             if(!running||epoch!=stamp)return;
-            if(!pin&&MessengerListener.until<=SystemClock.elapsedRealtime()){
-                hide();timer.postDelayed(this::tick,550);return;
-            }
+            if(!enabled()||!allowed()){hide();timer.postDelayed(this::tick,550);return;}
             try{
                 JSONArray r=new JSONArray(result);
                 int w=web.getWidth(),h=web.getHeight();
