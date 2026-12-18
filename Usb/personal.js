@@ -270,6 +270,10 @@ function afterPaint(){
 document.addEventListener('visibilitychange',afterPaint);
 afterPaint();
 
+const musicSlot=make('label','Położenie panelu muzyki'),musicLane=make('select');
+musicLane.id='musicLane';musicSlot.className='setting';
+['Góra · cała szerokość','Lewa kolumna','Prawa kolumna','Dół · cała szerokość'].forEach((label,i)=>musicLane.add(new Option(label,i)));
+musicSlot.append(musicLane);stripPrefs.firstChild.after(musicSlot);
 const editLayout=make('button','Edytuj układ kafelków');
 editLayout.id='editLayout';
 layoutPrefs.firstChild.after(editLayout);
@@ -291,8 +295,13 @@ if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
  if(navigator.userAgent.includes('Companion/1')){
   const pet=make('button','Wczytaj zwierzaka z telefonu');
   pet.id='pickPet';pet.onclick=()=>{location.href='pulpit4://companion';};
-  const pets=dailyGroup('Messenger · zwierzak');
-  pets.append(pet,make('small','Wybierz arkusz ChatGPT Pets. Zwierzak pojawi się po minucie pustej skrzynki. Dotknij wiadomości, aby usunąć jej podgląd.'));
+  const pets=dailyGroup('Messenger · pusta skrzynka');
+  if(navigator.userAgent.includes('Drive/1')){
+   setting(pets,'Po 30 sekundach ciszy','idleScene',[['car','Avensis T25'],['pet','Zwierzak']],'car',v=>{
+    window.p4Drive=v==='car';pet.hidden=window.p4Drive;
+   });
+  }
+  pets.append(pet,make('small','Animacja wypełni pusty kafelek po 30 sekundach. Nowa wiadomość przywróci listę. Dotknij podglądu, aby go usunąć. Kosz od razu usuwa wszystkie podglądy.'));
  }
  const reveal=make('button','Messenger · pokaż wiadomości');
  reveal.className='inboxReveal';
@@ -312,6 +321,8 @@ if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
   return [r.left/innerWidth,r.top/innerHeight,r.width/innerWidth,r.height/innerHeight];
  };
 }
+dailyTiles.lyrics=mountLyrics(otherPrefs);
+defaultBoard.find(lane=>lane.includes('apps')).unshift('lyrics');
 dailyBoard($('#daily'),dailyTiles,defaultBoard,editLayout,()=>{$('#personal').close();select('daily');});
 addButton($('#layoutActions'),'Edytuj układ kafelków',()=>{
  $('#settingsDlg').close();editLayout.click();

@@ -528,6 +528,7 @@ function musicGestures(surface, send) {
 function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
     var names={music:'Muzyka',voice:'Discord',stats:'Komputer na żywo',apps:'Aplikacje',quota:'Limity Codex'};
     if(tiles.messenger)names.messenger='Messenger';
+    if(tiles.lyrics)names.lyrics='Tekst utworu';
     var ids=Object.keys(names),key='pulpit4.board.v1',saved,lanes=[];
     function copy(layout){return layout.map(function(a){return a.slice();});}
     function valid(a){
@@ -542,6 +543,12 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
         saved.forEach(function(lane){
             var i=lane.indexOf('stats');
             if(i>=0)lane.splice(i,0,'messenger');
+        });
+    }
+    if(tiles.lyrics && Array.isArray(saved) && saved.every(Array.isArray) &&
+       !saved.some(function(lane){return lane.indexOf('lyrics')>=0;})){
+        saved.forEach(function(lane){
+            if(lane.indexOf('apps')>=0)lane.unshift('lyrics');
         });
     }
     if(!valid(saved))saved=copy(defaults);
@@ -560,22 +567,45 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
                 lanes[i].appendChild(tiles[id]);
             });
         });
-        if(tiles.music.classList.contains('wideWave'))lanes[0].insertBefore(tiles.music,lanes[0].firstChild);
+        var position=document.getElementById('musicLane');
+        if(position)position.value=String(saved.findIndex(function(lane){return lane.indexOf('music')>=0;}));
         var resize=document.createEvent('Event');resize.initEvent('resize',false,false);window.dispatchEvent(resize);
     }
-    var pinned=tiles.music.classList.contains('wideWave');
-    new MutationObserver(function(){
-        var next=tiles.music.classList.contains('wideWave');
-        if(next!==pinned){pinned=next;render();}
-    }).observe(tiles.music,{attributes:true,attributeFilter:['class']});
+    var position=document.getElementById('musicLane');
+    if(position)position.onchange=function(){
+        saved=saved.map(function(lane){return lane.filter(function(id){return id!=='music';});});
+        saved[Number(position.value)].unshift('music');
+        try{localStorage.setItem(key,JSON.stringify(saved));}catch(ignore){}
+        render();
+    };
     render();
     while(root.firstChild)root.removeChild(root.firstChild);
     root.appendChild(board);
     root.classList.add('arranged');
+    function fillLanes(){
+        if(!tiles.lyrics)return;
+        lanes.forEach(function(lane){
+            var active=Array.from(lane.children).filter(function(tile){
+                return !tile.hidden && !tile.classList.contains('noGauges') &&
+                    !(tile.id==='voiceTile' && tile.querySelector('.voiceActions[hidden]'));
+            });
+            lane.classList.toggle('collapsed',!active.length);
+            lane.classList.toggle('stacked',active.length>1);
+            lane.classList.toggle('dense',active.length>=3);
+            lane.classList.toggle('fillShort',!active.some(function(tile){
+                return ['apps','stats','lyrics','messenger'].includes(tile.dataset.tile);
+            }));
+        });
+        middle.classList.toggle('collapsed',lanes[1].classList.contains('collapsed')&&lanes[2].classList.contains('collapsed'));
+    }
+    var fitObserver=new MutationObserver(fillLanes);
+    fitObserver.observe(board,{subtree:true,attributes:true,attributeFilter:['hidden']});
+    lanes.forEach(function(lane){fitObserver.observe(lane,{childList:true});});
+    fillLanes();
     // Keep an empty hardware tile from holding an entire column open.
     if(tiles.stats.querySelector('.meters')){
         function updateEmpty(){
-            tiles.stats.classList.toggle('noGauges',!tiles.stats.querySelector('.ring:not([hidden])'));
+            tiles.stats.classList.toggle('noGauges',!tiles.stats.querySelector('.ring:not([hidden])'));fillLanes();
         }
         new MutationObserver(updateEmpty).observe(tiles.stats,{subtree:true,attributes:true,attributeFilter:['hidden']});
         updateEmpty();

@@ -26,7 +26,7 @@ public final class Panel extends Activity {
         super.onCreate(state);immersive();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         panel=new WebView(this);panel.setBackgroundColor(0xff000000);
-        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1 Companion/1");
+        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1 Companion/1 Drive/1");
         panel.getSettings().setJavaScriptEnabled(true);
         panel.getSettings().setDomStorageEnabled(true);
         panel.getSettings().setAllowFileAccess(false);

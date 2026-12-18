@@ -35,6 +35,7 @@ function applyCover(){
 themeImage.onload=()=>{themeImage.dataset.color=coverAccent(themeImage);applyCover();};
 themeImage.onerror=()=>{themeImage.dataset.color='';applyCover();};
 function syncCover(song){
+ if(mode==="daily"&&window.paintLyrics)window.paintLyrics(song);
  const url=song.open&&song.cover||'';
  if(!url){themeImage.removeAttribute('src');themeImage.dataset.color='';}
  else if(themeImage.getAttribute('src')!==url)themeImage.src=url;
@@ -137,7 +138,7 @@ async function updateMini(){
  for(const item of all('.mini'))if(!wanted || item!==bar)item.hidden=true;
  if(!wanted){
   // The accent still follows Spotify when its transport strip is hidden.
-  if(mode!=='music'&&!window.fixedAccent){
+  if(mode!=='music'&&(!window.fixedAccent||(mode==='daily'&&window.lyricsEnabled))){
    try{const song=await api('state/mini');if(request===miniRequest)syncCover(song);}catch{}
   }
   if(mode==='daily')playbackMotion(false);

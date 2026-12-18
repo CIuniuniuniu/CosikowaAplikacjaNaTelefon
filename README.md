@@ -63,3 +63,13 @@ Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo 
 ## Wiadomości na telefonie
 
 [Messenger na Androidzie, prywatność i wyciszenie banerów w Brave](docs/Messenger.md)
+
+## Tekst utworu i układ na Androidzie (1.7)
+
+W ustawieniach wybierz **Personalizacja → Na co dzień → Widoczne kafelki → Tekst utworu · LRCLIB**. Opcja jest domyślnie włączona. Gdy na tym ekranie działa Spotify, komputer wysyła do lrclib.net tytuł, wykonawcę oraz dostępne informacje o albumie i długości utworu. Wyłącz kafelek, aby zatrzymać wyszukiwanie. Pozostałe funkcje USB nie wymagają połączenia z LRCLIB.
+
+Dotknij kafelka, aby rozwinąć tekst. Dotknięcie wersu przewija odtwarzanie, jeśli LRCLIB udostępnia czas wersu i Spotify pozwala na przewijanie. Teksty bez czasów można przewijać ręcznie. Dostępność i synchronizacja zależą od nagrania.
+
+W grupie **Pasek muzyki** ustaw **Położenie panelu muzyki → Lewa kolumna**. W edytorze układu przeciągnij **Tekst utworu** do prawej kolumny. Kiedy jest tam sam, wypełnia jej wysokość. Pozostałe kafelki możesz wyłączyć w ustawieniach.
+
+Po 30 sekundach pustej skrzynki Messengera domyślnie pojawia się Avensis T25. Dotknięcie podglądu usuwa go z telefonu, a kosz usuwa wszystkie lokalne podglądy bez potwierdzenia. Wiadomości na koncie pozostają bez zmian.

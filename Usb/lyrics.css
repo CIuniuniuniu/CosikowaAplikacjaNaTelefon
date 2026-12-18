@@ -1,0 +1,92 @@
+/* Each column owns its free space. Empty lanes also collapse on older WebViews. */
+#daily.arranged daily-board{height:100%;min-height:min-content}
+#daily.arranged daily-columns{flex:1 0 auto}
+#daily.arranged daily-columns daily-lane{flex:1 1 0;min-width:0}
+#daily.arranged daily-lane.collapsed,#daily.arranged daily-columns.collapsed{display:none!important}
+body[data-view] #daily.arranged daily-columns daily-lane.fillShort>[data-tile]:not([hidden]){
+ flex:1 0 auto;align-content:center
+}
+#daily.arranged daily-lane.fillShort>[data-tile=quota]{display:flex;flex-direction:column;justify-content:center}
+body[data-view] #daily.arranged daily-columns .mini:not(.wideWave){min-height:60px;grid-template-columns:auto minmax(0,1fr) min(42%,166px)}
+body[data-view] #daily.arranged daily-columns .mini.noTransport:not(.wideWave){grid-template-columns:auto minmax(0,1fr)}
+body[data-view] #daily.arranged daily-columns .mini.wideWave{padding-left:9px!important;padding-right:145px!important;align-items:flex-start}
+body[data-view] #daily.arranged daily-columns .mini.wideWave.noTransport{padding-right:9px!important}
+#daily.arranged daily-columns .wideWave .mini-buttons{left:auto!important;right:5px;width:135px;transform:none!important;top:6px}
+#daily.arranged daily-columns .mini-buttons button{min-width:0;width:100%}
+#daily.arranged daily-columns .mini-buttons [data-skip=play]{width:42px;height:42px;min-height:42px}
+#daily daily-columns .wideWave .trackClock,#daily daily-columns .wideWave .trackAlbum,#daily daily-columns .wideWave .trackLabel{display:none}
+#daily daily-columns .wideWave .trackRibbon{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr}
+#daily daily-columns .wideWave .trackSong{grid-row:1/3;grid-column:1;padding:0;border:0;align-items:center}
+#daily daily-columns .wideWave .trackArtist{grid-row:2;grid-column:1;padding:0 0 0 62px;border:0;order:0}
+#daily daily-columns .wideWave .trackSleeve{width:53px;margin-right:9px}
+#daily daily-columns .wideWave .trackCopy{padding-bottom:18px}
+#daily daily-columns .wideWave .trackArtist .trackValue{font-size:13px;color:#ddd4e2}
+#daily daily-columns .wideWave .trackSong .trackValue{font-size:16px}
+#daily daily-columns .fillShort .wideWave .spotifyBars{height:calc(100% - 66px)}
+#daily daily-columns .fillShort .mini:not(.wideWave) img{width:clamp(42px,8vw,95px);height:auto;aspect-ratio:1}
+body[data-view] #daily.arranged #lyricTile{
+ cursor:pointer;position:relative;display:flex;flex-direction:column;min-width:0;flex:1 0 0;
+ min-height:clamp(112px,25vh,184px);padding:11px 16px 5px;text-align:left;overflow:hidden;
+ background-color:var(--orbit);background-image:radial-gradient(ellipse at 2% 55%,#140919b8,#100b17f5 85%)
+}
+#daily.arranged #lyricTile[hidden],#lyricView:not([open]){display:none!important}
+.lyHead{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:650;color:white}
+.lyHead svg{color:var(--orbit);width:18px;height:18px}
+.lyHead svg:last-child{margin-left:auto}
+.lyFrame{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden;--gap:43px;--size:19px;
+ font-size:var(--size);font-weight:650;letter-spacing:-.025em;line-height:1.13;
+ -webkit-mask-image:linear-gradient(transparent,#000 13% 87%,transparent)}
+.lyFrame>div:not(.lyLine){white-space:pre-line;overflow-wrap:anywhere;padding-block:14px;color:#e3d6e1;font-size:.92em;line-height:1.45}
+.lyFrame.plain{overflow-y:auto;scrollbar-width:thin}
+#lyricTile .lyFrame.plain{overflow:hidden}
+.lyLine{position:absolute;top:50%;left:0;right:0;transform-origin:left center;
+ transform:translateY(calc(-50% + var(--step)*var(--gap))) scale(.82);
+ transition:transform .39s cubic-bezier(.2,.8,.25,1),opacity .38s,color .34s;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:#f8edf7}
+.lyLine.active{color:var(--orbit);transform:translateY(-50%);font-weight:750}
+body #lyricView[open]{display:flex;align-items:center;gap:6vw;box-sizing:border-box;position:fixed;inset:0;
+ margin:0;width:100vw;height:100%;max-width:none;max-height:none;padding:4vh 5vw;border:0;border-radius:0;
+ background-color:var(--orbit);background-image:radial-gradient(ellipse at 17% 48%,#180a2396,#0b0714fa 83%);color:white}
+#lyricView aside{display:flex;align-items:center;flex-direction:column;gap:1.4vh;width:26vw;min-width:0}
+#lyricView img{width:min(48vh,25vw);height:min(48vh,25vw);object-fit:cover;border-radius:4vh;box-shadow:0 12px 40px #0005;margin-bottom:1vh}
+#lyricView strong,#lyricView small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyricView strong{font-size:clamp(17px,4.7vh,32px);line-height:1.2}
+#lyricView small{font-size:clamp(13px,3vh,19px);color:#e8cedd}
+#lyricView .lyFrame{height:92%;font-size:clamp(22px,3.55vw,56px);--gap:clamp(58px,15vh,112px)}
+#lyricView .lyLine{cursor:pointer}
+#lyricView .lyTrack{margin:1vh 0;width:100%;border-radius:8px;height:4px;background:#ffffff30;overflow:hidden}
+.lyTrack div{height:100%;background:var(--orbit)}
+.lyKeys{display:flex;gap:1.5vw;align-items:center}
+#lyricView button{border:0;box-shadow:none;background:none;display:grid;place-items:center;min-height:0;padding:0;width:clamp(44px,9vh,65px);height:clamp(44px,9vh,65px);color:white;border-radius:50%}
+#lyricView button svg{width:52%;height:52%}
+#lyricView [data-key=play]{background:var(--orbit);color:#100915}
+#lyricView [data-key=play] svg{stroke-width:3}
+#lyricView .lyBack{position:absolute;top:2vh;right:1vw;z-index:3;background:#ffffff14}
+#lyricView output{font-size:13px;text-align:center}
+@media(orientation:portrait){
+ body #lyricView[open]{flex-direction:column;gap:4vh}
+ #lyricView aside{width:80vw}#lyricView .lyFrame{width:100%}
+}
+#daily.arranged daily-columns daily-lane:not(.stacked) #lyricTile .lyFrame{--size:clamp(20px,2.7vw,34px);--gap:clamp(49px,13vh,82px)}
+@media(max-height:500px){
+ body[data-view] #daily.arranged daily-columns .stacked #lyricTile{min-height:78px;padding:6px 12px 3px}
+ #daily.arranged .stacked .lyHead{font-size:13px}
+ #daily.arranged .stacked .lyFrame{--size:16px;--gap:33px}
+ body[data-view] #daily.arranged daily-columns .stacked [data-tile=apps]{padding:6px 9px}
+ body[data-view] #daily.arranged daily-columns .stacked .grid{gap:3px}
+ body[data-view] #daily.arranged daily-columns .stacked .grid button{min-height:34px;padding:1px 3px;font-size:13px}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=stats]{min-height:92px;padding-block:5px}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=quota]{padding-block:5px}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=quota] h3{margin:0}
+}
+/* A lone music tile can use the space above its controls for the artwork. */
+@media(min-height:320px){
+ body[data-view] #daily.arranged daily-columns daily-lane:not(.stacked) .mini:not(.wideWave){
+  grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;align-content:center;gap:10px;text-align:center
+ }
+ body[data-view] #daily.arranged daily-columns daily-lane:not(.stacked) .mini:not(.wideWave) img{
+  width:clamp(60px,29vh,180px);height:clamp(60px,29vh,180px);border-radius:14px
+ }
+ #daily.arranged daily-lane:not(.stacked) .mini:not(.wideWave) .song-info{max-width:95%;text-align:center}
+ #daily.arranged daily-lane:not(.stacked) .mini:not(.wideWave) .mini-buttons{margin:0;justify-self:center}
+}

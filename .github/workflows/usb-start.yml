@@ -34,7 +34,7 @@ jobs:
                   if(cmd.Contains("get-serialno"))Console.WriteLine("usb-test");
                   if(cmd.Contains("--list"))Console.WriteLine("UsbFfs tcp:43871 tcp:43871");
                   string upgraded=Path.Combine(Path.GetTempPath(),"p4-apk-upgraded");
-                  if(cmd.Contains("dumpsys"))Console.WriteLine(File.Exists(upgraded)?"versionCode=6":"versionCode=5");
+                  if(cmd.Contains("dumpsys"))Console.WriteLine(File.Exists(upgraded)?"versionCode=9":"versionCode=8");
                   if(cmd.Contains("list packages"))Console.WriteLine("package:pl.pulpit4.panel");
                   if(cmd.Contains("install ")){
                       if(!File.Exists(upgraded) && cmd.Contains(" -r ")){

@@ -32,13 +32,15 @@ final class Inbox {
     private final Handler timer=new Handler(Looper.getMainLooper());
     private int revision=-1,epoch;
     private boolean running;
+    private WebView drive;
+    private boolean carMode=true;
     private final int white=0xfffafaff,muted=0xffb7b6cb;
     // The existing 1.2 WebView also exposes --orbit. Only read an opaque RGB value.
     private static final String GEOMETRY="(function(){var r=window.p4InboxRect&&window.p4InboxRect();"+
         "if(!r)return null;var c=getComputedStyle(document.body).getPropertyValue('--orbit').trim();"+
         "var rgb=c.match(/^rgb[(]([0-9]+), *([0-9]+), *([0-9]+)[)]$/);"+
         "r.push(rgb?((+rgb[1]<<16)|(+rgb[2]<<8)|+rgb[3]):"+
-        "(/^#[a-f0-9]{6}$/i.test(c)?parseInt(c.slice(1),16):0xb69afa));return r;})()";
+        "(/^#[a-f0-9]{6}$/i.test(c)?parseInt(c.slice(1),16):0xb69afa));r.push(window.p4Drive!==false);return r;})()";
     private int mix(int base,float amount){
         return Color.rgb(Math.round(Color.red(base)*(1-amount)+Color.red(accent)*amount),
             Math.round(Color.green(base)*(1-amount)+Color.green(accent)*amount),
@@ -56,6 +58,7 @@ final class Inbox {
         int next=0xff000000|rgb;
         if(destination==next)return;
         destination=next;
+        if(drive!=null)drive.evaluateJavascript("window.accent&&accent("+(next&0xffffff)+")",null);
         if(transition!=null)transition.cancel();
         if(card.getVisibility()!=View.VISIBLE||!ValueAnimator.areAnimatorsEnabled()){
             accent=next;tint();return;
@@ -91,12 +94,11 @@ final class Inbox {
             lines.cubicTo(17,23,23,18,23,11.4f);lines.cubicTo(23,5.4f,18.4f,1,12,1);lines.close();
             lines.moveTo(5,15);lines.lineTo(10.3f,8);lines.lineTo(14.1f,11);
             lines.lineTo(19.2f,7.8f);lines.lineTo(13.9f,15);lines.lineTo(10,12);lines.close();
-        }else if(path.equals("clear")){
-            lines.moveTo(3,5);lines.lineTo(20,5);lines.moveTo(3,11);lines.lineTo(11,11);
-            lines.moveTo(3,17);lines.lineTo(9,17);lines.moveTo(15,13);lines.lineTo(21,19);
-            lines.moveTo(21,13);lines.lineTo(15,19);
         }else{
-            lines.moveTo(6,6);lines.lineTo(18,18);lines.moveTo(18,6);lines.lineTo(6,18);
+            lines.moveTo(3,6);lines.lineTo(21,6);
+            lines.moveTo(9,6);lines.lineTo(9,3);lines.lineTo(15,3);lines.lineTo(15,6);
+            lines.moveTo(5,6);lines.lineTo(6,21);lines.lineTo(18,21);lines.lineTo(19,6);
+            lines.moveTo(10,10);lines.lineTo(10,17);lines.moveTo(14,10);lines.lineTo(14,17);
         }
         canvas.drawPath(lines,paint);
         ImageView view=new ImageView(activity);view.setImageBitmap(art);view.setScaleType(ImageView.ScaleType.CENTER);
@@ -124,25 +126,21 @@ final class Inbox {
         LinearLayout.LayoutParams titleSize=new LinearLayout.LayoutParams(0,dp(38),1);
         top.addView(title,titleSize);
         ImageView remove=symbol("clear",18,true);
-        remove.setContentDescription("Wyczyść podglądy");remove.setTooltipText("Wyczyść podglądy");
+        remove.setContentDescription("Usuń wszystkie podglądy");remove.setTooltipText("Usuń wszystkie podglądy");
         remove.setOnClickListener(v->{
             if(MessengerListener.total==0)return;
-            new AlertDialog.Builder(activity).setTitle("Usunąć wszystkie podglądy?")
-                .setMessage("Wiadomości w Messengerze pozostaną bez zmian.")
-                .setNegativeButton("Anuluj",null)
-                .setPositiveButton("Usuń wszystkie",(d,i)->{MessengerListener.remove(null);draw();}).show();
+            MessengerListener.remove(null);
+            draw();
         });
         top.addView(remove,dp(40),dp(40));
-        ImageView close=symbol("close",20,true);close.setContentDescription("Wyłącz kafelek Messenger");close.setTooltipText("Wyłącz kafelek Messenger");
-        close.setOnClickListener(v->{disable();});
-        top.addView(close,dp(40),dp(40));card.addView(top);tint();
+        card.addView(top);tint();
         scroll=new ScrollView(host);items=new LinearLayout(host);items.setOrientation(LinearLayout.VERTICAL);
         scroll.setFillViewport(true);scroll.addView(items);card.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(card,new FrameLayout.LayoutParams(1,1));
     }
     // Imported ChatGPT Pets sheets stay in private storage and never enter the WebView.
     private static final int PICK=613;
-    private static final long WAIT=60000L;
+    private static final long WAIT=30000L;
     private Bitmap sheet;
     private long emptySince=-1;
     private boolean showingPet;
@@ -257,7 +255,37 @@ final class Inbox {
     }
     void resume(){running=true;epoch++;sync();tick();}
     void pause(){running=false;epoch++;timer.removeCallbacksAndMessages(null);hide();}
+    // Isolated local artwork. No JS bridge, message data or network requests.
+    void startDrive(){
+        card.getChildAt(0).setVisibility(View.GONE);
+        scroll.setVisibility(View.GONE);
+        card.setPadding(0,0,0,0);
+        card.setClipToOutline(true);
+        drive=new WebView(activity);
+        drive.setBackgroundColor(0xff070812);
+        drive.getSettings().setBlockNetworkLoads(true);
+        drive.getSettings().setAllowFileAccess(false);
+        drive.getSettings().setAllowContentAccess(false);
+        drive.getSettings().setJavaScriptEnabled(true);
+        drive.setWebViewClient(new android.webkit.WebViewClient(){
+            @Override public void onPageFinished(WebView view,String url){
+                if(view==drive)view.evaluateJavascript("window.accent&&accent("+(destination&0xffffff)+")",null);
+            }
+        });
+        card.addView(drive,new LinearLayout.LayoutParams(-1,-1));
+        drive.loadUrl("file:///android_asset/avensis.html#"+(destination&0xffffff));
+    }
+    private void stopDrive(){
+        if(drive==null)return;
+        card.removeView(drive);
+        drive.destroy();drive=null;
+        card.setClipToOutline(false);
+        card.setPadding(dp(9),dp(1),dp(7),dp(4));
+        card.getChildAt(0).setVisibility(View.VISIBLE);
+        scroll.setVisibility(View.VISIBLE);
+    }
     private void hide(){
+        stopDrive();
         card.setVisibility(View.GONE);items.removeAllViews();tints.clear();revision=-1;
         if(transition!=null){transition.end();transition=null;}
     }
@@ -283,12 +311,14 @@ final class Inbox {
                     if(p.width!=width||p.height!=height||p.leftMargin!=x||p.topMargin!=y){
                         p.width=width;p.height=height;p.leftMargin=x;p.topMargin=y;card.setLayoutParams(p);
                     }
+                    boolean useCar=r.optBoolean(5,true);
+                    if(carMode!=useCar){carMode=useCar;revision=-1;}
                     palette(r.optInt(4,DEFAULT));
                     long now=SystemClock.elapsedRealtime();
                     if(MessengerListener.total!=0)emptySince=-1;
                     else if(emptySince<0)emptySince=now;
                     if(revision!=MessengerListener.revision||
-                       (!showingPet&&ready(MessengerListener.total,emptySince,now)&&petFile().exists()))draw();
+                       (!showingPet&&drive==null&&ready(MessengerListener.total,emptySince,now)&&(carMode||petFile().exists())))draw();
                     card.setVisibility(View.VISIBLE);
                 }
             }catch(Exception e){if(card.getVisibility()==View.VISIBLE)hide();}
@@ -296,6 +326,7 @@ final class Inbox {
         });
     }
     void draw(){
+        stopDrive();
         tints.clear();items.removeAllViews();revision=MessengerListener.revision;
         int n=MessengerListener.total;
         count.setText(n>999?"999+":String.valueOf(n));count.setVisibility(n==0?View.GONE:View.VISIBLE);
@@ -303,6 +334,7 @@ final class Inbox {
         if(n==0&&emptySince<0)emptySince=SystemClock.elapsedRealtime();
         showingPet=false;
         if(ready(n,emptySince,SystemClock.elapsedRealtime())){
+            if(carMode){startDrive();return;}
             if(sheet==null)sheet=BitmapFactory.decodeFile(petFile().getPath());
             if(sheet!=null){
                 Companion pet=new Companion();items.addView(pet,new LinearLayout.LayoutParams(-1,-1));
@@ -316,10 +348,10 @@ final class Inbox {
         for(MessengerListener.Entry e:MessengerListener.entries){
             LinearLayout row=new LinearLayout(activity);
             boolean latest=items.getChildCount()==0&&MessengerListener.offset==0;
-            row.setOnClickListener(v->new AlertDialog.Builder(activity).setTitle(e.sender)
-                .setMessage(android.text.format.DateFormat.format("dd.MM.yyyy HH:mm",e.stamp)+"\n\n"+e.body)
-                .setNegativeButton("Zamknij",null)
-                .setPositiveButton("Usuń podgląd",(d,i)->{MessengerListener.remove(e.key);draw();}).show());
+            row.setOnClickListener(v->{
+                MessengerListener.remove(e.key);
+                draw();
+            });
             row.setPadding(dp(8),dp(7),dp(10),dp(7));row.setGravity(Gravity.CENTER_VERTICAL);
             if(latest){
                 GradientDrawable wash=shape(0,12);row.setBackground(wash);

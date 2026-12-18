@@ -67,7 +67,7 @@ public partial class Main
             });
             app.MapGet("/panel", () => Page("index.html"));
         }
-        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css","studio.js","studio.css"}){
+        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css","studio.js","studio.css","lyrics.js","lyrics.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }
         foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})
@@ -125,11 +125,18 @@ public partial class Main
                     var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
                     using var data=new MemoryStream();encoder.Save(data);usbArtwork="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());usbArtworkKey=artworkKey;
                 }
-                if(mode=="mini")return Results.Json(new{open=session!=null || SpotifyProcessRunning(),title=session==null?"Spotify":Track.Text,artist=session==null?"":Artist.Text,album=session==null?"":currentAlbum,progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,play=session!=null && Play.IsEnabled,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
+                if(mode=="mini")return Results.Json(new{trackId,canSeek,trackSeconds=Timeline.Visibility==Visibility.Visible?trackSeconds:0,open=session!=null || SpotifyProcessRunning(),title=session==null?"Spotify":Track.Text,artist=session==null?"":Artist.Text,album=session==null?"":currentAlbum,progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,play=session!=null && Play.IsEnabled,playing=session!=null && Play.Content.Equals("\uE769"),prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork});
                 var audio=AudioLevel.Read();
                 return Results.Json(new{title=Track.Text,artist=Artist.Text,playing=Play.Content.Equals("\uE769"),play=Play.IsEnabled,prev=Prev.IsEnabled,next=Next.IsEnabled,cover=Cover.Source==null?null:usbArtwork,
                     trackId, canSeek, trackSeconds, progress=Timeline.Visibility==Visibility.Visible?(double?)Progress.Value:null,times=Times.Text,volume=audio?.Percent,muted=audio?.Muted});
             }).Task.Unwrap();
+        });
+        app.MapGet("/api/lyrics/{id:guid}",async (Guid id)=>{
+            var song=await Dispatcher.InvokeAsync(()=>session==null||id!=trackId||string.IsNullOrWhiteSpace(Artist.Text)
+                ? null : new Lyrics.Song(id,Track.Text,Artist.Text,currentAlbum,
+                    Timeline.Visibility==Visibility.Visible?(int)Math.Round(trackSeconds):0));
+            if(song==null)return Results.Json(new Lyrics.Result("missing"));
+            return Results.Json(await Lyrics.Read(song));
         });
         app.MapGet("/api/mail",async ()=>{
             var snapshot=(await Task.Run(()=>Emails().ToArray()));

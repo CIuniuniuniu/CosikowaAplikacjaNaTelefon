@@ -24,6 +24,24 @@ public final class InboxFixture extends Activity {
         post(MessengerListener.APP,simple);check(MessengerListener.entries.isEmpty());
         getSharedPreferences("inbox",0).edit().putString("mode","auto").apply();
         post("other.app",simple);check(MessengerListener.entries.isEmpty());
+        Inbox probe=new Inbox(this,null,root);
+        for(int i=0;i<3;i++){
+            post(MessengerListener.APP,new Notification.Builder(this,"test")
+                .setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("Test")
+                .setContentText("Podgląd "+i).build());
+        }
+        probe.draw();
+        LinearLayout tile=(LinearLayout)root.getChildAt(0);
+        LinearLayout header=(LinearLayout)tile.getChildAt(0);
+        check(header.getChildCount()==3);
+        LinearLayout list=(LinearLayout)((ScrollView)tile.getChildAt(1)).getChildAt(0);
+        String deleted=MessengerListener.entries.get(1).key;
+        check(list.getChildAt(1).performClick());
+        check(list.getChildCount()==2&&MessengerListener.total==2);
+        for(MessengerListener.Entry e:MessengerListener.entries)check(!deleted.equals(e.key));
+        check(header.getChildAt(2).performClick());
+        check(MessengerListener.total==0&&MessengerListener.mode(this).equals("auto"));
+        root.removeView(tile);
         post(MessengerListener.APP,simple);post(MessengerListener.APP,simple);
         check(MessengerListener.entries.size()==1);
         Bitmap face=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
@@ -39,7 +57,7 @@ public final class InboxFixture extends Activity {
         MessengerListener.reopen();
         MessengerListener.open(this);
         check(MessengerListener.total==2&&MessengerListener.entries.get(0).picture!=null);
-        check(!Inbox.ready(0,100,60099)&&Inbox.ready(0,100,60100)&&!Inbox.ready(1,100,60100));
+        check(!Inbox.ready(0,100,30099)&&Inbox.ready(0,100,30100)&&!Inbox.ready(1,100,30100));
         for(int i=0;i<24;i++){
             Notification old=new Notification.Builder(this,"test").setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setWhen(10000+i).setContentTitle("Historia").setContentText("Test "+i).build();

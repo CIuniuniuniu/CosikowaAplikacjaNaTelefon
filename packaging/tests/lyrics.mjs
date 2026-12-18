@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const parse=runInNewContext(readFileSync(new URL('../../Usb/lyrics.js',import.meta.url),'utf8')+';timedVerses');
+const lines=parse('[ar:Test]\n[01:03.005][00:13.12]Drugi\r\n[00:04.5]Pierwszy\n[00:17]\n');
+assert.equal(lines.length,4);
+assert.equal(lines[0].at,4.5);
+assert.equal(lines[1].at,13.12);
+assert.equal(lines[2].line,'•••');
+assert.equal(lines[3].at,63.005);
+assert.equal(lines[3].line,'Drugi');
+assert.equal(parse('Brak znaczników').length,0);
