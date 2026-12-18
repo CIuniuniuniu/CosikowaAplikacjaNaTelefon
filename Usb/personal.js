@@ -211,7 +211,7 @@ if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
  tile.hidden=true;
  input.type='checkbox';input.id='showMessenger';input.disabled=true;
  row.className='pref';row.append(input,document.createTextNode('Messenger'));
- otherPrefs.prepend(row);
+ otherPrefs.firstChild.after(row);
  const reveal=make('button','Messenger · pokaż wiadomości');
  reveal.className='inboxReveal';
  reveal.onclick=()=>tile.scrollIntoView({block:'center',behavior:'smooth'});

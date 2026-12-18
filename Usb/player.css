@@ -558,3 +558,16 @@ body[data-view] #daily.arranged daily-board>daily-lane>[data-tile=messenger]{fle
  body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) [data-tile=stats]{min-height:94px;padding-block:5px}
  body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) [data-tile=quota]{padding-block:5px}
 }
+@media(max-height:500px) and (orientation:landscape){
+ body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) [data-tile=quota]{
+  display:flex;align-items:center;gap:8px;max-height:44px;overflow:auto
+ }
+ body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) [data-tile=quota] h3{
+  flex:none;margin:0;font-size:12px
+ }
+ body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) .quota{font-size:12px}
+ body[data-view] #daily.arranged:has([data-tile=messenger]:not([hidden])):has([data-tile=quota]:not([hidden])) .wideWave:not([data-size=large]){
+  padding-bottom:34px!important
+ }
+ #daily.arranged:has([data-tile=messenger]:not([hidden])):has([data-tile=quota]:not([hidden])) .wideWave:not([data-size=large]) .spotifyBars{height:28px}
+}
