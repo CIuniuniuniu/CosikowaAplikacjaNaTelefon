@@ -319,16 +319,24 @@ function spotifyBars(row, info, controls, checkbox, token) {
     var align=choice('waveAlign','Okładka i opis',[['center','Na środku'],['left','Po lewej'],['right','Po prawej']]);
     var size=choice('waveSize','Wysokość',[['normal','Średnia'],['small','Niska'],['large','Wysoka']]);
     var style=choice('waveStyle','Styl',[['bars','Słupki'],['silk','Wstęgi'],['mirror','Lustro'],['dots','Matryca'],['peaks','Szczyty']]);
+    var gain=choice('waveGain','Czułość',[['auto','Automatyczna'],['.7','Niska'],['1','Normalna'],['1.6','Wysoka']]);
     var sample=document.createElement('canvas'),canvas=document.createElement('canvas');
     sample.width=600;sample.height=82;sample.setAttribute('aria-hidden','true');
     options.appendChild(sample);bars.appendChild(canvas);
     var example=[];
     for(var j=0;j<48;j++)example.push(12+76*Math.abs(Math.sin(j*.29)*Math.cos(j*.46)));
+    row.previewBars=function(){paint(sample,example);};
+    function needsFullRow(){
+        // A narrow Android column can't fit artwork, title, transport AND an inline meter.
+        return checkbox.checked && (mode.value==='wide' ||
+            (row.id!=='quick' && row.offsetWidth>0 && row.offsetWidth<540 && keys.checked));
+    }
     function applyKeys(){
-        wide=checkbox.checked&&mode.value==='wide';
+        wide=needsFullRow();
         options.hidden=!checkbox.checked;
-        align.parentNode.hidden=size.parentNode.hidden=!wide;
+        align.parentNode.hidden=mode.value!=='wide';size.parentNode.hidden=!wide;
         row.classList.toggle('noTransport',!keys.checked);
+        row.classList.toggle('inlineBars',checkbox.checked&&!wide);
         row.classList.toggle('wideWave',wide);
         document.getElementById('daily').classList.toggle('withWave',wide&&!row.hidden);
         row.setAttribute('data-align',align.value);
@@ -360,9 +368,9 @@ function spotifyBars(row, info, controls, checkbox, token) {
             bars.style.left=Math.ceil(right-rect.left+18)+'px';
             bars.style.top=Math.round(!keys.checked?row.clientHeight/2:end.top+end.height/2-rect.top-1)+'px';
         }
-        if(width<62)return false;
+        if(width<42)return false;
         bars.style.width=width+'px';
-        var h=parseFloat(getComputedStyle(bars).height)||38;
+        var h=Math.round(parseFloat(getComputedStyle(bars).height)||38);
         if(canvas.width!==width*2)canvas.width=width*2;
         if(canvas.height!==h*2)canvas.height=h*2;
         return true;
@@ -372,9 +380,14 @@ function spotifyBars(row, info, controls, checkbox, token) {
         var kind=style.value, color=getComputedStyle(bars).color;
         ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,w,h);
         ctx.strokeStyle=ctx.fillStyle=color;ctx.lineCap='round';
+        // The host encodes sqrt(peak) for headroom. Recover linear dynamics
+        // and cap automatic gain so quiet passages stay distinct from silence.
+        var maxPeak=Math.max.apply(Math,values)/100;
+        var scale=gain.value==='auto' ? .94/Math.max(.09,maxPeak*maxPeak):Number(gain.value);
         function at(t){
             var x=Math.max(0,Math.min(1,t))*(values.length-1),k=Math.floor(x);
-            return Math.min(1,Math.max(.035,((values[k]||0)*(1-x+k)+(values[k+1]||0)*(x-k))/100));
+            var peak=((values[k]||0)*(1-x+k)+(values[k+1]||0)*(x-k))/100;
+            return Math.min(1,Math.max(.025,scale*peak*peak));
         }
         var x,y,i,t,step,n,level;
         if(kind==='silk'){
@@ -424,28 +437,77 @@ function spotifyBars(row, info, controls, checkbox, token) {
         }
         ctx.globalAlpha=1;
     }
+    // Snapshot values represent 48 real Spotify session peaks. Preserve their time
+    // order between polls by sliding along matching points in consecutive samples.
+    var frame=0,stale=0,previous=[],started=0,shift=0,lastPaint=0;
+    var requestFrame=window.requestAnimationFrame || function(callback){return setTimeout(callback,32);};
+    function clear(){
+        clearTimeout(stale);
+        if(frame){
+            if(window.cancelAnimationFrame)window.cancelAnimationFrame(frame);
+            else clearTimeout(frame);
+        }
+        frame=0;last=[];previous=[];bars.hidden=true;
+    }
+    function animate(){
+        frame=0;
+        if(!running||bars.hidden)return;
+        var now=Date.now(),fraction=Math.min(1,Math.max(0,(now-started)/64));
+        if(fraction<1)frame=requestFrame(animate);
+        if(fraction<1&&now-lastPaint<24)return;
+        lastPaint=now;
+        if(fraction===1){paint(canvas,last);return;}
+        var values=[],offset=shift*fraction,before=Math.floor(offset),mix=offset-before;
+        function peak(i){return i<previous.length?previous[i]:last[i-shift];}
+        for(var i=0;i<last.length;i++){
+            values.push(shift ? peak(i+before)*(1-mix)+peak(i+before+1)*mix :
+                previous[i]*(1-fraction)+last[i]*fraction);
+        }
+        paint(canvas,values);
+    }
     function draw(values){
-        last=values;
-        bars.hidden=!values.some(function(v){return v>0;});
-        if(!bars.hidden)paint(canvas,values);
+        if(!values.length||!values.some(function(v){return v>0;})){clear();return;}
+        clearTimeout(stale);stale=setTimeout(clear,360);
+        previous=last;last=values;
+        bars.hidden=false;
+        if(previous.length!==last.length){
+            paint(canvas,last);return;
+        }
+        shift=0;
+        // A big jump or a reset is blended directly, not padded with made-up levels.
+        for(var delta=0;delta<=Math.min(10,last.length/2);delta++){
+            var i=0;
+            while(i<last.length-delta&&previous[i+delta]===last[i])i++;
+            if(i===last.length-delta){
+                if(delta===0)return;
+                shift=delta;break;
+            }
+        }
+        started=Date.now();
+        if(!frame)frame=requestFrame(animate);
     }
     function tick(){
         if(!running||pending)return;
-        var xhr=pending=new XMLHttpRequest();
+        var xhr=pending=new XMLHttpRequest(),sent=Date.now();
         xhr.open('GET','/api/spotify-levels',true);
         xhr.setRequestHeader('Authorization','Bearer '+token());
-        xhr.timeout=1500;
+        xhr.timeout=1100;
         xhr.onloadend=function(){
             if(pending!==xhr)return;
             pending=null;
             var data=null;
             if(xhr.status===200)try{data=JSON.parse(xhr.responseText);}catch(ignore){}
-            if(Array.isArray(data))draw(data);else bars.hidden=true;
-            timer=setTimeout(tick,data?95:1700);
+            var ok=Array.isArray(data)&&data.length<=128&&data.every(function(x){
+                return typeof x==='number'&&x>=0&&x<=100;
+            });
+            if(ok&&Date.now()-sent<360)draw(data);else clear();
+            // Count network time towards the polling period. Never overlap requests.
+            timer=setTimeout(tick,ok?Math.max(16,(last.length?72:120)-(Date.now()-sent)):650);
         };
         xhr.send();
     }
     function sync(){
+        if(needsFullRow()!==wide){applyKeys();return;}
         var show=checkbox.checked && !document.hidden && document.body.getAttribute('data-playing')==='yes' && layout();
         if(row.id==='quick')bars.style.color=document.getElementById('play').style.color;
         if(show===running){
@@ -455,10 +517,9 @@ function spotifyBars(row, info, controls, checkbox, token) {
         running=show;
         if(show)tick();
         else{
-            last=[];clearTimeout(timer);
+            clear();clearTimeout(timer);
             var old=pending;pending=null;
             if(old)old.abort();
-            bars.hidden=true;
         }
     }
     checkbox.onchange=function(){
@@ -528,7 +589,18 @@ function musicGestures(surface, send) {
 function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
     var names={music:'Muzyka',voice:'Discord',stats:'Komputer na żywo',apps:'Aplikacje',quota:'Limity Codex'};
     if(tiles.messenger)names.messenger='Messenger';
-    if(tiles.lyrics)names.lyrics='Tekst utworu';
+    if(tiles.lyrics){
+        names.lyrics='Tekst utworu';
+        var glyphs={
+            apps:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+            stats:'M2 12h5l3-9 4 18 3-9h5',
+            quota:'M4 19H2V5h2 M20 5h2v14h-2 M6 12h3m3 0h6'
+        };
+        Object.keys(glyphs).forEach(function(id){
+            var heading=tiles[id].querySelector('h3');
+            heading.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[id]+'"/></svg>');
+        });
+    }
     var ids=Object.keys(names),key='pulpit4.board.v1',saved,lanes=[];
     function copy(layout){return layout.map(function(a){return a.slice();});}
     function valid(a){
@@ -571,6 +643,12 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
         if(position)position.value=String(saved.findIndex(function(lane){return lane.indexOf('music')>=0;}));
         var resize=document.createEvent('Event');resize.initEvent('resize',false,false);window.dispatchEvent(resize);
     }
+    root.getLayout=function(){return copy(saved);};
+    root.applyLayout=function(layout){
+        if(!valid(layout))return false;
+        try{localStorage.setItem(key,JSON.stringify(layout));}catch(ignore){return false;}
+        saved=copy(layout);render();return true;
+    };
     var position=document.getElementById('musicLane');
     if(position)position.onchange=function(){
         saved=saved.map(function(lane){return lane.filter(function(id){return id!=='music';});});
@@ -584,10 +662,11 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
     root.classList.add('arranged');
     function fillLanes(){
         if(!tiles.lyrics)return;
+        tiles.voice.classList.toggle('noChannel',!!tiles.voice.querySelector('.voiceActions[hidden]'));
         lanes.forEach(function(lane){
             var active=Array.from(lane.children).filter(function(tile){
                 return !tile.hidden && !tile.classList.contains('noGauges') &&
-                    !(tile.id==='voiceTile' && tile.querySelector('.voiceActions[hidden]'));
+                    !tile.classList.contains('noChannel');
             });
             lane.classList.toggle('collapsed',!active.length);
             lane.classList.toggle('stacked',active.length>1);

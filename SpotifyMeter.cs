@@ -21,7 +21,10 @@ internal sealed class SpotifyMeter
     {
         lock (gate)
         {
-            lastRequest = Environment.TickCount64;
+            long now = Environment.TickCount64;
+            // Do not replay old bars when the view is reopened after a pause.
+            if (now - lastRequest > 350) Array.Clear(history);
+            lastRequest = now;
             if (!running)
             {
                 running = true;
@@ -71,7 +74,8 @@ internal sealed class SpotifyMeter
     {
         lock (gate)
         {
-            silence = peak > .0001f ? 0 : silence + 1;
+            if (!float.IsFinite(peak) || peak < .0001f) peak = 0;
+            silence = peak > 0 ? 0 : silence + 1;
             if (silence >= 5) { Array.Clear(history); return; }
             Array.Copy(history, 1, history, 0, history.Length - 1);
             history[^1] = (int)Math.Round(100 * Math.Sqrt(Math.Clamp(peak, 0, 1)));
@@ -87,18 +91,28 @@ internal sealed class SpotifyMeter
                 var sessions = FindSessions();
                 try
                 {
-                    // Refresh process membership periodically, including after device switches.
-                    for (int i = 0; i < (sessions.Count == 0 ? 20 : 100); i++)
+                    // Re-scan promptly on a device switch or when a session disappears.
+                    // Stable sessions only need occasional membership checks.
+                    for (int i = 0; i < 80; i++)
                     {
                         lock (gate) if (Environment.TickCount64 - lastRequest > 900) return;
                         float peak = 0;
+                        bool active = false;
                         foreach (var item in sessions)
                         {
-                            if (item.State == AudioSessionState.AudioSessionStateActive)
-                                peak = Math.Max(peak, item.AudioMeterInformation.MasterPeakValue);
+                            try
+                            {
+                                if (item.State != AudioSessionState.AudioSessionStateActive) continue;
+                                float level = item.AudioMeterInformation.MasterPeakValue;
+                                if (!float.IsFinite(level)) continue;
+                                active = true;
+                                peak = Math.Max(peak, level);
+                            }
+                            catch (Exception) { /* Another Spotify session can still be active. */ }
                         }
                         Push(peak);
                         if (stopping.WaitHandle.WaitOne(32)) return;
+                        if ((!active && i >= 7) || (silence >= 8 && i >= 11)) break;
                     }
                 }
                 finally { foreach (var item in sessions) item.Dispose(); }

@@ -1,0 +1,156 @@
+/* Only the Android/modern dashboard uses these controls and artwork colours. */
+#daily.arranged {
+ --pad-x:clamp(10px,1.35vw,22px);
+ --pad-y:clamp(7px,1.65vh,20px);
+ --title-size:clamp(13px,1.6vw,19px);
+ --tile-edge:#ffffff20;
+ --bright-ink:var(--orbit);
+}
+@supports (color:color-mix(in srgb, white, black)){
+ #daily.arranged{
+  --tile-edge:color-mix(in srgb,var(--orbit) 19%,#14121b);
+  --bright-ink:color-mix(in srgb,var(--orbit) 76%,white);
+ }
+}
+body[data-view] #daily.arranged daily-board,
+body[data-view] #daily.arranged daily-lane,
+body[data-view] #daily.arranged daily-columns {
+ gap:var(--p4-gap,7px);
+}
+#daily.arranged daily-lane>[data-tile],
+body[data-view] #daily.arranged #voiceTile {
+ border-radius:var(--p4-radius,18px);
+ border-color:var(--tile-edge);
+ box-shadow:inset 0 1px 0 #ffffff08;
+}
+#daily.arranged daily-lane>section {
+ padding:var(--pad-y) var(--pad-x);
+ background-image:linear-gradient(125deg,#090811ce,#0c0b14f4 74%);
+}
+#daily.arranged h3:before{display:none}
+#daily.arranged h3,#daily.arranged .lyHead {
+ display:flex;align-items:center;gap:8px;
+ font-size:var(--title-size);font-weight:625;
+ line-height:1.2;letter-spacing:-.012em;color:#f6f2fa;
+}
+#daily.arranged h3 {margin:0 0 clamp(5px,1vh,12px)}
+#daily.arranged h3 svg,#daily.arranged .lyHead svg {
+ width:1.23em;height:1.23em;color:var(--orbit);flex:none;
+}
+#daily.arranged [data-tile=apps] .grid {gap:clamp(4px,.7vh,10px)}
+body[data-view] #daily.arranged .grid button {
+ border-radius:calc(var(--p4-radius,18px)*.63);
+ justify-content:flex-start;text-align:left;
+ gap:clamp(6px,1vw,17px);
+ padding:4px clamp(7px,1.25vw,24px);
+ border-color:#ffffff12;
+ background:linear-gradient(115deg,#ffffff06,#0302085c);
+ font-weight:550;line-height:1.16;font-size:clamp(13px,1.46vw,20px);
+}
+#daily.arranged .grid button.albumShortcut{color:var(--bright-ink)}
+#daily.arranged .grid button:active{border-color:var(--orbit);background:var(--wash)}
+#daily.arranged daily-board>daily-lane .mini:not(.wideWave) .song-info>* {text-align:left}
+#daily.arranged .mini:not(.wideWave) img {box-shadow:0 4px 14px #0005}
+#daily.arranged .mini:not(.wideWave) .mini-title {font-size:clamp(17px,2.1vw,28px);line-height:1.18}
+#daily.arranged .mini .byline {font-size:clamp(13px,1.55vw,20px);color:#e2dce8}
+#daily.arranged .mini .mini-buttons button {transition:transform .15s,background-color .2s}
+#daily.arranged .quota {font-size:clamp(12px,1.45vw,18px);color:#ddd9e8}
+#daily.arranged .meters .ring strong{letter-spacing:-.04em}
+#daily.arranged .meters .ring small{letter-spacing:.045em;font-weight:625}
+#daily.arranged .meters .ring span {box-shadow:inset 0 0 0 1px #ffffff08}
+[data-meter-style=charts] #daily.arranged .meters .ring {border:1px solid #ffffff0f;border-radius:calc(var(--p4-radius,18px)*.63)}
+[data-meter-style=charts] #daily.arranged .meters .ring span {align-items:center;box-shadow:none}
+#daily.arranged #lyricTile .lyLine.active{color:var(--bright-ink);font-weight:700}
+body[data-view] #daily.arranged #lyricTile {padding-inline:var(--pad-x)}
+#daily.arranged #voiceTile.noChannel{display:none!important}
+#daily.arranged daily-lane.fillShort #voiceTile {display:flex;align-items:center}
+#daily.arranged daily-lane.fillShort #voiceTile .voiceActions {width:100%}
+@media(min-height:501px){
+ #daily.arranged daily-board>daily-lane .mini:not(.wideWave){padding:var(--pad-y) var(--pad-x)}
+ #daily.arranged daily-board>daily-lane .mini:not(.wideWave) img{width:clamp(48px,8vh,92px);height:clamp(48px,8vh,92px)}
+ #daily.arranged .stacked #lyricTile .lyFrame{--size:clamp(19px,2.23vw,29px);--gap:clamp(45px,7vh,76px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body[data-view=daily] .desk {padding-block:3px 6px;padding-inline:clamp(8px,1.4vw,16px)}
+ body[data-view=daily] header{height:42px;margin-bottom:3px}
+ #daily.arranged{--title-size:13px;--pad-y:6px;--pad-x:10px}
+ #daily.arranged h3{margin-bottom:4px}
+ body[data-view] #daily.arranged daily-columns .stacked .grid button{padding:1px clamp(6px,1vw,10px);gap:7px;min-height:34px}
+ body[data-view] #daily.arranged daily-columns .stacked .grid{gap:4px}
+ body[data-view] #daily.arranged daily-columns .stacked [data-tile=apps]{padding:6px 9px}
+ body[data-view] #daily.arranged daily-columns .stacked #lyricTile{min-height:74px;padding:6px 10px 3px}
+ #daily.arranged .stacked .lyFrame{--gap:29px}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=stats]{min-height:90px}
+ body[data-view] #daily.arranged daily-columns .dense .meters{min-height:55px}
+}
+@media(orientation:landscape) and (max-height:380px){
+ body[data-view=daily] .desk{padding-block:1px 4px}
+ body[data-view=daily] header{height:40px;margin-bottom:2px}
+ body[data-view] #daily.arranged daily-board>daily-lane .mini:not(.wideWave){padding-block:3px}
+ body[data-view] #daily.arranged daily-columns .stacked .grid button{min-height:32px}
+ body[data-view] #daily.arranged daily-columns .stacked #lyricTile{min-height:67px}
+ body[data-view] #daily.arranged.withWave .wideWave:not([data-size=large]){padding-bottom:36px}
+ #daily.arranged .wideWave:not([data-size=large]) .spotifyBars{max-height:28px}
+}
+@media(max-width:800px){
+ #daily.arranged .grid button {gap:6px}
+ body[data-view] #daily.arranged daily-columns .stacked .grid button{font-size:12px;padding-inline:6px}
+}
+@media(max-width:570px){
+ body[data-view] #daily.arranged daily-columns [data-tile=stats]{min-height:132px}
+ body[data-view] #daily.arranged daily-columns #lyricTile{min-height:144px}
+ #daily.arranged .grid button{min-height:45px;padding:3px 7px}
+ #daily.arranged daily-columns daily-lane{flex:1 0 auto}
+}
+/* Three stacked panels on a landscape phone still need usable touch targets. */
+@media(orientation:landscape) and (max-height:420px) {
+ body[data-view] #daily.arranged daily-columns .dense #lyricTile{min-height:59px;padding:4px 10px 2px}
+ body[data-view] #daily.arranged daily-columns .dense #voiceTile{padding:1px 5px}
+ body[data-view] #daily.arranged daily-columns .dense .grid button{min-height:31px;padding-block:0}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=apps]{padding-block:4px}
+ body[data-view] #daily.arranged daily-columns .dense .grid{gap:3px}
+ body[data-view] #daily.arranged daily-columns .dense h3{margin-bottom:3px}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=quota]{display:flex;align-items:center;gap:7px;max-height:44px;overflow:auto}
+ body[data-view] #daily.arranged daily-columns .dense [data-tile=quota] h3{flex:none;margin:0;font-size:12px}
+}
+/* Reserve room for the waveform before shrinking any touch controls. */
+@media(orientation:landscape) and (max-height:430px){
+ body[data-view] #daily.arranged.withWave daily-board>daily-lane .wideWave[data-size=normal]{padding-bottom:clamp(34px,calc(100vh - 360px),47px)}
+ #daily.arranged.withWave daily-board>daily-lane .wideWave[data-size=normal] .spotifyBars{height:clamp(26px,calc(100vh - 368px),39px)}
+}
+@media(orientation:landscape) and (max-height:390px){
+ body[data-view] #daily.arranged.withWave daily-columns .dense [data-tile=apps] h3,
+ body[data-view] #daily.arranged.withWave daily-columns .dense .lyHead{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+ body[data-view] #daily.arranged.withWave daily-columns .dense #lyricTile{min-height:42px}
+ body[data-view] #daily.arranged.withWave daily-columns .dense .lyFrame>div:not(.lyLine){padding-block:3px}
+}
+@media(max-width:570px){
+ body[data-view] #daily.arranged daily-columns .mini.wideWave:not(.noTransport){padding-top:7px!important}
+ body[data-view] #daily.arranged daily-columns .mini.wideWave .trackSleeve img{width:44px;height:44px}
+ body[data-view] #daily.arranged daily-lane .wideWave .trackRibbon{max-height:48px}
+}
+@media(max-width:570px) and (max-height:900px){
+ body[data-view] #daily.arranged daily-columns .stacked #lyricTile{min-height:94px}
+ body[data-view] #daily.arranged daily-columns .stacked [data-tile=stats]{min-height:114px}
+ body[data-view] #daily.arranged daily-columns .stacked [data-tile=quota]{display:flex;align-items:center;gap:8px;padding-block:6px}
+ body[data-view] #daily.arranged daily-columns .stacked [data-tile=quota] h3{margin:0;flex-shrink:0}
+}
+@media(orientation:landscape) and (max-height:380px){
+ body[data-view] #daily.arranged.withWave daily-columns .dense [data-tile=messenger]{min-height:80px}
+ body[data-view] #daily.arranged.withWave daily-columns .dense [data-tile=stats]{min-height:88px;flex-basis:0px}
+}
+@media(max-width:570px){
+ body[data-view] #daily.arranged.withWave daily-board>daily-lane .wideWave[data-size=normal]{padding-bottom:36px}
+ #daily.arranged.withWave daily-board>daily-lane .wideWave[data-size=normal] .spotifyBars{height:28px}
+}
+/* Ellipsize exceptionally long names before they cover an inline visualizer. */
+#daily.arranged daily-lane .mini.inlineBars:not(.noTransport) .song-info{max-width:max(44%,calc(100% - 148px))}
+#daily.arranged daily-lane .mini.inlineBars.noTransport .song-info{max-width:60%}
+/* A one-line lyric should not show cropped letters from adjacent lines. */
+@supports (container-type:size){
+ #lyricTile .lyFrame{container-type:size}
+ @container (max-height:58px){
+  #lyricTile .lyLine:not(.active){opacity:0!important}
+  #lyricTile .lyFrame>div:not(.lyLine){padding-block:3px}
+ }
+}

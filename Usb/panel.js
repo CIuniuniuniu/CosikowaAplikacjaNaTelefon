@@ -35,6 +35,7 @@ function applyCover(){
 themeImage.onload=()=>{themeImage.dataset.color=coverAccent(themeImage);applyCover();};
 themeImage.onerror=()=>{themeImage.dataset.color='';applyCover();};
 function syncCover(song){
+ if(window.panelRules)panelRules.spotify(song.playing);
  if(mode==="daily"&&window.paintLyrics)window.paintLyrics(song);
  const url=song.open&&song.cover||'';
  if(!url){themeImage.removeAttribute('src');themeImage.dataset.color='';}
@@ -49,14 +50,18 @@ function dailyAccent(color){
  $('#clockStrip').style.setProperty('--art-color',accent);
 }
 addWave($('#daily .mini'));
-function select(next){
+function select(next,temporary=false){
+ if(!temporary){
+  localStorage.usbMode=next;
+  if(window.panelRules)panelRules.manual(next);
+ }
  if(mode!==next){
-  $('#clockVoice').hidden=true;
+  showClockVoice(false);
   $('#clockStrip').style.removeProperty('--art-color');
   playbackMotion(false);
   if(next==='music'||next==='daily')dailyAccent(next==='music'&&!$('.art').hidden?$('.music').style.getPropertyValue('--album'):'');
  }
- mode=next;localStorage.usbMode=mode;$('#compactViews').value=mode;
+ mode=next;$('#compactViews').value=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
  document.body.dataset.view=mode;setTimeout(syncVoice,0);updateMini();refresh();
 }
@@ -77,7 +82,7 @@ $('#sound').onclick=()=>{
  const open=trigger.getAttribute('aria-expanded')!=='true';
  if(drawerMotion)drawerMotion.cancel();trigger.setAttribute('aria-expanded',String(open));panel.hidden=false;
  const closed={opacity:0,transform:'translateX(26px) scale(.94)'},shown={opacity:1,transform:'translateX(0) scale(1)'};
- drawerMotion=panel.animate(open?[closed,shown]:[shown,closed],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:200,easing:'ease-out'});
+ drawerMotion=panel.animate(open?[closed,shown]:[shown,closed],{duration:document.documentElement.dataset.uiMotion==='quiet'||matchMedia('(prefers-reduced-motion: reduce)').matches?0:200,easing:'ease-out'});
  drawerMotion.onfinish=()=>{panel.hidden=!open;};
 };
 const audio=$('#volume'), meters=$('.meters');
@@ -105,7 +110,7 @@ audio.onpointermove=e=>{if(drag)turn(e);};audio.onlostpointercapture=()=>drag=fa
 audio.onkeydown=e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();adjust(level+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1));}};
 $('#mute').onclick=()=>act('mute');const lock=$('.side .buttons button:last-child');lock.disabled=false;lock.onclick=()=>{act('lock');};
 const transport=all('.music .buttons button');
-['prev','play','next'].forEach((a,i)=>transport[i].onclick=()=>act('media',a));
+['prev','play','next'].forEach((a,i)=>transport[i].onclick=async()=>{if(await act('media',a))refresh(true);});
 
 function addButton(parent,title,fn){const b=document.createElement('button');b.textContent=title;b.onclick=fn;parent.append(b);return b;}
 function menu(){
@@ -138,7 +143,7 @@ async function updateMini(){
  for(const item of all('.mini'))if(!wanted || item!==bar)item.hidden=true;
  if(!wanted){
   // The accent still follows Spotify when its transport strip is hidden.
-  if(mode!=='music'&&(!window.fixedAccent||(mode==='daily'&&window.lyricsEnabled))){
+  if(mode!=='music'&&(!window.fixedAccent||(mode==='daily'&&window.lyricsEnabled)||window.p4WatchMusic)){
    try{const song=await api('state/mini');if(request===miniRequest)syncCover(song);}catch{}
   }
   if(mode==='daily')playbackMotion(false);
@@ -169,12 +174,14 @@ async function updateMini(){
   }
   const title=bar.querySelector('.mini-title');if(title)title.textContent=song.title;
   for(const button of bar.querySelectorAll('button'))button.disabled=!song[button.dataset.skip];
- }catch{if(request===miniRequest)bar.hidden=true;}finally{if(request===miniRequest)miniBusy=false;}
+ }catch{if(request===miniRequest){bar.hidden=true;if(mode==='daily')playbackMotion(false);}}finally{if(request===miniRequest)miniBusy=false;}
 }
 const updatePlayer=spotifyPlayer($('.music'),$('.art'),$('#times'),act);
-let polling=false;
-async function refresh(){
- if(mode==='discord'||polling)return;polling=true;const requested=mode;
+let polling=false,refreshQueued=false;
+async function refresh(force=false){
+ if(mode==='discord')return;
+ if(polling){if(force)refreshQueued=true;return;}
+ polling=true;const requested=mode;
  try{
  const s=await api('state/'+requested);
  if(requested!==mode)return;
@@ -187,13 +194,23 @@ async function refresh(){
  [s.prev,s.play,s.next].forEach((ok,i)=>transport[i].disabled=!ok);
  transport[1].textContent=s.playing?'❚❚':'▶';transport[1].setAttribute('aria-label',s.playing?'Pauza':'Wznów');
  updatePlayer(s,!!s.cover);
+ if(window.panelRules)panelRules.spotify(s.playing);
  if(!drag&&!sending){level=s.volume||0;volume(s.volume);}$('#mute').setAttribute('aria-label',s.muted?'Włącz dźwięk':'Wycisz');$('#mute').title=$('#mute').getAttribute('aria-label');$('.side').classList.toggle('muted',!!s.muted);
  }else if(mode==='daily'){s.metrics.forEach((v,i)=>gauges[i](v));$('.quota').textContent=s.quota;}
  else{$('#degrees').textContent=s.outside;$('#feels').textContent=s.feels;}
- }catch(e){online=false;notice.textContent='Połączenie USB · '+e.message;}finally{polling=false;}
+ }catch(e){online=false;notice.textContent='Połączenie USB · '+e.message;}finally{
+  polling=false;
+  if(refreshQueued||requested!==mode){refreshQueued=false;refresh();}
+ }
 }
 function clock(){const t=new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});clockDigits($('#clockStrip'),t);if(window.paintClock)window.paintClock();else $('#big').textContent=t;}
-clock();select(mode);setInterval(clock,1000);setInterval(()=>{refresh();if(!miniBusy)updateMini();},2000);
+clock();select(mode);setInterval(clock,1000);setInterval(()=>{
+ if(document.hidden)return;
+ refresh();if(!miniBusy)updateMini();
+},2000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){refresh();updateMini();}
+});
 let wake;
 async function keepAwake(){try{if(!document.hidden && (!wake||wake.released))wake=navigator.wakeLock && await navigator.wakeLock.request('screen');}catch{}}
 document.addEventListener('visibilitychange',keepAwake);keepAwake();
@@ -224,8 +241,21 @@ function makeFace(person){
  }
  return face;
 }
+// The clock shares the same call state and commands as the Discord view.
+// Use the existing header so the clock and its music strip never sit behind controls.
+const clockDock=$('#clockVoice'),clockRoster=document.createElement('span'),clockRoom=document.createElement('span');
+clockRoster.className='callRoster';clockRoom.className='callChannel';
+clockDock.setAttribute('role','group');
+clockDock.setAttribute('aria-label','Rozmowa na Discordzie');
+clockDock.querySelector('img').after(clockRoom,clockRoster);
+$('.desk>header').append(clockDock);
+function showClockVoice(show){
+ $('#clockVoice').hidden=!show;
+ document.body.classList.toggle('hasClockVoice',show);
+}
 function renderVoice({voice,status,rpcCode}){
  const active=!!voice,idle=status==='idle';
+ if(status!=='busy'&&status!=='offline'&&window.p4CallState)window.p4CallState(active);
  $('#dcSignal').hidden=!active&&!idle;
  $('#dcWelcome').hidden=active;
  $('#pairDiscord').hidden=active||idle;
@@ -233,14 +263,25 @@ function renderVoice({voice,status,rpcCode}){
  $('#voiceState').textContent=({idle:localStorage.dcLastRoom?'Wróć na kanał „'+localStorage.dcLastRoom+'”':'Dołącz do kanału głosowego',configuration:'Połącz swoje konto z panelem',connection:'Uruchom Discord na komputerze',authentication:'Sesja wygasła. Połącz konto ponownie.',permissions:'Brak dostępu do rozmowy',busy:'Łączenie…'}[status]||'Połączenie niedostępne')+(rpcCode?' · RPC '+rpcCode:'');
  $('#room').textContent=voice?.channel|| (active?'Rozmowa głosowa':'Discord');
  $('#people').hidden=!active;
- for(const row of all('.voiceActions'))row.hidden=!active||(row.id==='clockVoice'&&(mode!=='clock'||!clockDiscord.checked));
+ for(const row of all('.voiceActions:not(#clockVoice)'))row.hidden=!active;
+ showClockVoice(active&&mode==='clock'&&clockDiscord.checked);
  const members=voice?.members||[];
  $('#dcCount').textContent=active?members.length:'';
- if(!active){voiceKey='';$('#people').textContent='';$('#smallFaces').textContent='';return;}
+ if(!active){clockRoom.textContent='';clockRoster.textContent='';voiceKey='';$('#people').textContent='';$('#smallFaces').textContent='';return;}
  if(voice.id&&(localStorage.dcLastId!==voice.id||localStorage.dcLastRoom!==(voice.channel||''))){localStorage.dcLastRoom=voice.channel||'';localStorage.dcLastId=voice.id;joinInput.value=voice.id;}
  const key=JSON.stringify(voice);
  if(key===voiceKey)return;
  voiceKey=key;
+ clockRoom.textContent=voice.channel||'Rozmowa';
+ clockRoster.textContent='';
+ if(clockDiscord.checked){
+  for(const person of members.slice(0,3)){
+   const avatar=makeFace(person);
+   avatar.title=person.name;avatar.setAttribute('aria-label',person.name);
+   clockRoster.append(avatar);
+  }
+  if(members.length>3)clockRoster.append('+'+(members.length-3));
+ }
  for(const b of all('.voiceActions button[data-voice]')){
   const kind=b.dataset.voice,off=!!voice[kind]||(kind==='mute'&&voice.deaf);
   b.innerHTML=dcIcon(kind,off);
@@ -267,11 +308,11 @@ const clockDiscord=$('#clockDiscord');
 clockDiscord.checked=localStorage.clockDiscord!=='false';
 clockDiscord.onchange=()=>{
  localStorage.clockDiscord=String(clockDiscord.checked);
- $('#clockVoice').hidden=true;
+ voiceKey='';showClockVoice(false);
  syncVoice();
 };
 async function syncVoice(){
- if(voiceAction||voicePending||document.hidden||(!['daily','discord'].includes(mode)&&!(mode==='clock'&&clockDiscord.checked)))return;
+ if(voiceAction||voicePending||document.hidden||(!window.p4WatchCalls&&!['daily','discord'].includes(mode)&&!(mode==='clock'&&clockDiscord.checked)))return;
  voicePending=true;
  try{const response=await api('discord');if(!voiceAction&&response.status!=='busy')renderVoice(response);}
  catch{renderVoice({status:'offline'});}

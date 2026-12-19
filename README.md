@@ -13,7 +13,7 @@ Alternatywnie możesz użyć paczki ZIP:
 3. Uruchom **START-USB.exe**. Skrypt korzysta z zainstalowanego ADB albo proponuje jednorazowe pobranie Android SDK Platform-Tools. Otworzy pełnoekranową aplikację telefonu i poczeka na ponowne połączenie po odpięciu kabla.
 4. Opcjonalny **AUTOSTART-USB.cmd** włącza lub wyłącza uruchamianie po zalogowaniu do Windows. Do działania może być potrzebne odblokowanie telefonu.
 
-Muzyka, Na co dzień i Zegar to trzy przełączane widoki. Zdobycie aktualnej pogody i odtwarzanie muzyki z internetu wymaga dostępu do sieci. Podstawowe sterowanie działa lokalnie przez USB. Pełna instrukcja znajduje się w [USB.txt](WindowsUSB/USB.txt).
+Panel ma cztery główne widoki – Muzyka, Na co dzień, Zegar i Discord. Zdobycie aktualnej pogody i odtwarzanie muzyki z internetu wymaga dostępu do sieci. Podstawowe sterowanie działa lokalnie przez USB. Pełna instrukcja znajduje się w [USB.txt](WindowsUSB/USB.txt).
 
 [Pobierz wersję USB dla Androida i Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/blob/pobierz-windows/Pulpit4-USB-Windows-x64.zip)
 
@@ -44,7 +44,7 @@ Starsze Safari automatycznie dostaje uproszczone widoki muzyki, statystyk i skr�
 
 ### Wizualizator Spotify
 
-Wybierz **Ustawienia → Personalizacja → Na co dzień → Wizualizator Spotify** i włącz pasek muzyki. W uproszczonej wersji iPada przełącznik znajduje się bezpośrednio w ustawieniach w sekcji „Na co dzień”. Opcja jest domyślnie wyłączona i zapisywana lokalnie.
+Wybierz **Ustawienia → Personalizacja → Na co dzień → Pasek muzyki → Wizualizator Spotify** i włącz pasek muzyki. W uproszczonej wersji iPada przełącznik znajduje się bezpośrednio w ustawieniach w sekcji „Na co dzień”. Opcja jest domyślnie wyłączona i zapisywana lokalnie.
 
 Słupki pokazują historię poziomu dźwięku sesji aplikacji Spotify.exe bieżącego użytkownika Windows. Panel odczytuje tylko poziomy szczytowe sesji przez Windows Core Audio (NAudio). Nie używa mikrofonu ani pomiaru całego wyjścia. Spotify w przeglądarce i odtwarzanie na innym urządzeniu przez Spotify Connect nie generują słupków. Podczas ciszy, po pauzie lub przy braku miejsca słupki znikają.
 
@@ -63,6 +63,16 @@ Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo 
 ## Wiadomości na telefonie
 
 [Messenger na Androidzie, prywatność i wyciszenie banerów w Brave](docs/Messenger.md)
+
+## Panel USB 1.8 na Androidzie
+
+Uruchom nowy instalator na PC. W ustawieniach telefonu obok nagłówka panelu zobaczysz **USB 1.8**. Aplikacja Android pozostaje w wersji 1.7. Jeśli jest już zainstalowana, zmiany pobierze z komputera po USB. Nie musisz ponownie instalować APK ani parować Discorda.
+
+- **Personalizacja → Zegar → W zegarze**. Podczas rozmowy u góry pojawiają się mikrofon, słuchawki i rozłączanie. Możesz zostawić same przyciski, pokazać awatary albo dodać nazwę kanału. Zachowujemy dotychczasowe ustawienie widoczności paska.
+- **Personalizacja → Na co dzień → Pasek muzyki**. Włącz wizualizator Spotify, wybierz czułość, styl i położenie. W wąskiej kolumnie z przyciskami paski przechodzą pod tytuł. Wykres przedstawia zmiany poziomu dźwięku aplikacji Spotify na Windows. Nie korzysta z mikrofonu, przeglądarki ani dźwięku innych aplikacji.
+- **Personalizacja → Na co dzień → Układ i skróty**. Wybierz pasek lub kolumnę z muzyką. Możesz od razu cofnąć ostatni wybór. Własny układ nadal ustawisz przez przeciąganie kafelków.
+- **Personalizacja → Wygląd**. Wybierz tło, zaokrąglenie, odstępy, animacje i podpisy skrótów. Ustawienia zapisują się lokalnie. Wyszukiwarka przyjmuje również słowa bez polskich znaków.
+- **Ustawienia → Automatyzacje**. Opcjonalnie ustaw widok startowy, zegar po bezczynności i godziny przyciemnienia. Dotknięcie cyfr zegara przywraca poprzedni ekran. Przyciski rozmowy i muzyki działają bez wychodzenia z zegara. Możesz też włączyć zmianę widoku po rozpoczęciu odtwarzania lub rozmowy. Rozmowa ma pierwszeństwo, pauza krótsza niż pięć sekund nie przełącza widoku. Ręczny wybór zatrzymuje automatyczne przełączanie dla trwającej rozmowy i bieżącego odtwarzania.
 
 ## Tekst utworu i układ na Androidzie (1.7)
 

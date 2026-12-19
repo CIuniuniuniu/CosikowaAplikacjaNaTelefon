@@ -1,0 +1,152 @@
+/* The daily board and music view share the same locally selected finish. */
+body{--settings-ink:#f6f5fb;--settings-line:#ffffff14}
+body .desk{height:100vh;height:100dvh}
+body.p4Dim .desk{filter:brightness(var(--panel-brightness,1))}
+[data-surface=ink] #daily.arranged daily-lane>[data-tile],
+[data-surface=ink] #daily.arranged #voiceTile,
+[data-surface=ink] #daily.arranged #lyricTile,
+[data-surface=ink] #personal .themePreview{background:#020204;box-shadow:none;border-color:#ffffff20}
+[data-surface=aura] #daily.arranged daily-lane>[data-tile],
+[data-surface=aura] #daily.arranged #lyricTile,
+[data-surface=aura] #personal .themePreview{
+ background-image:radial-gradient(ellipse at 10% 12%,#140d1a96,#090710ef 80%);
+ background-color:var(--orbit);box-shadow:inset 0 1px 0 #ffffff17
+}
+[data-app-text=off] body[data-view] #daily.arranged .grid button{font-size:0!important;justify-content:center;gap:0}
+[data-app-text=off] body[data-view] #daily.arranged .grid button .custom-symbol{font-size:18px}
+[data-ui-motion=quiet] body *,
+[data-ui-motion=quiet] body *:before,
+[data-ui-motion=quiet] body *:after{transition:none!important;animation:none!important}
+#musicMode .music,.music .buttons button{border-radius:var(--p4-radius,18px)}
+#musicMode .music .buttons button{border-radius:calc(var(--p4-radius,18px)*.73)}
+#settingsDlg,#personal{
+ color:var(--settings-ink);font:500 clamp(14px,1.55vw,16px)/1.35 "Segoe UI",system-ui,sans-serif;
+ background:#101016;border:1px solid #ffffff21;--stroke:#ffffff17;--light:#24232e;
+ background:linear-gradient(130deg,color-mix(in srgb,var(--orbit) 8%,#111016),#0c0c12 62%);
+ border-radius:24px;padding:0 18px 16px;box-shadow:0 24px 80px #000b;
+ max-height:96vh;max-height:96dvh;overscroll-behavior:contain
+}
+#settingsDlg .dialogtop,#personal .dialogtop{background:transparent;gap:10px;box-sizing:border-box;position:static;padding:11px 1px}
+#settingsDlg .dialogtop h2,#personal .dialogtop h2{font-size:20px;letter-spacing:-.04em}
+#settingsDlg button,#personal button,#personal select{cursor:pointer;touch-action:manipulation}
+#settingsDlg button:not(.close),#personal button:not(.close){line-height:1.15}
+#settingsDlg button:focus-visible,#personal :focus-visible{outline:2px solid var(--orbit);outline-offset:-1px}
+#settingsDlg .close,#personal .close{min-height:38px;min-width:84px;font-size:14px;padding:6px 15px}
+#settingsDlg h3{margin:8px 0;font-size:13px;font-weight:550;color:#b1acbf}
+#settingsDlg .settingsBody{margin-top:12px;gap:18px;grid-template-columns:1fr 1.04fr}
+#settingsDlg #modeButtons button,#personal #tabs button,
+#settingsDlg #layoutActions button,.prefSearch{display:flex;align-items:center;gap:10px}
+#settingsDlg #modeButtons button{justify-content:center;min-height:56px;font-weight:600;background:#ffffff07}
+#settingsDlg #modeButtons button[aria-pressed=true]{color:var(--orbit);border-color:var(--orbit);background:var(--light);background:color-mix(in srgb,var(--orbit) 13%,#0e0e17)}
+#settingsDlg svg,#personal #tabs svg,#personal .prefSearch svg,#personal .themeExample svg{width:21px;height:21px;flex-shrink:0;color:var(--orbit)}
+#settingsDlg #layoutActions{gap:5px}
+#settingsDlg #layoutActions button{
+ color:#edeaf3;background:#ffffff06;border:1px solid #ffffff0f;font-size:14px;font-weight:550;min-height:41px;padding:7px 11px
+}
+#settingsDlg #layoutActions button:after{margin-left:auto;color:#9993aa}
+#settingsDlg .settingsPrefs .pref{border-bottom:1px solid var(--settings-line);min-height:43px}
+#settingsDlg .settingsPrefs small{display:block;color:#a49eb1;margin-top:8px}
+#settingsDlg #compactViews{width:100%;margin:0}
+#personal[open]{
+ width:min(990px,97vw);height:min(690px,95vh);height:min(690px,95dvh);padding:0;
+ display:grid;grid-template-columns:clamp(150px,19vw,194px) minmax(0,1fr);
+ grid-template-rows:auto minmax(0,1fr);overflow:hidden
+}
+#personal .dialogtop{grid-column:1/-1;padding-inline:18px}
+#personal #tabs{grid-row:2;position:static;margin:0;padding:12px 8px;display:flex;flex-direction:column;gap:5px;background:#0002;border-right:1px solid var(--settings-line);border-radius:0;overflow:auto}
+#personal #tabs button{flex:none;padding:9px 10px;justify-content:flex-start;background:none;color:#b8b5c5;min-height:44px;font-size:14px;letter-spacing:-.02em}
+#personal #tabs button svg{color:inherit;width:19px;height:19px}
+#personal #tabs button[aria-pressed=true]{background:var(--orbit);color:#110f19}
+#personal #optionsBody{overflow:auto;min-width:0;overscroll-behavior:contain;padding:12px;scroll-padding:14px;scrollbar-width:thin}
+#personal #optionsBody .dailyGroups,
+#personal #optionsBody #themeOptions,
+#personal #optionsBody #musicOptions,
+#personal #optionsBody #clockOptions,
+#personal #optionsBody #autoOptions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;margin:0
+}
+#personal .groupBox{padding:12px 13px;background:#ffffff04;border:1px solid #ffffff12;border-radius:16px;min-width:0}
+#personal .groupBox+.groupBox{margin-top:10px}
+#personal #musicOptions>.groupBox,#personal #themeOptions>.groupBox,#personal #autoOptions>.groupBox{margin-top:0}
+#personal .groupBox h3{font-size:15px;letter-spacing:-.02em;color:var(--orbit);margin:0 0 5px}
+#personal #fontSample{position:relative;top:auto;border-radius:13px;padding:12px 3px;margin:9px 0;font-size:clamp(40px,6vw,65px)}
+#personal .timePrefs{display:block}
+#personal .setting,#personal .pref,#personal .shortcut-row{
+ font-size:14px;line-height:1.25;min-height:46px;padding:4px 0;gap:8px;letter-spacing:-.012em;transition:background .3s
+}
+#personal .setting:last-child,#personal .pref:last-child{border-bottom:0}
+#personal .setting select,#personal input[type=time],#personal #accentHex{
+ min-width:0;min-height:36px;font-size:13px;background:#08080e88;color:#f5f2fb;border-radius:10px;
+ padding:6px;border:1px solid #ffffff15;max-width:56%;text-overflow:ellipsis
+}
+#personal :disabled{opacity:.42}
+#personal .groupBox small{color:#aba7b8;font-size:12px;line-height:1.45;margin:8px 0 2px}
+#personal .shortcut-row label{min-width:0;overflow-wrap:anywhere;gap:5px}
+#personal .shortcut-row button{padding:2px;width:34px;flex:none}
+#personal .groupBox>button{margin-top:6px;width:100%;font-size:14px;color:var(--orbit)}
+#personal .groupBox>p{margin-top:4px}
+#personal #editLayout{background:#ffffff08}
+#personal .boardSamples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#personal .boardSamples button{font-size:11px;font-weight:550;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.boardSamples span{width:85%;max-width:90px;display:grid;grid-template-columns:1fr 1fr;height:35px;gap:3px;grid-template-rows:1fr 1fr}
+.boardSamples i{background:#ffffff29;border-radius:4px}
+.boardSamples i:first-child{background:var(--orbit);opacity:.88}
+.boardSamples button:first-child i:first-child{grid-column:span 2}
+.boardSamples button:nth-child(2) i:last-child{grid-area:1/2/3/3}
+.boardSamples button:nth-child(3) i:last-child{grid-area:1/1/3/2}
+#personal .swatches{grid-template-columns:repeat(6,1fr);gap:8px}
+#personal .themePreview{padding:10px 12px;border-radius:var(--p4-radius);background:linear-gradient(110deg,#090811bd,#090811fa),var(--orbit)}
+#personal .themeExample{display:flex;align-items:center;gap:var(--p4-gap);font-size:14px;font-weight:600}
+.themeExample b{color:#faf8ff}
+.themeExample span{font-size:21px;letter-spacing:-.03em;margin-left:auto}
+#personal #savedInfo{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;font-size:12px}
+#personal .prefSearch{margin-left:auto;max-width:36%;gap:6px;border-radius:20px;border:1px solid #ffffff1c;background:#05050988;padding:7px 12px}
+#personal .prefSearch svg{width:17px;height:17px;color:#aca7b7}
+.prefSearch input{width:150px;min-width:0;background:transparent;color:#fff;border:0;font:inherit;font-size:14px}
+#personal .prefSearch:focus-within{border-color:var(--orbit)}
+#personal .prefSearch input:focus{outline:none}
+#prefHits{position:absolute;top:61px;left:0;right:0;bottom:0;overflow:auto;background:#111119;z-index:5;padding:10px 16px}
+#prefHits button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:none;border:0;text-align:left;border-bottom:1px solid var(--settings-line);border-radius:0;min-height:50px}
+#prefHits button small{text-align:right}
+#personal .foundPref{background:#ffffff14;outline:1px solid var(--orbit);border-radius:8px}
+@media(min-width:950px){
+ #personal .setting,#personal .pref{font-size:15px;min-height:52px}
+ #personal .setting select{font-size:14px}
+}
+@media(max-height:430px){
+ #settingsDlg .dialogtop,#personal .dialogtop{padding-block:7px}
+ #settingsDlg .settingsBody{margin-top:8px}
+ #settingsDlg #modeButtons button{min-height:48px}
+ #settingsDlg #layoutActions button{min-height:38px}
+ #settingsDlg .settingsPrefs .pref{min-height:39px}
+ #personal #tabs{padding:7px 6px;gap:3px}
+ #personal #tabs button{min-height:40px;padding:8px;gap:7px}
+ #personal #optionsBody{padding:9px}
+ #personal .groupBox{padding:10px}
+ #prefHits{top:53px}
+}
+@media(max-width:720px){
+ #personal[open]{grid-template-columns:60px minmax(0,1fr)}
+ #personal #tabs button{font-size:0;gap:0;min-height:42px;justify-content:center}
+ #personal #tabs button svg{width:21px;height:21px}
+}
+@media(max-width:600px){
+ #personal #optionsBody .dailyGroups,
+#personal #optionsBody #themeOptions,
+#personal #optionsBody #musicOptions,
+#personal #optionsBody #clockOptions,
+#personal #optionsBody #autoOptions{grid-template-columns:1fr}
+ #personal #savedInfo{position:absolute;bottom:7px;right:10px;background:#161422;z-index:6;border-radius:15px}
+ #personal #savedInfo:not(:empty){padding:6px 10px}
+ #personal .dialogtop{padding-inline:10px;gap:6px}
+ #personal .dialogtop h2{font-size:16px}
+ #personal .dialogtop .close{min-width:auto;padding:6px 10px}
+ #settingsDlg .settingsBody{grid-template-columns:1fr}
+ #settingsDlg #modeButtons{grid-template-columns:1fr 1fr}
+}
+#settingsDlg .buildNumber{font-size:11px;letter-spacing:.04em;margin-left:5px;color:var(--orbit);vertical-align:middle}
+@media(max-height:300px){
+ #personal .dialogtop{padding-block:3px}
+ #prefHits{top:45px;padding-block:0}
+ #prefHits button{min-height:42px}
+}

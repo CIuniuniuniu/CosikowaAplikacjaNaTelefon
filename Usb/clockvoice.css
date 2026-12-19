@@ -1,0 +1,59 @@
+/* Keep the top controls independent of the hidden gear and the song at the bottom. */
+body[data-view=clock].hasClockVoice .desk>header{
+ display:grid!important;grid-template-columns:1fr minmax(0,max-content) 1fr;
+ gap:0;align-items:center;min-height:54px;height:auto;margin:0 0 4px;
+ padding:0 clamp(44px,6vw,64px);position:relative
+}
+body[data-view=clock].hasClockVoice header #settings{
+ position:absolute;left:0;top:50%;transform:translateY(-50%);color:var(--clock-color)
+}
+body[data-view=clock].hasClockVoice.clean-hud .desk>header{padding-inline:0}
+header #clockVoice{
+ grid-column:2;display:flex;align-items:center;max-width:100%;
+ gap:6px;opacity:.88;box-sizing:border-box;padding:4px;
+ color:var(--clock-color,var(--orbit));border-radius:20px;
+ border:1px solid #ffffff24;background:#14141e;
+ background:linear-gradient(112deg,color-mix(in srgb,currentColor 14%,#0a0a13),#11111b);
+ border-color:color-mix(in srgb,currentColor 20%,#12121c)
+}
+header #clockVoice:focus-within,header #clockVoice:active{opacity:1}
+header #clockVoice>img{
+ flex:none;margin:0 2px 0 11px;filter:none;background:currentColor;object-position:90px 90px;
+ width:23px;height:23px;-webkit-mask:url(/icons/discord.svg) center/contain no-repeat;mask:url(/icons/discord.svg) center/contain no-repeat
+}
+.callChannel{
+ font:600 clamp(13px,1.8vw,16px)/1.2 'Space Grotesk',sans-serif;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:23vw;min-width:0;
+ color:#f3effa;margin-inline:2px 6px
+}
+.callRoster{display:flex;align-items:center;gap:0;flex:none;font-size:12px;font-weight:600;margin-inline:7px}
+.callRoster:empty{display:none}
+header #clockVoice .dcFace{--d:28px;--t:134,134,177;box-shadow:0 0 0 2px #1c1b27;margin-left:-7px;color:#fff}
+header #clockVoice .dcFace:nth-child(2){--t:80,154,166}
+header #clockVoice .dcFace:nth-child(3){--t:185,115,148}
+header #clockVoice .dcFace:last-child{margin-right:5px}
+header #clockVoice .dcFace img{margin:0;filter:none}
+header #clockVoice button{
+ flex:none;width:clamp(46px,6.6vw,68px);height:44px;
+ border-radius:15px;box-shadow:inset 0 1px #ffffff0f;
+ background:#ffffff0b;border:1px solid #ffffff16;color:inherit
+}
+header #clockVoice button[aria-pressed=true]{color:#ff95a6;background:#451d2d;border-color:#873b55}
+header #clockVoice button[data-voice=leave]{color:#ff98a2;background:#3e1a25;border-color:#682a39}
+header #clockVoice button:active{filter:brightness(1.35)}
+header #clockVoice button:disabled{opacity:.55}
+header #clockVoice button:focus-visible{outline:2px solid currentColor}
+[data-clock-voice-style=faces] .callChannel,
+[data-clock-voice-style=keys] #clockVoice>img,
+[data-clock-voice-style=keys] .callChannel,
+[data-clock-voice-style=keys] .callRoster{display:none}
+@media(max-width:540px){.callChannel{display:none}}
+@media(max-width:415px){.callRoster{display:none}}
+@media(max-width:344px){header #clockVoice>img{display:none}}
+@media(max-height:390px) and (orientation:landscape){
+ body.hasClockVoice #clockMode.clockScene{padding-block:3px;row-gap:5px}
+ body.hasClockVoice #clockMode .clockExtras .mini{min-height:44px}
+ body.hasClockVoice #clockMode .clockExtras .mini img{width:37px;height:37px}
+ body.hasClockVoice #clockMode.clockScene #big{font-size:min(var(--clock-size),37vh)}
+ [data-dial=stack] body.hasClockVoice #clockMode.clockScene #big{font-size:min(var(--clock-size),12vw,22vh)}
+}

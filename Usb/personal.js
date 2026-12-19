@@ -11,7 +11,7 @@ function saveDesign(){
 }
 function make(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e;}
 function setting(parent,title,key,choices,fallback,apply){
- const label=make('label',title),select=make('select');label.className='setting';
+ const label=make('label',title),select=make('select');label.className='setting';select.dataset.option=key;
  for(const [value,name] of choices){const option=make('option',name);option.value=value;select.append(option);}
  select.value=choices.some(([v])=>v===design[key])?design[key]:fallback;
  function update(){apply(select.value);}
@@ -19,14 +19,17 @@ function setting(parent,title,key,choices,fallback,apply){
  label.append(select);parent.append(label);update();
 }
 const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
+const autoOptions=make('div');autoOptions.id='autoOptions';clockOptions.after(autoOptions);
 const themeOptions=make('div');themeOptions.id='themeOptions';clockOptions.after(themeOptions);
 function tab(id){
  $('#personal').scrollTop=0;
- for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,theme:themeOptions})){
+ if($('#optionsBody'))$('#optionsBody').scrollTop=0;
+ if(id==='daily'&&$('#daily .mini').previewBars)$('#daily .mini').previewBars();
+ for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,theme:themeOptions,auto:autoOptions})){
   box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
  }
 }
-for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['theme','Kolory']]){
+for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['theme','Wygląd'],['auto','Automatyzacje']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
 $('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();$('#personal').scrollTop=0;loadApps();};
@@ -55,12 +58,12 @@ const playbackKeys=make('label'),keysInput=make('input');
 keysInput.type='checkbox';keysInput.id='dailyTransport';playbackKeys.className='pref';
 playbackKeys.append(keysInput,document.createTextNode('Przyciski odtwarzania'));
 stripPrefs.append($('#dailyMusic').closest('label'),visualizer,playbackKeys,
- make('small','Dotknij paska, aby wstrzymać lub wznowić. Przesuń w lewo lub w prawo, aby zmienić utwór.'));
+ make('small','Dotknij, aby wstrzymać lub wznowić. Przesuń w bok, aby zmienić utwór. W wąskim kafelku z przyciskami wizualizator trafia pod tytuł.'));
 
 spotifyBars($('#daily .mini'),$('#daily .song-info'),$('#daily .mini-buttons'),barsSwitch,()=>key);
 
 function toggleTile(parent,title,key,target){
- const row=make('label');row.className='pref';const input=make('input');input.type='checkbox';input.checked=design[key]!==false;
+ const row=make('label');row.className='pref';const input=make('input');input.dataset.option=key;input.type='checkbox';input.checked=design[key]!==false;
  function apply(){target.hidden=!input.checked;}
  input.onchange=()=>{design[key]=input.checked;apply();saveDesign();};
  row.append(input,document.createTextNode(title));parent.append(row);apply();
@@ -146,6 +149,7 @@ new ResizeObserver(window.paintClock).observe(sample);
 document.fonts.ready.then(window.paintClock);window.paintClock();
 
 const fontNames=[['Space Grotesk','Space Grotesk'],['Orbitron','Orbitron'],['Rajdhani','Rajdhani'],['DM Mono','DM Mono'],['Bodoni Moda','Bodoni Moda'],['Barlow Condensed','Barlow Condensed']];
+setting(clockOptions,'Pasek Discorda','clockVoiceStyle',[['full','Kanał i awatary'],['faces','Awatary i przyciski'],['keys','Same przyciski']],'full',v=>attr('clockVoiceStyle',v));
 setting(clockOptions,'Krój cyfr','clockFont',fontNames,'Space Grotesk',v=>css('--clock-font','"'+v+'"'));
 const sizeRow=make('label','Wielkość zegara'),size=make('input');
 sizeRow.className='setting';size.type='range';size.min=9;size.max=20;size.step=.5;
