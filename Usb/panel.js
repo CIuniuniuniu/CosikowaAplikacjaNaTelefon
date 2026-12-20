@@ -63,7 +63,7 @@ function select(next,temporary=false){
  }
  mode=next;$('#compactViews').value=mode;
  for(const [k,[id]] of Object.entries(views))$('#'+id).hidden=k!==mode;
- document.body.dataset.view=mode;setTimeout(syncVoice,0);updateMini();refresh();
+ document.body.dataset.view=mode;window.p4Island?.refresh();setTimeout(syncVoice,0);updateMini();refresh();
 }
 for(const [k,[,title]] of Object.entries(views)){
  $('#compactViews').add(new Option(title,k));
@@ -253,6 +253,17 @@ function showClockVoice(show){
  $('#clockVoice').hidden=!show;
  document.body.classList.toggle('hasClockVoice',show);
 }
+let lastCall=null;
+function placeCall(){
+ const inClock=!!lastCall&&mode==='clock'&&clockDiscord.checked;
+ const inStrip=!!window.p4Island?.paint(lastCall);
+ for(const row of all('.voiceActions:not(#clockVoice)')){
+  const hide=!lastCall||(inStrip && mode==='daily' && !!row.closest('#voiceTile'));
+  if(row.hidden!==hide)row.hidden=hide;
+ }
+ clockDock.hidden=!inClock||inStrip;
+ document.body.classList.toggle('hasClockVoice',inClock);
+}
 function renderVoice({voice,status,rpcCode}){
  const active=!!voice,idle=status==='idle';
  if(status!=='busy'&&status!=='offline'&&window.p4CallState)window.p4CallState(active);
@@ -263,8 +274,7 @@ function renderVoice({voice,status,rpcCode}){
  $('#voiceState').textContent=({idle:localStorage.dcLastRoom?'Wróć na kanał „'+localStorage.dcLastRoom+'”':'Dołącz do kanału głosowego',configuration:'Połącz swoje konto z panelem',connection:'Uruchom Discord na komputerze',authentication:'Sesja wygasła. Połącz konto ponownie.',permissions:'Brak dostępu do rozmowy',busy:'Łączenie…'}[status]||'Połączenie niedostępne')+(rpcCode?' · RPC '+rpcCode:'');
  $('#room').textContent=voice?.channel|| (active?'Rozmowa głosowa':'Discord');
  $('#people').hidden=!active;
- for(const row of all('.voiceActions:not(#clockVoice)'))row.hidden=!active;
- showClockVoice(active&&mode==='clock'&&clockDiscord.checked);
+ lastCall=voice||null;placeCall();
  const members=voice?.members||[];
  $('#dcCount').textContent=active?members.length:'';
  if(!active){clockRoom.textContent='';clockRoster.textContent='';voiceKey='';$('#people').textContent='';$('#smallFaces').textContent='';return;}
@@ -308,11 +318,11 @@ const clockDiscord=$('#clockDiscord');
 clockDiscord.checked=localStorage.clockDiscord!=='false';
 clockDiscord.onchange=()=>{
  localStorage.clockDiscord=String(clockDiscord.checked);
- voiceKey='';showClockVoice(false);
+ voiceKey='';placeCall();
  syncVoice();
 };
 async function syncVoice(){
- if(voiceAction||voicePending||document.hidden||(!window.p4WatchCalls&&!['daily','discord'].includes(mode)&&!(mode==='clock'&&clockDiscord.checked)))return;
+ if(voiceAction||voicePending||document.hidden||(!window.p4WatchCalls&&!window.p4Island?.watch()&&!['daily','discord'].includes(mode)&&!(mode==='clock'&&clockDiscord.checked)))return;
  voicePending=true;
  try{const response=await api('discord');if(!voiceAction&&response.status!=='busy')renderVoice(response);}
  catch{renderVoice({status:'offline'});}

@@ -64,9 +64,15 @@ Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo 
 
 [Messenger na Androidzie, prywatność i wyciszenie banerów w Brave](docs/Messenger.md)
 
-## Panel USB 1.9 na Androidzie
+## Panel USB 1.9.1 na Androidzie
 
-Uruchom [instalator Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/raw/refs/heads/pobierz-windows/Pulpit4-USB.exe) z podłączonym telefonem. Jeśli masz wcześniejszą wersję, program zaktualizuje APK przez USB. Po aktualizacji sprawdza numer wersji przed kolejnym uruchomieniem. W ustawieniach zobaczysz **USB 1.9**.
+Podłącz telefon przez USB i uruchom [instalator Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/raw/refs/heads/pobierz-windows/Pulpit4-USB.exe). W ustawieniach panelu zobaczysz **USB 1.9.1**. Ta aktualizacja działa po stronie komputera. Jeśli masz już APK z wersji 1.9, program użyje go bez ponownej instalacji.
+
+### Dynamiczna wyspa Discorda
+
+W **Ustawienia → Personalizacja → Zegar → Górny pasek** włącz pasek i wybierz **Dynamiczna wyspa · Discord**. W trybie **Auto · 8 s** po dołączeniu do rozmowy obok zegara pojawią się przyciski mikrofonu, słuchawek i rozłączenia. Po ośmiu sekundach bezczynności przyciski się schowają. Dotknij nazwy kanału lub ikony Discorda, żeby je przywrócić. Możesz też wybrać, czy wyspa ma zaczynać rozmowę zwinięta czy rozwinięta.
+
+Wyspa zwalnia miejsce po kafelku rozmowy w widoku **Na co dzień**. Działa też w **Muzyce** i w **Zegarze**, jeśli włączysz w nim sterowanie Discordem. Dotknięcie godziny nadal otwiera prognozę. Na wąskim ekranie wyspa tymczasowo chowa pogodę lub godzinę, żeby zrobić miejsce na przyciski. Domyślnie wyspa jest wyłączona.
 
 ### Szybkie sterowanie na co dzień
 
@@ -92,9 +98,11 @@ Aby wyświetlać animację na pulpicie, włącz kafelek **Messenger** w widoku *
 - **Personalizacja → Wygląd**. Wybierz tło, zaokrąglenie, odstępy, animacje i podpisy skrótów. Ustawienia zapisują się lokalnie. Wyszukiwarka przyjmuje również słowa bez polskich znaków.
 - **Ustawienia → Automatyzacje**. Opcjonalnie ustaw widok startowy, zegar po bezczynności i godziny przyciemnienia. Dotknięcie cyfr zegara przywraca poprzedni ekran. Przyciski rozmowy i muzyki działają bez wychodzenia z zegara. Możesz też włączyć zmianę widoku po rozpoczęciu odtwarzania lub rozmowy. Rozmowa ma pierwszeństwo, pauza krótsza niż pięć sekund nie przełącza widoku. Ręczny wybór zatrzymuje automatyczne przełączanie dla trwającej rozmowy i bieżącego odtwarzania.
 
-## Tekst utworu i układ na Androidzie (1.7)
+## Tekst utworu i układ na Androidzie
 
-W ustawieniach wybierz **Personalizacja → Na co dzień → Widoczne kafelki → Tekst utworu · LRCLIB**. Opcja jest domyślnie włączona. Gdy na tym ekranie działa Spotify, komputer wysyła do lrclib.net tytuł, wykonawcę oraz dostępne informacje o albumie i długości utworu. Wyłącz kafelek, aby zatrzymać wyszukiwanie. Pozostałe funkcje USB nie wymagają połączenia z LRCLIB.
+W ustawieniach wybierz **Personalizacja → Na co dzień → Widoczne kafelki → Tekst utworu**. Kafelek jest domyślnie włączony. Gdy Spotify zmienia utwór w widoku **Na co dzień**, komputer automatycznie szuka tekstu w LRCLIB. Wysyła tytuł, wykonawcę i zależnie od zapytania album oraz długość nagrania. Uwzględnia różne zapisy artystów gościnnych i sprawdza czas utworu, aby odróżnić wersje nagrania.
+
+Jeśli LRCLIB jest niedostępny lub nie ma dopasowania, komputer pyta też api.lyrics.ovh o wykonawcę i tytuł. To źródło zwraca zwykły tekst bez synchronizacji. Przy błędzie połączenia panel ponawia próbę po 30 sekundach, a przy braku tekstu po dwóch minutach, o ile utwór nadal jest wybrany. Wyłącz kafelek, aby zatrzymać wyszukiwanie.
 
 Dotknij kafelka, aby rozwinąć tekst. Dotknięcie wersu przewija odtwarzanie, jeśli LRCLIB udostępnia czas wersu i Spotify pozwala na przewijanie. Teksty bez czasów można przewijać ręcznie. Dostępność i synchronizacja zależą od nagrania.
 

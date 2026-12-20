@@ -252,6 +252,8 @@ async function drawStrip(){
  }
  const choice=design.stripWeather||'outside';
  const fields={none:'',outside:stripData.temperature,feels:stripData.feels,condition:stripData.condition,all:[stripData.condition,stripData.temperature,stripData.feels].filter(Boolean).join(' · ')};
+ const compact=choice==='all'?stripData.temperature:choice==='feels'?stripData.feels?.replace(/^Odczuwalna/i,'Odcz.'):fields[choice];
+ $('#stripWeather').dataset.short=compact||fields[choice]||'';
  $('#stripWeather').textContent=fields[choice]||'';
 }
 setting(clockOptions,'Widoczność paska','stripVisible',[['off','Wyłączony'],['on','Włączony']],'on',v=>{strip.hidden=v==='off';drawStrip()});

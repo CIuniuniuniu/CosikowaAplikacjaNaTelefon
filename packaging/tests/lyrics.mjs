@@ -10,3 +10,21 @@ assert.equal(lines[2].line,'•••');
 assert.equal(lines[3].at,63.005);
 assert.equal(lines[3].line,'Drugi');
 assert.equal(parse('Brak znaczników').length,0);
+
+const {lyricKey,lyricLookupChanged}=runInNewContext(
+ readFileSync(new URL('../../Usb/lyrics.js',import.meta.url),'utf8')+';({lyricKey,lyricLookupChanged})'
+);
+const song={trackId:'first',title:'Mój utwór',artist:'Jeden, Dwa',album:'Noc',trackSeconds:200,progress:0};
+const key=lyricKey(song);
+assert.equal(key,lyricKey({...song,title:'  MÓJ   UTWÓR ',trackId:'new session',trackSeconds:0}));
+for(const changed of [{title:'Mój utwór (live)'},{artist:'Jeden'},{album:'Noc 2'}]){
+ assert.notEqual(key,lyricKey({...song,...changed}));
+}
+assert.notEqual(lyricKey({artist:'A|B',title:'C'}),lyricKey({artist:'A',title:'B|C'}));
+assert.ok(lyricLookupChanged(null,song));
+assert.ok(lyricLookupChanged({...song,trackSeconds:0},song));
+assert.ok(lyricLookupChanged({...song,trackSeconds:0,progress:null},{...song,progress:null}));
+assert.ok(lyricLookupChanged({...song,progress:null},song));
+assert.ok(lyricLookupChanged({...song,trackSeconds:180},song));
+assert.ok(!lyricLookupChanged({...song,trackSeconds:199.5,progress:1},song));
+console.log('PASS LRC and automatic metadata refresh');

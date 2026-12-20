@@ -149,7 +149,7 @@ body[data-view] #daily.arranged #lyricTile {padding-inline:var(--pad-x)}
 /* A one-line lyric should not show cropped letters from adjacent lines. */
 @supports (container-type:size){
  #lyricTile .lyFrame{container-type:size}
- @container (max-height:58px){
+ @container (max-height:82px){
   #lyricTile .lyLine:not(.active){opacity:0!important}
   #lyricTile .lyFrame>div:not(.lyLine){padding-block:3px}
  }

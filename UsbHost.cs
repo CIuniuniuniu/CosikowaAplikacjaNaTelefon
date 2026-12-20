@@ -75,7 +75,7 @@ public partial class Main
             app.MapGet("/panel", () => Page("index.html"));
         }
         foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css","studio.js","studio.css","lyrics.js","lyrics.css","board.css","clockvoice.css","preferences.css","preferences.js","automations.js",
-            "garage.js","garage.css","network.js","network.css","forecast.js","forecast.css","miniAudio.js","miniAudio.css"}){
+            "island.js","island.css","garage.js","garage.css","network.js","network.css","forecast.js","forecast.css","miniAudio.js","miniAudio.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }
         foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})

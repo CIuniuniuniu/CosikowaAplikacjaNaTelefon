@@ -9,6 +9,18 @@ function timedVerses(text){
  }
  return rows.sort((a,b)=>a.at-b.at);
 }
+// The PC issues a new trackId after a skip or restart. Preserve edition names and
+// album information, but ignore casing, spacing and Unicode composition.
+function lyricKey(s){
+ const normalize=value=>(value||'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+ return 'p4.lyric.v1.'+JSON.stringify([s.artist,s.title,s.album].map(normalize));
+}
+function lyricLookupChanged(earlier,next){
+ if(!earlier||earlier.trackId!==next.trackId||lyricKey(earlier)!==lyricKey(next))return true;
+ const a=earlier.trackSeconds||0,b=next.trackSeconds||0;
+ return Boolean(a)!==Boolean(b)||Math.abs(a-b)>3||
+  Boolean(a&&earlier.progress!=null)!==Boolean(b&&next.progress!=null);
+}
 function mountLyrics(prefs){
  const tile=make('section'),full=make('dialog');
  const icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
@@ -24,16 +36,16 @@ function mountLyrics(prefs){
  const frames=[tile.lastChild,full.lastChild],img=full.querySelector('img'),status=full.querySelector('output');
  const row=make('label'),check=make('input');
  row.className='pref';check.type='checkbox';check.id='showLyrics';check.checked=design.showLyrics!==false;
- row.append(check,document.createTextNode('Tekst utworu · LRCLIB'));prefs.append(row,make('small','Gdy kafelek jest włączony, PC wyszukuje tekst w LRCLIB po tytule, wykonawcy, albumie i długości utworu.'));
+ row.append(check,document.createTextNode('Tekst utworu'));prefs.append(row,make('small','Po zmianie utworu komputer automatycznie szuka tekstu w LRCLIB. Gdy brakuje tekstu, sprawdza też wykonawcę i tytuł w lyrics.ovh.'));
  window.lyricsEnabled=check.checked;
- let song=null,token='',rows=[],current=-2,stamp=0,base=0,retry=0,generation=0,loading=false;
+ let song=null,lastQuery=null,rows=[],current=-2,stamp=0,base=0,retry=0,generation=0,loading=false;
  check.onchange=()=>{
   window.lyricsEnabled=design.showLyrics=check.checked;saveDesign();
   if(!check.checked)clear();else updateMini();
  };
  function clear(){
   if(full.open)full.close();
-  tile.hidden=true;token='';song=null;generation++;loading=false;rows=[];retry=0;
+  tile.hidden=true;lastQuery=null;song=null;generation++;loading=false;rows=[];retry=0;
  }
  function position(){
   return base+(song.playing?Math.min(3,(performance.now()-stamp)/1000):0);
@@ -45,6 +57,8 @@ function mountLyrics(prefs){
   if(!rows.length)return;
   let next=-1;
   while(next+1<rows.length&&rows[next+1].at<=seconds)next++;
+  // Keep the first line visible during a long musical intro on a short tile.
+  if(next<0)next=0;
   if(current===next)return;
   current=next;
   for(const frame of frames){
@@ -74,27 +88,28 @@ function mountLyrics(prefs){
  }
  async function seek(i){
   if(!song.canSeek){status.textContent='Spotify nie pozwala przewijać';return;}
-  const id=song.trackId;
+  const id=song.trackId,rev=generation;
   const value=Math.min(10000,Math.round(10000*rows[i].at/song.trackSeconds));
   const ok=await act('seek',id+'.'+value);
-  if(!song||id!==song.trackId)return;
+  if(!song||id!==song.trackId||generation!==rev)return;
   if(ok){base=rows[i].at;stamp=performance.now();tick();updateMini();}
   else status.textContent=notice.textContent;
  }
  async function lookup(){
   const rev=++generation;
-  loading=true;retry=0;
+  lastQuery=song;loading=true;retry=0;status.textContent='';
   message('Szukam tekstu…');
   let result;
   try{result=await api('lyrics/'+song.trackId);}catch{result={status:'offline'};}
   if(rev!==generation)return;
   loading=false;
-  if(result.status==='offline'){message('Brak połączenia z LRCLIB');retry=Date.now()+30000;return;}
+  if(result.status==='offline'){message('Nie udało się pobrać tekstu');retry=Date.now()+30000;return;}
   if(result.status==='instrumental'){message('Utwór instrumentalny');return;}
   const parsed=timedVerses(result.synced);
   if(!parsed.length||!song.trackSeconds||song.progress==null){
    const text=result.plain||parsed.map(r=>r.line).join('\n');
-   message(text||'Brak tekstu w LRCLIB',!!text);return;
+   if(!text)retry=Date.now()+120000;
+   message(text||'Tekst niedostępny',!!text);return;
   }
   for(const frame of frames){frame.textContent='';frame.classList.remove('plain');}
   rows=parsed;current=-2;tick();
@@ -103,9 +118,8 @@ function mountLyrics(prefs){
   if(!check.checked||!s.open||!s.artist||!s.trackId){clear();return;}
   song=s;tile.hidden=false;
   stamp=performance.now();base=(s.progress||0)*(s.trackSeconds||0)/100;
-  const id=s.trackId+'|'+Boolean(s.trackSeconds&&s.progress!=null);
-  if(id!==token||(!loading&&retry&&Date.now()>=retry)){
-   token=id;status.textContent='';lookup();
+  if(lyricLookupChanged(lastQuery,s)||(!loading&&retry&&Date.now()>=retry)){
+   lookup();
   }
   full.querySelector('strong').textContent=s.title;
   full.querySelector('small').textContent=[s.artist,s.album].filter(Boolean).join(' · ');

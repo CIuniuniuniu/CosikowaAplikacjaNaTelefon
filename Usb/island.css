@@ -1,0 +1,111 @@
+/* Reuse the clock hit area and header height, leaving the dashboard undisturbed. */
+#talkIsland{
+ --edge-gap:62px;--end-gap:12px;--balance:0px;
+ display:flex;align-items:center;justify-content:center;position:absolute;top:3px;z-index:3;
+ left:calc(50% + var(--balance));transform:translateX(-50%);
+ width:max-content;max-width:calc(100% - 2 * var(--edge-gap) + 2 * var(--balance));
+ height:41px;border-radius:26px;padding:2px 6px;white-space:nowrap;pointer-events:auto;
+ background:#111017;border:1px solid #ffffff20;
+ background:linear-gradient(170deg,color-mix(in srgb,var(--orbit) 12%,#08070d),#09090e 85%);
+ border-color:color-mix(in srgb,var(--orbit) 28%,#17141d);
+ box-shadow:inset 0 1px #ffffff0b,0 3px 14px #0006;color:var(--orbit);
+ font-family:system-ui,sans-serif;transition:background .3s,border-color .3s
+}
+body[data-view=daily] #talkIsland{--end-gap:62px}
+body[data-view=daily] .hasMiniAudio #talkIsland{--edge-gap:123px}
+body[data-view=daily].clean-hud .hasMiniAudio #talkIsland{--edge-gap:72px}
+[data-strip-side=left] #talkIsland,[data-strip-side=right] #talkIsland{
+ max-width:calc(100% - var(--edge-gap) - var(--end-gap));transform:none
+}
+[data-strip-side=left] #talkIsland{left:var(--edge-gap)}
+[data-strip-side=right] #talkIsland{left:auto;right:var(--end-gap)}
+body[data-view=clock].hasClockVoice:has(#talkIsland.islandCall) .desk>header{min-height:44px}
+body[data-view=clock] #talkIsland{top:0}
+#talkIsland #clockStrip{
+ position:relative;inset:auto!important;transform:none!important;padding:0 10px;
+ border:0;background:none;box-shadow:none;max-width:100%!important;min-width:0;
+ height:100%;gap:.48em
+}
+#talkIsland #clockStrip::before{inset:-3px 0}
+#talkIsland.islandCall #clockStrip{flex:0 1 auto;padding:0 12px 0 8px;min-width:max-content}
+#talkIsland.islandCall #clockStrip:after{content:'';position:absolute;right:0;top:23%;bottom:23%;width:1px;background:#ffffff24}
+#talkIsland.islandCall #clockStrip .pulse{display:none}
+#talkIsland.islandCall #stripWeather{max-width:clamp(65px,14vw,164px);font-size:0}
+#talkIsland.islandCall #stripWeather:after{content:attr(data-short);font-size:clamp(12px,1.58vw,16px)}
+body[data-view=clock] #talkIsland #clockStrip{display:none}
+#talkIsland:not(.islandCall) #islandActions{display:none}
+#talkIsland button{
+ display:flex;align-items:center;justify-content:center;min-height:0;
+ box-sizing:border-box;height:36px;margin:0;box-shadow:none;border:0;
+ border-radius:20px;touch-action:manipulation;cursor:pointer;color:inherit
+}
+#talkIsland button:focus-visible{outline:2px solid currentColor}
+#talkIsland .islandToggle{padding:0 6px 0 11px;background:none;gap:8px;min-width:0;font:600 14px system-ui}
+#talkIsland .islandMark{width:21px;height:20px;flex:none;background:currentColor;
+ -webkit-mask:url(/icons/discord.svg) center/contain no-repeat;mask:url(/icons/discord.svg) center/contain no-repeat}
+#talkIsland .islandRoom{min-width:0;max-width:20vw;overflow:hidden;text-overflow:ellipsis;color:#f4eff7;letter-spacing:-.02em}
+#talkIsland .islandFaces{flex:none;display:flex;align-items:center;padding-left:6px;color:#e5dfed}
+#talkIsland .islandFaces:empty{display:none}
+#talkIsland .dcFace{--d:24px;--t:118,119,191;box-shadow:0 0 0 2px #15121c;margin-left:-6px}
+#talkIsland .dcFace:nth-child(2){--t:65,180,158}
+#talkIsland .dcFace:nth-child(3){--t:211,114,141}
+#talkIsland .islandFaces b{font-size:11px;margin-left:4px}
+#talkIsland .islandState{display:flex;align-items:center;justify-content:center;flex:none;color:#ff91a9}
+#talkIsland .islandState:empty{width:7px;height:7px;border-radius:100%;background:#57e4ab;box-shadow:0 0 8px #43ffae66}
+#talkIsland .islandState svg{width:17px;height:17px}
+#talkIsland .islandArrow{width:13px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s}
+#talkIsland.islandOpen .islandState{display:none}
+#talkIsland.islandOpen .islandArrow{transform:rotate(180deg)}
+#islandActions{
+ display:flex;align-items:center;gap:4px;overflow:hidden;flex:none;max-width:0;opacity:0;
+ transition:max-width .32s cubic-bezier(.22,.74,.18,1),opacity .22s
+}
+#talkIsland.islandOpen #islandActions{max-width:186px;opacity:1}
+#talkIsland #islandActions button{
+ flex:none;min-width:42px;width:clamp(42px,5.6vw,57px);padding:0;
+ background:#ffffff0b;border:1px solid #ffffff12;transition:background .15s,transform .15s
+}
+#islandActions svg{height:20px;width:20px}
+#talkIsland #islandActions button[aria-pressed=true]{background:#4b2031;border-color:#87374f;color:#ff93a8}
+#talkIsland #islandActions button[data-voice=leave]{color:#fff;background:#d33c59;border-color:#ff8096}
+#talkIsland #islandActions button:active{transform:scale(.92)}
+#talkIsland #islandActions button:disabled{opacity:.6}
+#talkIsland #islandActions button:focus-visible{outline-offset:-2px}
+@media(max-width:740px){
+ #talkIsland.islandOpen #stripWeather{display:none}
+}
+@media(max-width:690px){
+ #talkIsland.islandCall #stripWeather,#talkIsland.islandOpen .islandFaces{display:none}
+ body[data-view=daily]:not(.clean-hud) .hasMiniAudio #talkIsland{--balance:30px}
+ #talkIsland .islandToggle{gap:5px}
+}
+@media(max-width:560px){
+ #talkIsland.islandOpen .islandRoom,#talkIsland .islandFaces{display:none}
+ #talkIsland #clockStrip{font-size:min(16px,var(--strip-size))}
+ body[data-view=daily] #talkIsland.islandOpen #clockStrip{display:none}
+ #talkIsland .islandToggle{padding-inline:4px}
+}
+@media(max-width:440px){
+ #talkIsland.islandOpen #clockStrip{display:none}
+ #talkIsland .islandRoom{display:none}
+ #talkIsland #islandActions button{width:37px;min-width:37px}
+ #talkIsland #islandActions{gap:2px}
+ #talkIsland.islandCall .islandMark{width:18px}
+ #talkIsland.islandCall.islandOpen .islandArrow{display:none}
+}
+@media(max-width:349px){
+ body[data-view=daily]:not(.clean-hud) .hasMiniAudio #talkIsland.islandOpen{
+  padding-inline:3px
+ }
+ body[data-view=daily]:not(.clean-hud) .hasMiniAudio #talkIsland #islandActions button{
+  width:32px;min-width:32px
+ }
+}
+@media(max-height:380px) and (orientation:landscape){
+ #talkIsland{top:1px;height:39px}
+ #talkIsland button{height:34px}
+}
+@media(prefers-reduced-motion:reduce){
+ #talkIsland,#talkIsland *,#islandActions{transition:none!important}
+}
+[data-ui-motion=quiet] #talkIsland *{transition:none!important}
