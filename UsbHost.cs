@@ -143,7 +143,7 @@ public partial class Main
             var song=await Dispatcher.InvokeAsync(()=>session==null||id!=trackId||string.IsNullOrWhiteSpace(Artist.Text)
                 ? null : new Lyrics.Song(id,Track.Text,Artist.Text,currentAlbum,
                     Timeline.Visibility==Visibility.Visible?(int)Math.Round(trackSeconds):0));
-            if(song==null)return Results.Json(new Lyrics.Result("missing"));
+            if(song==null)return Results.Json(new Lyrics.Result("changed"));
             return Results.Json(await Lyrics.Read(song));
         });
         app.MapGet("/api/mail",async ()=>{

@@ -26,7 +26,7 @@ object Row(string title="Zolty dzien",string artist="Swit",double? length=120,
 string List(params object?[] items) => JsonSerializer.Serialize(items);
 void Check(bool ok,string label){if(!ok)throw new Exception(label);}
 async Task<Lyrics.Result> Lookup(Lyrics.Song input,params object[] responses){
-    using var handler=new Mock(input.Duration,responses);
+    using var handler=new Mock(responses);
     using var client=new HttpClient(handler){BaseAddress=new Uri("https://test.invalid/api/")};
     var result=await Lyrics.Fetch(input,client);
     Check(handler.Count==responses.Length,"unexpected request count");
@@ -43,6 +43,14 @@ Check(wrong.Status=="missing","refuse wrong recordings");
 var unknown=song with { Duration=0 };
 Check((await Lookup(unknown,List(Row(),Row(title:song.Title,artist:song.Artist,album:"Other")))).Status=="missing","unknown timing");
 Check((await Lookup(unknown,List(Row(title:song.Title,artist:song.Artist)))).Status=="ok","exact unknown timing");
+foreach(var sep in new[]{" • "," · "," / "," & ","; ",", "}){
+    var pair=song with {Artist="Świt"+sep+"Zmierzch"};
+    Check((await Lookup(pair,List(Row()))).Synced!=null,"separated artists");
+    var early=pair with {Duration=0};
+    Check((await Lookup(early,List(Row(title:song.Title)))).Synced!=null,"no timeline, matching album");
+    Check((await Lookup(early with {Album=""},List(Row(title:song.Title)))).Status=="missing","ambiguous guest");
+    Check((await Lookup(early,List(Row(title:song.Title,artist:"Świt, Obcy")))).Status=="missing","other guest");
+}
 var guest=song with { Title=song.Title+" (feat. Zmierzch)" };
 Check((await Lookup(guest,"[]",JsonSerializer.Serialize(Row(plain:null,sync:null)),List(Row()))).Synced!=null,"empty exact result");
 Check((await Lookup(guest,"[]",JsonSerializer.Serialize(Row(sync:null)),List(Row()))).Synced!=null,"plain fallback upgraded to timed");
@@ -56,7 +64,7 @@ Console.WriteLine("PASS lyrics matching, timing, credit normalization, alternate
 using var backupHandler=new Backup();
 using var backupClient=new HttpClient(backupHandler){BaseAddress=new Uri("https://backup.invalid/")};
 async Task<Lyrics.Result> Resolve(params object[] responses){
-    using var primary=new HttpClient(new Mock(song.Duration,responses)){BaseAddress=new Uri("https://test.invalid/api/")};
+    using var primary=new HttpClient(new Mock(responses)){BaseAddress=new Uri("https://test.invalid/api/")};
     return await Lyrics.Resolve(song,primary,backupClient);
 }
 Check((await Resolve(List(Row()))).Synced!=null&&backupHandler.Count==0,"avoid unnecessary fallback");
@@ -81,11 +89,11 @@ sealed class Backup:HttpMessageHandler{
         });
     }
 }
-sealed class Mock(int seconds,object[] responses):HttpMessageHandler{
+sealed class Mock(object[] responses):HttpMessageHandler{
     public int Count;
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken cancel){
         string path=Uri.UnescapeDataString(req.RequestUri!.PathAndQuery);
-        var artist=seconds>0?"Świt":"Świt, Zmierzch";
+        var artist="Świt";
         if(Count==0 && !path.StartsWith("/api/search?artist_name="+artist+"&track_name="))throw new Exception(path);
         if(Count==1 && !path.StartsWith("/api/get?"))throw new Exception(path);
         if(Count==2 && !path.EndsWith("track_name=Żółty dzień"))throw new Exception(path);

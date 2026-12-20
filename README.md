@@ -64,9 +64,9 @@ Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo 
 
 [Messenger na Androidzie, prywatność i wyciszenie banerów w Brave](docs/Messenger.md)
 
-## Panel USB 1.9.1 na Androidzie
+## Panel USB 1.9.2 na Androidzie
 
-Podłącz telefon przez USB i uruchom [instalator Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/raw/refs/heads/pobierz-windows/Pulpit4-USB.exe). W ustawieniach panelu zobaczysz **USB 1.9.1**. Ta aktualizacja działa po stronie komputera. Jeśli masz już APK z wersji 1.9, program użyje go bez ponownej instalacji.
+Podłącz telefon przez USB i uruchom [instalator Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/raw/refs/heads/pobierz-windows/Pulpit4-USB.exe). W ustawieniach panelu zobaczysz **USB 1.9.2**. Ta aktualizacja działa po stronie komputera. Jeśli masz już APK z wersji 1.9, program użyje go bez ponownej instalacji.
 
 ### Dynamiczna wyspa Discorda
 
@@ -102,7 +102,7 @@ Aby wyświetlać animację na pulpicie, włącz kafelek **Messenger** w widoku *
 
 W ustawieniach wybierz **Personalizacja → Na co dzień → Widoczne kafelki → Tekst utworu**. Kafelek jest domyślnie włączony. Gdy Spotify zmienia utwór w widoku **Na co dzień**, komputer automatycznie szuka tekstu w LRCLIB. Wysyła tytuł, wykonawcę i zależnie od zapytania album oraz długość nagrania. Uwzględnia różne zapisy artystów gościnnych i sprawdza czas utworu, aby odróżnić wersje nagrania.
 
-Jeśli LRCLIB jest niedostępny lub nie ma dopasowania, komputer pyta też api.lyrics.ovh o wykonawcę i tytuł. To źródło zwraca zwykły tekst bez synchronizacji. Przy błędzie połączenia panel ponawia próbę po 30 sekundach, a przy braku tekstu po dwóch minutach, o ile utwór nadal jest wybrany. Wyłącz kafelek, aby zatrzymać wyszukiwanie.
+Jeśli LRCLIB jest niedostępny lub nie ma dopasowania, komputer pyta też api.lyrics.ovh o wykonawcę i tytuł. To źródło zwraca zwykły tekst bez synchronizacji. Po pierwszym niepowodzeniu panel ponawia próbę po 30 sekundach. Jeśli nadal brakuje tekstu, sprawdza ponownie co dwie minuty, o ile utwór nadal jest wybrany. Gdy Windows jeszcze nie podaje czasu nagrania, panel sprawdza tytuł, wykonawców i dostępne dane albumu. Po uzyskaniu czasu ponawia dopasowanie. Wyłącz kafelek, aby zatrzymać wyszukiwanie.
 
 Dotknij kafelka, aby rozwinąć tekst. Dotknięcie wersu przewija odtwarzanie, jeśli LRCLIB udostępnia czas wersu i Spotify pozwala na przewijanie. Teksty bez czasów można przewijać ręcznie. Dostępność i synchronizacja zależą od nagrania.
 

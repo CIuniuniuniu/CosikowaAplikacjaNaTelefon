@@ -20,12 +20,12 @@ internal static class Lyrics
     static readonly HttpClient Client=new(new HttpClientHandler{AllowAutoRedirect=false}){
         BaseAddress=new Uri("https://lrclib.net/api/"), Timeout=TimeSpan.FromSeconds(4),
         MaxResponseContentBufferSize=1024*1024,
-        DefaultRequestHeaders={{"User-Agent","Pulpit4/1.9.1 (https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon)"}}
+        DefaultRequestHeaders={{"User-Agent","Pulpit4/1.9.2 (https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon)"}}
     };
     static readonly HttpClient Backup=new(new HttpClientHandler{AllowAutoRedirect=false}){
         BaseAddress=new Uri("https://api.lyrics.ovh/"), Timeout=TimeSpan.FromSeconds(10.5),
         MaxResponseContentBufferSize=256*1024,
-        DefaultRequestHeaders={{"User-Agent","Pulpit4/1.9.1 (Windows 11)"}}
+        DefaultRequestHeaders={{"User-Agent","Pulpit4/1.9.2 (Windows 11)"}}
     };
     static readonly object Gate=new();
     static Song? current;
@@ -41,7 +41,7 @@ internal static class Lyrics
     }
 
     const RegexOptions IgnoreCase=RegexOptions.IgnoreCase|RegexOptions.CultureInvariant;
-    static readonly Regex Separator=new(@"[,;]|\s+(?:&|x|feat\.?|featuring|ft\.?)\s+",IgnoreCase);
+    static readonly Regex Separator=new(@"[,;•·]|\s+(?:/|&|x|feat\.?|featuring|ft\.?)\s+",IgnoreCase);
     static readonly Regex Credit=new(@"[\[(](?:feat\.?|featuring|ft\.?)\s+[^\])]+[\])]|\s+(?:feat\.?|featuring|ft\.?)\s+.+$",IgnoreCase);
     static readonly Regex Version=new(@"\b(?:remix|mix|live|acoustic|instrumental|remaster(?:ed)?|edit|version|slowed|sped up|cover|karaoke)\b",IgnoreCase);
     static readonly Regex Timestamp=new(@"\[\d+:\d\d(?:[.:]\d{1,3})?\]");
@@ -73,8 +73,14 @@ internal static class Lyrics
         bool sameAlbum=album.Length>0&&album==Key(Field(item,"albumName"));
         double diff=0;
         if(song.Duration<=0){
-            // With no timing information, require the original, unshortened metadata.
-            if(!sameTitle||!sameArtist||(album.Length>0&&!sameAlbum))return 0;
+            // Spotify may report only the credits before its timeline is ready.
+            // Keep the full title and require album evidence for an omitted guest.
+            if(!sameTitle||(album.Length>0&&!sameAlbum))return 0;
+            if(!sameArtist){
+                if(!ArtistsMatch(song.Artist,artist))return 0;
+                if(!sameAlbum&&!Separator.Split(song.Artist).Select(Key)
+                    .SequenceEqual(Separator.Split(artist).Select(Key)))return 0;
+            }
         }else{
             if(!item.TryGetProperty("duration",out var duration)||duration.ValueKind!=JsonValueKind.Number||
                !duration.TryGetDouble(out var seconds)||!double.IsFinite(seconds)||seconds<=0)return 0;
@@ -102,7 +108,7 @@ internal static class Lyrics
     static IEnumerable<string> Queries(Song song){
         static string Query(string artist,string title)=>
             "artist_name="+Uri.EscapeDataString(artist)+"&track_name="+Uri.EscapeDataString(title);
-        var lead=song.Duration>0?Lead(song.Artist):song.Artist;
+        var lead=Lead(song.Artist);
         if(lead.Length==0)lead=song.Artist;
         yield return "search?"+Query(lead,song.Title);
         if(song.Duration>0&&song.Album.Length>0)

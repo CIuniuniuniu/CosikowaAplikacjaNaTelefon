@@ -38,7 +38,7 @@ function mountLyrics(prefs){
  row.className='pref';check.type='checkbox';check.id='showLyrics';check.checked=design.showLyrics!==false;
  row.append(check,document.createTextNode('Tekst utworu'));prefs.append(row,make('small','Po zmianie utworu komputer automatycznie szuka tekstu w LRCLIB. Gdy brakuje tekstu, sprawdza też wykonawcę i tytuł w lyrics.ovh.'));
  window.lyricsEnabled=check.checked;
- let song=null,lastQuery=null,rows=[],current=-2,stamp=0,base=0,retry=0,generation=0,loading=false;
+ let song=null,lastQuery=null,rows=[],current=-2,stamp=0,base=0,retry=0,misses=0,generation=0,loading=false;
  check.onchange=()=>{
   window.lyricsEnabled=design.showLyrics=check.checked;saveDesign();
   if(!check.checked)clear();else updateMini();
@@ -97,18 +97,24 @@ function mountLyrics(prefs){
  }
  async function lookup(){
   const rev=++generation;
+  if(lyricLookupChanged(lastQuery,song))misses=0;
   lastQuery=song;loading=true;retry=0;status.textContent='';
   message('Szukam tekstu…');
   let result;
   try{result=await api('lyrics/'+song.trackId);}catch{result={status:'offline'};}
   if(rev!==generation)return;
   loading=false;
+  if(result.status==='changed'){lastQuery=null;return;}
   if(result.status==='offline'){message('Nie udało się pobrać tekstu');retry=Date.now()+30000;return;}
   if(result.status==='instrumental'){message('Utwór instrumentalny');return;}
   const parsed=timedVerses(result.synced);
   if(!parsed.length||!song.trackSeconds||song.progress==null){
    const text=result.plain||parsed.map(r=>r.line).join('\n');
-   if(!text)retry=Date.now()+120000;
+   if(!text){
+    retry=Date.now()+(++misses===1?30000:120000);
+    const length=song.trackSeconds?Math.round(song.trackSeconds)+' s':'brak czasu nagrania';
+    status.textContent='Spotify · '+length+' · ponowię próbę';
+   }
    message(text||'Tekst niedostępny',!!text);return;
   }
   for(const frame of frames){frame.textContent='';frame.classList.remove('plain');}
