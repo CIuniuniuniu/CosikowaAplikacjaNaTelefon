@@ -589,6 +589,7 @@ function musicGestures(surface, send) {
 function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
     var names={music:'Muzyka',voice:'Discord',stats:'Komputer na żywo',apps:'Aplikacje',quota:'Limity Codex'};
     if(tiles.messenger)names.messenger='Messenger';
+    if(tiles.network)names.network='Monitor sieci';
     if(tiles.lyrics){
         names.lyrics='Tekst utworu';
         var glyphs={
@@ -622,6 +623,10 @@ function dailyBoard(root, tiles, defaults, openButton, beforeOpen){
         saved.forEach(function(lane){
             if(lane.indexOf('apps')>=0)lane.unshift('lyrics');
         });
+    }
+    if(tiles.network && Array.isArray(saved) && saved.length===4 && saved.every(Array.isArray) &&
+       !saved.some(function(lane){return lane.indexOf('network')>=0;})){
+        saved[3].push('network');
     }
     if(!valid(saved))saved=copy(defaults);
     var board=document.createElement('daily-board');

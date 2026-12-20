@@ -64,9 +64,27 @@ Na okładce, opisie lub tle odtwarzacza oraz paska muzyki przesuń palec w lewo 
 
 [Messenger na Androidzie, prywatność i wyciszenie banerów w Brave](docs/Messenger.md)
 
-## Panel USB 1.8 na Androidzie
+## Panel USB 1.9 na Androidzie
 
-Uruchom nowy instalator na PC. W ustawieniach telefonu obok nagłówka panelu zobaczysz **USB 1.8**. Aplikacja Android pozostaje w wersji 1.7. Jeśli jest już zainstalowana, zmiany pobierze z komputera po USB. Nie musisz ponownie instalować APK ani parować Discorda.
+Uruchom [instalator Windows x64](https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon/raw/refs/heads/pobierz-windows/Pulpit4-USB.exe) z podłączonym telefonem. Jeśli masz wcześniejszą wersję, program zaktualizuje APK przez USB. Po aktualizacji sprawdza numer wersji przed kolejnym uruchomieniem. W ustawieniach zobaczysz **USB 1.9**.
+
+### Szybkie sterowanie na co dzień
+
+- **Mikser** otwiera się po dotknięciu głośnika obok ustawień w widoku „Na co dzień”. W ustawieniach włącz **Mikser dźwięku** oraz **Mikser obok ustawień**. U góry wybierasz wyjście Windows. Poniżej możesz zmienić głośność PC i aplikacji na tym wyjściu albo je wyciszyć. Osobne wyjście do rozmów i urządzenia wybrane bezpośrednio w aplikacjach pozostają bez zmian.
+- **Monitor sieci** włączysz w **Personalizacja → Na co dzień → Widoczne kafelki**. Domyślnie jest ukryty. Pasek pokazuje pobieranie i wysyłanie w Mb/s na aktywnej karcie sieciowej PC, w tym ruch lokalny. Opcjonalny pomiar opóźnienia wysyła ping do 1.1.1.1 co 5 sekund podczas wyświetlania kafelka. Kreska oznacza brak pomiaru.
+- **Prognoza dla Niska** otwiera się po dotknięciu górnego paska z pogodą lub pogody na ekranie zegara. Wybierz 24 godziny albo 7 dni. Przesuń karty palcem, żeby zobaczyć kolejne godziny. PC pobiera dane z Open-Meteo i przechowuje je w pamięci. Przy utracie połączenia oznacza zapisaną prognozę i wyświetla ją maksymalnie przez trzy godziny od pobrania.
+
+### Garaż
+
+Otwórz **Ustawienia → Personalizacja → Garaż**. Przesuń palcem po podglądzie, aby zmienić auto, albo użyj strzałek. Podgląd można zatrzymać lub powiększyć. Telefon automatycznie zapisuje wybór.
+
+- **Auto** obejmuje srebrną Toyotę Avensis T25, BMW E90, Lexusa IS 500, Fiata Pandę I, Mazdę MX-5 NA, Porsche 911 Turbo i Golfa II GTI. Zmienisz podświetlenie, włączysz rotację co 20 sekund i wybierzesz lakier dla aut poza Toyotą.
+- **Trasa** pozwala wybrać neonowe miasto, pustynię, Alpy, wybrzeże, Tokio, orbitę lub las. Kolory scenerii podążają za okładką lub ręcznie wybranym kolorem panelu.
+- **Ruch** daje wybór stylu jazdy, tempa i efektów. W zakładce **Trasa** można ograniczyć płynność do 15 klatek na sekundę.
+
+Aby wyświetlać animację na pulpicie, włącz kafelek **Messenger** w widoku **Na co dzień**. Jeśli zamiast auta masz zwierzaka, w garażu wybierz **Pokaż w pustym Messengerze**. Po 30 sekundach pustej skrzynki pojawi się animacja bez dźwięku. Nowa wiadomość przywróci listę podglądów. Animacja działa lokalnie i nie otrzymuje treści wiadomości.
+
+## Zmiany w panelu USB 1.8
 
 - **Personalizacja → Zegar → W zegarze**. Podczas rozmowy u góry pojawiają się mikrofon, słuchawki i rozłączanie. Możesz zostawić same przyciski, pokazać awatary albo dodać nazwę kanału. Zachowujemy dotychczasowe ustawienie widoczności paska.
 - **Personalizacja → Na co dzień → Pasek muzyki**. Włącz wizualizator Spotify, wybierz czułość, styl i położenie. W wąskiej kolumnie z przyciskami paski przechodzą pod tytuł. Wykres przedstawia zmiany poziomu dźwięku aplikacji Spotify na Windows. Nie korzysta z mikrofonu, przeglądarki ani dźwięku innych aplikacji.

@@ -1,0 +1,81 @@
+.forecastTrigger,#clockStrip.forecastTrigger{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#clockStrip.forecastTrigger::before{content:'';position:absolute;inset:-5px 0 -7px}
+.forecastTrigger:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:12px}
+#forecast{
+ --fc-gap:clamp(5px,1vw,12px);--fc-accent:var(--orbit,#c6acff);
+ display:none;box-sizing:border-box;width:min(96vw,1040px);max-width:96vw;
+ max-height:96vh;max-height:96dvh;padding:clamp(10px,2.4vw,25px);border:1px solid #ffffff20;
+ background-color:var(--fc-accent);background-image:linear-gradient(125deg,#0d0915cb,#0c0b14f9 50%,#0c0b14ec);
+ box-shadow:0 24px 80px #000b;border-radius:22px;color:#faf7ff;overflow:auto
+}
+#forecast[open]{display:flex;flex-direction:column;gap:clamp(8px,2.7vh,24px)}
+#forecast::backdrop{background:#04030ae0}
+#forecast svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+#forecast button{box-sizing:border-box;min-height:44px;min-width:44px;display:grid;place-items:center;padding:0 12px;border:0;background:#ffffff0b;border-radius:14px;color:#e3def1;font-size:15px}
+#forecast button:disabled{opacity:.33}
+#forecast .fcTop,#forecast .fcFoot,#forecast .fcTabs,#forecast .fcPager,#forecast .fcNow,#forecast .fcChance{display:flex;align-items:center;gap:var(--fc-gap)}
+#forecast .fcTop,#forecast .fcFoot{justify-content:space-between;flex:none}
+#forecast .fcNow{min-width:0;flex:1}
+#forecast .fcNow svg{width:clamp(37px,7vw,72px);height:auto}
+#forecast .fcNow strong{font:700 clamp(18px,2.9vw,30px)/1.2 'Space Grotesk',sans-serif}
+#forecast .fcNow small{font-size:clamp(12px,1.7vw,16px);color:#dad6ec;display:block}
+#forecast .fcNow b{font-size:clamp(24px,4.4vw,48px);font-weight:550;margin-left:1vw;letter-spacing:-.04em}
+#forecast .fcTabs{background:#07071091;padding:4px;gap:3px;border-radius:17px}
+#forecast .fcTabs button{background:none;color:#b9b6cb;padding-inline:clamp(10px,2.2vw,26px);font-weight:600;white-space:nowrap}
+#forecast .fcTabs button[aria-pressed=true]{background:var(--fc-accent);color:#0d0a13;box-shadow:0 4px 12px #0003}
+#forecast .fcClose{margin-left:1vw;padding:0}
+#forecast .fcList{
+ --columns:7;display:flex;position:relative;gap:var(--fc-gap);flex:none;
+ overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x mandatory;scrollbar-width:none
+}
+#forecast .fcList::-webkit-scrollbar{display:none}
+#forecast .fcCard{
+ display:flex;flex-direction:column;gap:clamp(3px,1vh,10px);align-items:center;justify-content:center;scroll-snap-align:start;
+ flex:none;box-sizing:border-box;width:calc((100% + var(--fc-gap)) / var(--columns) - var(--fc-gap));padding:clamp(9px,2.7vh,23px) 2px;
+ border:1px solid #ffffff12;background:linear-gradient(150deg,#ffffff0d,#ffffff05);border-radius:16px;
+ font-size:clamp(14px,1.85vw,21px);font-variant-numeric:tabular-nums
+}
+#forecast .fcCard:first-child{background-color:var(--fc-accent);background-image:linear-gradient(160deg,#14101cbe,#100d19f4);border-color:#ffffff30}
+#forecast .fcCard strong{text-transform:capitalize;white-space:nowrap}
+#forecast .fcCard:first-child strong{color:var(--fc-accent)}
+#forecast .fcCard small{font-size:.77em;color:#c0bbce}
+#forecast .fcIcon svg{display:block;width:clamp(33px,min(7.5vw,13vh),70px);height:auto}
+#forecast .fcCard b{font-size:1.32em;white-space:nowrap;letter-spacing:-.04em}
+#forecast .fcCard b span{font-size:.68em;color:#c6bed7;font-weight:500}
+#forecast .fcChance{font-size:.83em;gap:3px;color:#91dafe}
+#forecast .fcChance svg{width:1em;height:1em}
+#forecast .fcFoot{font-size:clamp(12px,1.75vw,16px);color:#b6b0c9;min-height:44px}
+#forecast .fcPager{gap:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#forecast .fcPager span{min-width:6em;text-align:center}
+#forecast .fcPager button{padding:0}
+#forecast .fcPager button svg{width:19px}
+#forecast .fcMessage{margin:auto;padding:6vh 0;text-align:center;color:#ddd9ee}
+#forecast .fcMessage button{margin:12px auto 0}
+@media(max-width:665px){
+ #forecast .fcList{--columns:5}
+ #forecast .fcTabs button{font-size:14px}
+}
+@media(max-width:530px){
+ #forecast .fcList{--columns:4}
+ #forecast .fcTop{flex-wrap:wrap}
+ #forecast .fcTabs{order:3;flex:0 0 100%}
+ #forecast .fcTabs button{flex:1}
+ #forecast .fcFoot{flex-wrap:wrap}
+ #forecast .fcPager{margin-left:auto}
+}
+@media(max-width:405px){#forecast .fcList{--columns:3}}
+@media(max-height:360px) and (orientation:landscape){
+ #forecast{padding-block:8px;gap:6px}
+ #forecast .fcCard{padding-block:6px;gap:2px}
+ #forecast .fcNow svg{width:38px}
+}
+/* A tappable strip and a mixer control must never share touch targets. */
+[data-strip-side=left] body[data-view=daily] header.hasMiniAudio #clockStrip.forecastTrigger{left:123px}
+[data-strip-side=left] body[data-view=daily].clean-hud header.hasMiniAudio #clockStrip.forecastTrigger{left:70px}
+[data-strip-side=center] body[data-view=daily] header.hasMiniAudio #clockStrip.forecastTrigger{max-width:calc(100% - 246px)}
+@media(max-width:540px){
+ [data-strip-side=center] body[data-view=daily] header.hasMiniAudio #clockStrip.forecastTrigger{
+  left:calc(50% + 28px);max-width:calc(100% - 190px)
+ }
+ body[data-view=daily] header.hasMiniAudio #clockStrip.forecastTrigger{font-size:min(16px,var(--strip-size))}
+}

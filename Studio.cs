@@ -80,7 +80,7 @@ internal static class Studio
         }catch(Exception){return null;}
     }
 
-    record Channel(string Id,string Name,string Device,int Volume,bool Muted,float Peak);
+    record Channel(string Id,string Name,string Device,int Volume,bool Muted,float Peak,string EndpointId);
     internal record Change(string Id,int Volume,bool Muted);
     static string Id(string key)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
     static List<Channel> Mixer(Change? change=null){
@@ -89,10 +89,10 @@ internal static class Studio
         catch(System.Runtime.InteropServices.COMException){ /* No Windows Audio service. */ }
         return list;
     }
-    static void Collect(List<Channel> list,Change? change){
+    static void Collect(List<Channel> list,Change? change,bool playbackOnly=false){
         using var devices=new MMDeviceEnumerator();
         using var self=Process.GetCurrentProcess();
-        foreach(var device in devices.EnumerateAudioEndPoints(DataFlow.All,DeviceState.Active))
+        foreach(var device in devices.EnumerateAudioEndPoints(playbackOnly?DataFlow.Render:DataFlow.All,DeviceState.Active))
         using(device)try{
             var output=device.AudioEndpointVolume;
             string id=Id(device.ID),name=device.FriendlyName;
@@ -101,7 +101,7 @@ internal static class Studio
                 output.Mute=change.Muted;
             }
             bool capture=device.DataFlow==DataFlow.Capture;
-            list.Add(new(id,capture?"Wejście":"Wyjście",name,(int)Math.Round(output.MasterVolumeLevelScalar*100),output.Mute,device.AudioMeterInformation.MasterPeakValue));
+            list.Add(new(id,capture?"Wejście":"Wyjście",name,(int)Math.Round(output.MasterVolumeLevelScalar*100),output.Mute,device.AudioMeterInformation.MasterPeakValue,id));
             if(capture)continue;
             var sessions=device.AudioSessionManager.Sessions;
             for(int i=0;i<sessions.Count;i++){
@@ -120,7 +120,7 @@ internal static class Studio
                         volume.Volume=change.Volume/100f;
                         volume.Mute=change.Muted;
                     }
-                    list.Add(new(key,label,name,(int)Math.Round(volume.Volume*100),volume.Mute,session.AudioMeterInformation.MasterPeakValue));
+                    list.Add(new(key,label,name,(int)Math.Round(volume.Volume*100),volume.Mute,session.AudioMeterInformation.MasterPeakValue,id));
                 }catch(Exception){ /* A process may exit while being enumerated. */ }
             }
         }catch(Exception){ /* Endpoint disconnected. */ }
@@ -172,6 +172,28 @@ internal static class Studio
         app.MapPost("/api/mixer",(Change change)=>{
             if(change.Volume is <0 or >100 || change.Id?.Length!=64)return Results.BadRequest();
             return Mixer(change).Any(c=>c.Id==change.Id)?Results.NoContent():Results.NotFound();
+        });
+        app.MapGet("/api/mixer/quick",()=>{
+            try{
+                using var devices=new MMDeviceEnumerator();
+                var current=PlaybackDevices.Default(devices,Role.Multimedia);
+                var channels=new List<Channel>();
+                Collect(channels,null,playbackOnly:true);
+                return Results.Json(new {selected=current==null?null:Id(current),channels});
+            }catch(System.Runtime.InteropServices.COMException){
+                return Results.Text("Usługa dźwięku Windows jest niedostępna.",statusCode:503);
+            }
+        });
+        app.MapPost("/api/mixer/output",(string? value)=>{
+            if(value?.Length!=64||!value.All(Uri.IsHexDigit))return Results.BadRequest();
+            try{
+                PlaybackDevices.Select(value,Id);
+                return Results.NoContent();
+            }catch(InvalidOperationException){
+                return Results.Text("Wyjście nie jest już dostępne.",statusCode:409);
+            }catch(Exception e) when(e is System.Runtime.InteropServices.COMException or InvalidCastException or UnauthorizedAccessException){
+                return Results.Text("Windows nie pozwolił zmienić wyjścia audio.",statusCode:409);
+            }
         });
         app.MapGet("/api/models",async (CancellationToken ct)=>Results.Json(await Models(ct)));
         app.MapPost("/api/ask",Answer);

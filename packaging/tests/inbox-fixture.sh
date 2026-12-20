@@ -10,11 +10,12 @@ cat > "$out/AndroidManifest.xml" <<'XML'
  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
  <application android:theme="@android:style/Theme.Material.NoActionBar">
   <activity android:name="pl.pulpit4.panel.InboxFixture" android:exported="true"/>
+  <activity android:name="pl.pulpit4.panel.GarageFixture" android:exported="true"/>
  </application>
 </manifest>
 XML
-javac -source 8 -target 8 -classpath "$jar" -d "$out/classes" Android/Inbox.java Android/MessengerListener.java packaging/tests/InboxFixture.java
-"$bt/aapt2" link -I "$jar" --manifest "$out/AndroidManifest.xml" -o "$out/test.apk"
+javac -source 8 -target 8 -classpath "$jar" -d "$out/classes" Android/Inbox.java Android/MessengerListener.java packaging/tests/InboxFixture.java packaging/tests/GarageFixture.java
+"$bt/aapt2" link -A Android/assets -I "$jar" --manifest "$out/AndroidManifest.xml" -o "$out/test.apk"
 cd "$out"
 "$bt/d8" --min-api 30 --lib "$jar" --output dex classes/pl/pulpit4/panel/*.class
 zip -qj test.apk dex/classes.dex
@@ -31,3 +32,13 @@ if ! grep -q 'Gramy dzisiaj' tree.xml || ! grep -q 'Ola' tree.xml; then
   exit 1
 fi
 echo 'PASS: disabled by default, filtered package, sender icon, grouped messages and duplicate suppression'
+adb shell am start -W -n pl.pulpit4.testinbox/pl.pulpit4.panel.GarageFixture
+for attempt in {1..9}; do
+  if adb shell uiautomator dump /sdcard/drive.xml >/dev/null && adb shell cat /sdcard/drive.xml |grep -q GARAGE_PASS; then
+    echo 'PASS: offline garage loaded and drew seven cars and routes in Android WebView'
+    exit 0
+  fi
+  sleep 1
+done
+adb logcat -d -s chromium:I AndroidRuntime:E |tail -40
+exit 1

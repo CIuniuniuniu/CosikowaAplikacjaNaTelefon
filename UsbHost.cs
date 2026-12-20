@@ -40,7 +40,8 @@ public partial class Main
             if(ctx.Request.Host.Host != address.ToString() || ctx.Request.Host.Port != port ||
                (ipad != null && !ipad.IsLocal(ctx.Connection.RemoteIpAddress))){ctx.Response.StatusCode=403;return;}
             ctx.Response.Headers.CacheControl="no-store";
-            ctx.Response.Headers["X-Frame-Options"]="DENY";
+            // The garage preview alone can be embedded by the local settings page.
+            ctx.Response.Headers["X-Frame-Options"]=ctx.Request.Path=="/garage/avensis.html"?"SAMEORIGIN":"DENY";
             ctx.Response.Headers["Referrer-Policy"]="no-referrer";
             if (ctx.Request.Path.StartsWithSegments("/api"))
             {
@@ -55,6 +56,12 @@ public partial class Main
         });
         var root=AppContext.BaseDirectory;
         Studio.Map(app);
+        NetworkTile.Map(app);
+        WeatherForecast.Map(app);
+        foreach(var asset in new[]{"avensis.html","avensis.png","cars.js","scenery.js","road.js"}){
+            var mime=asset.EndsWith(".html")?"text/html; charset=utf-8":asset.EndsWith(".png")?"image/png":"text/javascript";
+            app.MapGet("/garage/"+asset,()=>Results.File(Path.Combine(root,"Usb","garage",asset),mime));
+        }
         var spotifyMeter = new SpotifyMeter();
         app.MapGet("/api/spotify-levels", () => Results.Json(spotifyMeter.Read(app.Lifetime.ApplicationStopping)));
         IResult Page(string name) => Results.File(Path.Combine(root,"Usb",name),"text/html; charset=utf-8");
@@ -67,7 +74,8 @@ public partial class Main
             });
             app.MapGet("/panel", () => Page("index.html"));
         }
-        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css","studio.js","studio.css","lyrics.js","lyrics.css","board.css","clockvoice.css","preferences.css","preferences.js","automations.js"}){
+        foreach(var file in new[]{"panel.js","personal.js","panel.css","player.js","player.css","studio.js","studio.css","lyrics.js","lyrics.css","board.css","clockvoice.css","preferences.css","preferences.js","automations.js",
+            "garage.js","garage.css","network.js","network.css","forecast.js","forecast.css","miniAudio.js","miniAudio.css"}){
             app.MapGet("/"+file,()=>Results.File(Path.Combine(root,"Usb",file),file.EndsWith("js")?"text/javascript":"text/css"));
         }
         foreach(var font in new[]{"spacegrotesk","bodonimoda","barlowcondensed"})

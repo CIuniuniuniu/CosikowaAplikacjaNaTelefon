@@ -19,17 +19,18 @@ function setting(parent,title,key,choices,fallback,apply){
  label.append(select);parent.append(label);update();
 }
 const musicOptions=$('#musicOptions'),dailyOptions=$('#dailyOptions'),clockOptions=$('#clockOptions');
+const garageOptions=make('div');garageOptions.id='garageOptions';clockOptions.after(garageOptions);
 const autoOptions=make('div');autoOptions.id='autoOptions';clockOptions.after(autoOptions);
 const themeOptions=make('div');themeOptions.id='themeOptions';clockOptions.after(themeOptions);
 function tab(id){
  $('#personal').scrollTop=0;
  if($('#optionsBody'))$('#optionsBody').scrollTop=0;
  if(id==='daily'&&$('#daily .mini').previewBars)$('#daily .mini').previewBars();
- for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,theme:themeOptions,auto:autoOptions})){
+ for(const [key,box] of Object.entries({music:musicOptions,daily:dailyOptions,clock:clockOptions,theme:themeOptions,auto:autoOptions,garage:garageOptions})){
   box.hidden=key!==id;$('#tabs [data-page="'+key+'"]').setAttribute('aria-pressed',String(key===id));
  }
 }
-for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['theme','Wygląd'],['auto','Automatyzacje']]){
+for(const [id,title] of [['music','Muzyka'],['daily','Na co dzień'],['clock','Zegar'],['theme','Wygląd'],['auto','Automatyzacje'],['garage','Garaż']]){
  const b=make('button',title);b.dataset.page=id;b.onclick=()=>tab(id);$('#tabs').append(b);
 }
 $('#personalOpen').onclick=()=>{$('#settingsDlg').close();tab(mode==='discord'?'daily':mode);$('#personal').showModal();$('#personal').scrollTop=0;loadApps();};
@@ -301,10 +302,11 @@ if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
   pet.id='pickPet';pet.onclick=()=>{location.href='pulpit4://companion';};
   const pets=dailyGroup('Messenger · pusta skrzynka');
   if(navigator.userAgent.includes('Drive/1')){
-   setting(pets,'Po 30 sekundach ciszy','idleScene',[['car','Avensis T25'],['pet','Zwierzak']],'car',v=>{
+   setting(pets,'Po 30 sekundach ciszy','idleScene',[['car','Garaż'],['pet','Zwierzak']],'car',v=>{
     window.p4Drive=v==='car';pet.hidden=window.p4Drive;
    });
   }
+  if(navigator.userAgent.includes('Drive/1'))addButton(pets,'Otwórz garaż',()=>tab('garage'));
   pets.append(pet,make('small','Animacja wypełni pusty kafelek po 30 sekundach. Nowa wiadomość przywróci listę. Dotknij podglądu, aby go usunąć. Kosz od razu usuwa wszystkie podglądy.'));
  }
  const reveal=make('button','Messenger · pokaż wiadomości');
@@ -326,6 +328,8 @@ if(/\bInboxTile\/1\b/.test(navigator.userAgent)){
  };
 }
 dailyTiles.lyrics=mountLyrics(otherPrefs);
+dailyTiles.network=mountNetwork(otherPrefs);
+defaultBoard[3].push('network');
 defaultBoard.find(lane=>lane.includes('apps')).unshift('lyrics');
 dailyBoard($('#daily'),dailyTiles,defaultBoard,editLayout,()=>{$('#personal').close();select('daily');});
 addButton($('#layoutActions'),'Edytuj układ kafelków',()=>{

@@ -14,7 +14,7 @@ internal static class Lyrics
     static readonly HttpClient Client=new(new HttpClientHandler{AllowAutoRedirect=false}){
         BaseAddress=new Uri("https://lrclib.net/api/"), Timeout=TimeSpan.FromSeconds(5),
         MaxResponseContentBufferSize=1024*1024,
-        DefaultRequestHeaders={{"User-Agent","Pulpit4/1.8 (https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon)"}}
+        DefaultRequestHeaders={{"User-Agent","Pulpit4/1.9 (https://github.com/CIuniuniuniu/CosikowaAplikacjaNaTelefon)"}}
     };
     static readonly object Gate=new();
     static Song? current;

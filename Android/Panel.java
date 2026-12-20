@@ -26,7 +26,7 @@ public final class Panel extends Activity {
         super.onCreate(state);immersive();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         panel=new WebView(this);panel.setBackgroundColor(0xff000000);
-        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1 Companion/1 Drive/1");
+        panel.getSettings().setUserAgentString(panel.getSettings().getUserAgentString()+" Pulpit4Native/3 InboxTile/1 Companion/1 Drive/1 Garage/1");
         panel.getSettings().setJavaScriptEnabled(true);
         panel.getSettings().setDomStorageEnabled(true);
         panel.getSettings().setAllowFileAccess(false);
@@ -39,7 +39,12 @@ public final class Panel extends Activity {
                 });
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
-                if(r.hasGesture() && r.isForMainFrame()){
+                if(!r.isForMainFrame()){
+                    android.net.Uri url=r.getUrl();
+                    return !("http".equals(url.getScheme()) && "127.0.0.1:43871".equals(url.getEncodedAuthority())
+                            && "/garage/avensis.html".equals(url.getEncodedPath()));
+                }
+                if(r.hasGesture()){
                     String action=r.getUrl().toString();
                     if("pulpit4://companion".equals(action))inbox.pick();
                     if("pulpit4://messenger".equals(action))inbox.configure();

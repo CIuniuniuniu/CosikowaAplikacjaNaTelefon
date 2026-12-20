@@ -34,13 +34,23 @@ final class Inbox {
     private boolean running;
     private WebView drive;
     private boolean carMode=true;
+    private String garage="[]";
+    // Pass numeric option indexes only. No account data, URLs or JavaScript from the host.
+    static String garageOptions(JSONArray values){
+        JSONArray options=new JSONArray();
+        if(values!=null)for(int i=0;i<Math.min(values.length(),12);i++){
+            int n=values.optInt(i,0);
+            options.put(n>=0 && n<=20?n:0);
+        }
+        return options.toString();
+    }
     private final int white=0xfffafaff,muted=0xffb7b6cb;
     // The existing 1.2 WebView also exposes --orbit. Only read an opaque RGB value.
     private static final String GEOMETRY="(function(){var r=window.p4InboxRect&&window.p4InboxRect();"+
         "if(!r)return null;var c=getComputedStyle(document.body).getPropertyValue('--orbit').trim();"+
         "var rgb=c.match(/^rgb[(]([0-9]+), *([0-9]+), *([0-9]+)[)]$/);"+
         "r.push(rgb?((+rgb[1]<<16)|(+rgb[2]<<8)|+rgb[3]):"+
-        "(/^#[a-f0-9]{6}$/i.test(c)?parseInt(c.slice(1),16):0xb69afa));r.push(window.p4Drive!==false);return r;})()";
+        "(/^#[a-f0-9]{6}$/i.test(c)?parseInt(c.slice(1),16):0xb69afa));r.push(window.p4Drive!==false,window.p4Garage||[]);return r;})()";
     private int mix(int base,float amount){
         return Color.rgb(Math.round(Color.red(base)*(1-amount)+Color.red(accent)*amount),
             Math.round(Color.green(base)*(1-amount)+Color.green(accent)*amount),
@@ -269,11 +279,11 @@ final class Inbox {
         drive.getSettings().setJavaScriptEnabled(true);
         drive.setWebViewClient(new android.webkit.WebViewClient(){
             @Override public void onPageFinished(WebView view,String url){
-                if(view==drive)view.evaluateJavascript("window.accent&&accent("+(destination&0xffffff)+")",null);
+                if(view==drive)view.evaluateJavascript("window.configure&&configure("+garage+");window.accent&&accent("+(destination&0xffffff)+")",null);
             }
         });
         card.addView(drive,new LinearLayout.LayoutParams(-1,-1));
-        drive.loadUrl("file:///android_asset/avensis.html#"+(destination&0xffffff));
+        drive.loadUrl("file:///android_asset/avensis.html?setup="+android.net.Uri.encode(garage)+"#"+(destination&0xffffff));
     }
     private void stopDrive(){
         if(drive==null)return;
@@ -313,6 +323,11 @@ final class Inbox {
                     }
                     boolean useCar=r.optBoolean(5,true);
                     if(carMode!=useCar){carMode=useCar;revision=-1;}
+                    String config=garageOptions(r.optJSONArray(6));
+                    if(!config.equals(garage)){
+                        garage=config;
+                        if(drive!=null)drive.evaluateJavascript("window.configure&&configure("+garage+")",null);
+                    }
                     palette(r.optInt(4,DEFAULT));
                     long now=SystemClock.elapsedRealtime();
                     if(MessengerListener.total!=0)emptySince=-1;

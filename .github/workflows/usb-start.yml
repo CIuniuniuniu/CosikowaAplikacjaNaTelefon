@@ -34,7 +34,7 @@ jobs:
                   if(cmd.Contains("get-serialno"))Console.WriteLine("usb-test");
                   if(cmd.Contains("--list"))Console.WriteLine("UsbFfs tcp:43871 tcp:43871");
                   string upgraded=Path.Combine(Path.GetTempPath(),"p4-apk-upgraded");
-                  if(cmd.Contains("dumpsys"))Console.WriteLine(File.Exists(upgraded)?"versionCode=9":"versionCode=8");
+                  if(cmd.Contains("dumpsys"))Console.WriteLine(File.Exists(upgraded)?"versionCode=10":"versionCode=9");
                   if(cmd.Contains("list packages"))Console.WriteLine("package:pl.pulpit4.panel");
                   if(cmd.Contains("install ")){
                       if(!File.Exists(upgraded) && cmd.Contains(" -r ")){
@@ -102,6 +102,9 @@ jobs:
               if (Get-Process -Name START-USB -ErrorAction SilentlyContinue) { throw 'Startup window did not close' }
               if ((Get-Content $statusFile -Raw) -notmatch 'Telefon potwierdzil') { throw 'Display was not confirmed' }
               $page = Invoke-WebRequest http://127.0.0.1:43871/ -UseBasicParsing
+              $garage = Invoke-WebRequest http://127.0.0.1:43871/garage/avensis.html -UseBasicParsing
+              if ($page.Headers['X-Frame-Options'] -ne 'DENY' -or $garage.Headers['X-Frame-Options'] -ne 'SAMEORIGIN') { throw 'Incorrect frame policy' }
+              if ($garage.Content -notmatch 'road.js') { throw 'Missing garage preview' }
               if (![StatusWindow]::PairingVisible()) { throw 'Discord pairing dialog missing' }
               if ($page.Content -match 'mediaKeys' -or $page.Content -notmatch 'pairDiscord') { throw 'Incorrect Discord UI' }
               if ($page.Content -notmatch 'Pulpit 4') { throw 'Missing UI' }

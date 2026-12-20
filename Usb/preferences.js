@@ -7,6 +7,7 @@ mountRules();
   clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
   discord:'M3 12v-1a9 9 0 0 1 18 0v5a3 3 0 0 1-3 3h-2v-8h5M3 11h5v8H6a3 3 0 0 1-3-3v-4M18 19q0 3-6 3',
   theme:'M4 13a9 9 0 1 1 17-5q1 6-4 6h-3q-2 0 0 3 2 5-4 4-6-2-6-8ZM8 11h.3M11 7h.3M16 8h.3',
+  garage:'M3 16v-4l2-2 2-5h10l2 5 2 2v4M3 16h18M3 16v3h3v-3m12 0v3h3v-3M5 10h14M6 13h2m8 0h2',
   auto:'M14 2 4 14h7l-1 8 10-12h-7z',
   edit:'M3 3h8v8H3ZM15 3h6v5M3 15h5v6H3ZM12 18l7-7 3 3-7 7h-3z',
   studio:'M4 19V9M10 19V4M16 19v-7M22 19V7',
@@ -24,7 +25,7 @@ mountRules();
  $('.settingsPrefs').prepend($('#studioMixer').closest('label'));
  $('#settingsDlg .settingsPrefs small').textContent='Przesuń od lewej krawędzi w prawo, żeby przywrócić ikonę ustawień.';
  const dlg=$('#personal'),top=dlg.querySelector('.dialogtop'),body=make('div'),save=$('#savedInfo');
- const pages={daily:dailyOptions,music:musicOptions,clock:clockOptions,theme:themeOptions,auto:autoOptions};
+ const pages={daily:dailyOptions,music:musicOptions,clock:clockOptions,theme:themeOptions,auto:autoOptions,garage:garageOptions};
  body.id='optionsBody';dlg.append(body);body.append(...Object.values(pages));top.querySelector('h2').after(save);
  function group(name,...children){
   const box=make('div');box.className='groupBox';box.append(make('h3',name),...children);return box;
@@ -65,6 +66,7 @@ mountRules();
   ['Muzyka z prawej',[[],['lyrics','stats','quota','messenger'],['music','voice','apps'],[]]]
  ];
  for(const [name,lanes] of presets){
+  lanes[3].push('network');
   const button=make('button',name);
   button.insertAdjacentHTML('afterbegin','<span aria-hidden="true"><i></i><i></i><i></i></span>');
   button.onclick=()=>{
@@ -111,6 +113,7 @@ mountRules();
     if(!name||!normalize(name+' '+title+' '+node.textContent).includes(text))continue;
     const match=addButton(hits,name,()=>{
      clearSearch();tab(id);
+     if(id==='garage'&&window.showGarageControl)window.showGarageControl(node);
      const target=node.closest('[hidden]')&&section?section:node;
      target.scrollIntoView({block:'center'});
      target.classList.add('foundPref');

@@ -13,6 +13,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     <Content Include="WindowsUSB/*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="Android/assets/*" Link="Usb/garage/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="Usb/**/*;Preview/icons/*.svg" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
   <Target Name="PublishUsbLauncher" AfterTargets="Publish" Condition="Exists('$(PublishDir)Pulpit4.exe')">
