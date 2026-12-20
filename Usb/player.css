@@ -567,9 +567,9 @@ body[data-view] #daily.arranged daily-board>daily-lane>[data-tile=messenger]{fle
  }
  body[data-view] #daily.arranged daily-lane:has(>[data-tile=messenger]:not([hidden])) .quota{font-size:12px}
  body[data-view] #daily.arranged:has([data-tile=messenger]:not([hidden])):has([data-tile=quota]:not([hidden])) .wideWave:not([data-size=large]){
-  padding-bottom:34px!important
+  padding-bottom:var(--wave-room,34px)!important
  }
- #daily.arranged:has([data-tile=messenger]:not([hidden])):has([data-tile=quota]:not([hidden])) .wideWave:not([data-size=large]) .spotifyBars{height:28px}
+ #daily.arranged:has([data-tile=messenger]:not([hidden])):has([data-tile=quota]:not([hidden])) .wideWave:not([data-size=large]) .spotifyBars{height:var(--wave-bars,28px)}
 }
 
 /* Global palette and local clock faces */

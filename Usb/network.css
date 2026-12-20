@@ -21,7 +21,7 @@ body[data-view] #daily.arranged daily-columns daily-lane #networkTile:not([hidde
 @media(max-width:570px){
  #networkTile:not(.netOffline) .netIdentity{display:none}
 }
-@media(orientation:landscape) and (max-height:420px){
+@media(orientation:landscape) and (max-height:465px){
  body[data-view] #daily.arranged.hasNetwork daily-columns .stacked [data-tile=messenger]{min-height:90px}
  body[data-view] #daily.arranged.hasNetwork daily-board>daily-lane .mini:not(.wideWave){padding-block:3px}
  body[data-view] #daily.arranged.hasNetwork daily-columns .stacked #lyricTile{min-height:58px;padding-block:4px}
@@ -29,12 +29,12 @@ body[data-view] #daily.arranged daily-columns daily-lane #networkTile:not([hidde
  body[data-view] #daily.arranged.hasNetwork daily-columns .stacked .grid{gap:3px}
  body[data-view] #daily.arranged.hasNetwork daily-columns .stacked [data-tile=apps]{padding-block:4px}
 }
-@media(orientation:landscape) and (max-height:405px){
+@media(orientation:landscape) and (max-height:465px){
  body[data-view] #daily.arranged.hasNetwork daily-board,
  body[data-view] #daily.arranged.hasNetwork daily-lane{gap:4px}
 }
 /* Retain touch targets and let the two dense tiles identify themselves by their content. */
-@media(orientation:landscape) and (max-height:425px){
+@media(orientation:landscape) and (max-height:465px){
  body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense [data-tile=apps] h3,
  body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense .lyHead{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
  body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense #lyricTile{min-height:42px}
@@ -43,10 +43,21 @@ body[data-view] #daily.arranged daily-columns daily-lane #networkTile:not([hidde
  body[data-view] #daily.arranged.hasNetwork daily-columns .dense [data-tile=apps] h3{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
  body[data-view] #daily.arranged.hasNetwork daily-columns .dense #lyricTile{min-height:53px;padding-block:2px}
 }
-@media(orientation:landscape) and (max-height:383px){
- body[data-view] #daily.arranged.hasNetwork.withWave daily-board>daily-lane .wideWave[data-size=normal]{padding-bottom:25px}
+@media(orientation:landscape) and (max-height:395px){
+ body[data-view] #daily.arranged.hasNetwork.withWave daily-board>daily-lane .wideWave[data-size=normal]{--wave-room:25px;--wave-bars:18px;padding-bottom:var(--wave-room)}
  #daily.arranged.hasNetwork.withWave daily-board>daily-lane .wideWave[data-size=normal] .spotifyBars{height:18px}
  body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense #lyricTile{min-height:34px}
  body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense [data-tile=apps]{padding-block:2px}
  body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense .grid button{min-height:29px}
+}
+/* Three tiles plus a full-width waveform. Keep the native card above Android's 88dp limit. */
+@media(orientation:landscape) and (max-height:395px){
+ body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense:has(>[data-tile=messenger]:not([hidden])) [data-tile=stats]{
+  min-height:clamp(67px,calc(100vh - 295px),90px);flex-basis:0;padding-block:4px
+ }
+}
+@media(orientation:landscape) and (max-height:378px){
+ body[data-view] #daily.arranged.hasNetwork.withWave daily-columns .dense:has(>[data-tile=messenger]:not([hidden])) [data-tile=stats] h3{
+  position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden
+ }
 }
